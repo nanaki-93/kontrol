@@ -4,14 +4,20 @@ import { Badge, Empty, ErrorMessage, Loading } from '../../components/ui';
 import { ArticleList } from './articles';
 import { useNews, useBriefingStories } from './api';
 import { useWorkspace } from '../workspace/api';
+import { Edition } from './edition';
 
 export function Briefing({ compact = false }: { compact?: boolean }) {
   const query = useNews(), workspace = useWorkspace();
   const groups = useBriefingStories(query.data, workspace.data);
   if (query.isPending || workspace.isPending) return <Loading />;
   if (!query.data) return <ErrorMessage error={query.error} />;
+
+  if (!compact) {
+    return <><ErrorMessage error={query.error ?? workspace.error} /><Edition groups={groups} news={query.data} workspace={workspace.data} /></>;
+  }
+
   return <><ErrorMessage error={query.error ?? workspace.error} />
-    <p className="muted">{compact ? 'Up to five stories from your latest searches and feeds.' : 'Up to five stories from your latest searches and feeds, prioritized by your saved interests. Similar headlines are grouped as related coverage.'}</p>
+    <p className="muted">Up to five stories from your latest searches and feeds.</p>
     {groups.length ? groups.map(group => <div className="briefing-story" key={group.lead.url}><ArticleList articles={[group.lead]} compact={compact} interests={query.data.discovery.preferences.interests} />
       {group.related.length > 0 && <details className="related-coverage"><summary>{group.related.length} related {group.related.length === 1 ? 'source' : 'sources'}</summary><ArticleList articles={group.related} compact /></details>}
     </div>) : <Empty title="Your briefing starts with your interests.">Search your interests in Discover or refresh your saved feeds. Saved stories remain in your library.</Empty>}

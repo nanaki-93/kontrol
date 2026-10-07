@@ -1450,3 +1450,33 @@ Actual report at `2026-10-07T00:28:11.489Z`: **exit 0, SUCCESSFUL**,
 no resource-specific external shutdown was necessary. Pre-existing/shared
 services were preserved. The runner's subsequent sweep remains an additional
 safety check, not the evidence substituted for this teardown.
+
+## News card layout and labels — 2026-10-07
+
+Replaced the briefing's undefined spacing, font and color tokens with the app's
+existing tokens and explicit spacing. Cards now use paired columns when their
+container is at least 680px wide, with a full-width lead for odd counts. Four
+stories fill two complete rows. Narrow containers and large-text mode use one
+column. Source review covered counts from one through five, wrapping headlines
+and labels, and retained reading actions, notes, related coverage and errors.
+Topic/read-status badges, excerpt provenance and News form labels now have
+distinct styling.
+
+Executed from `web/`:
+
+```sh
+npm run build
+node --import tsx --test tests/news-domain.test.ts
+```
+
+The TypeScript check and Vite production build passed. All **30 selected domain
+tests passed**, with zero failures or skips. An inline `node --input-type=module`
+source audit using PostCSS parsed `src/styles.css` and confirmed that all **28
+referenced CSS custom properties are defined**; the edited untracked
+`edition.tsx` also had no trailing whitespace. `git diff --check` passed from the
+repository root.
+
+Validation used source analysis, the build and isolated domain fixtures. No
+browser/app launch, GUI validation or screenshot comparison was run or required,
+and production data was untouched. These results do not claim rendered visual
+verification.

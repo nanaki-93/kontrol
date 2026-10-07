@@ -49,7 +49,7 @@ const interestFieldsSchema = z.object({
   excludedTerms: z.array(z.string().trim().min(1).max(100)).max(12),
   enabled: z.boolean(),
 });
-export const interestDraftSchema = interestFieldsSchema.refine(value => interestWordCount(value.query, value.language) >= MIN_INTEREST_WORDS,
+export const interestDraftSchema = interestFieldsSchema.refine(value => !value.enabled || interestWordCount(value.query, value.language) >= MIN_INTEREST_WORDS,
   { path: ['query'], message: 'Describe your search in at least 5 words, including the topic and what you want to find.' });
 // Stored preferences and backups remain readable; short legacy queries need
 // editing before another search, rather than being rewritten or discarded.

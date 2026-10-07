@@ -127,7 +127,11 @@ not retrieve full articles for the briefing.
 
 The Today widget previews the first three stories and links to the full briefing.
 The lead story receives a larger headline and a labeled excerpt; numbered story
-cards show read status. Briefing stories show their selection context; discovery
+cards show read status. Four-story briefings form two rows of two cards; odd
+counts give the lead a full row above the remaining pairs. Narrow containers and
+large-text mode use a single column. Topic, read-status and excerpt labels use
+bordered badges, and form labels use heavier text than their field values.
+Briefing stories show their selection context; discovery
 cards offer saved-interest match reasons under **Why this is relevant**.
 Related coverage, reading notes and save/read actions remain available.
 In Discover, **Manage** expands the saved interest cards; search controls

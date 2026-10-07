@@ -20,8 +20,11 @@ export function Empty({ title, children, action }: { title: string; children?: R
 export function PageHeader({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description: string; action?: ReactNode }) {
   return <header className="page-header"><div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1>{title}</h1><p>{description}</p></div>{action && <div className="header-actions">{action}</div>}</header>;
 }
-export function Badge({ children, tone = '' }: { children: ReactNode; tone?: string }) {
-  return <span className={'badge ' + tone}>{children}</span>;
+export function Badge({ children, tone = '', icon: Icon }: { children: ReactNode; tone?: string; icon?: React.ElementType }) {
+  return <span className={'badge ' + tone}>{Icon && <Icon size={12} strokeWidth={2.5} className="badge-icon" />}{children}</span>;
+}
+export function IconButton({ icon: Icon, label, onClick, title, disabled, tone = '', className = '', children }: { icon?: React.ElementType; label: string; onClick: () => void; title?: string; disabled?: boolean; tone?: string; className?: string; children?: ReactNode }) {
+  return <button type="button" className={'icon-button ' + tone + ' ' + className} onClick={onClick} title={title ?? label} aria-label={label} disabled={disabled}>{Icon ? <Icon size={18} /> : children}</button>;
 }
 export function SectionTitle({ children, meta }: { children: ReactNode; meta?: ReactNode }) {
   return <div className="section-title"><h2>{children}</h2>{meta}</div>;
