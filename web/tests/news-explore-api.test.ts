@@ -220,14 +220,14 @@ for (const loss of ['expiry', 'source-revocation', 'replacement', 'disposal'] as
   });
 }
 
-test('explore reading: version-5 backup/import retains saved reading but excludes temporary ideas and unsaved coverage', async () => {
+test('explore reading: version-6 backup/import retains saved reading but excludes temporary ideas and unsaved coverage', async () => {
   let backup: Record<string, unknown> = {}, saved: ReturnType<typeof getWorkspace>['articles'] = [];
   await withAPI(async ({ request, store, explore }) => {
     await preview(explore);
     assert.equal((await reading(request, store, { url: previewURL, notes: 'Backup reading note', read: true })).status, 200);
     saved = getWorkspace(store).articles;
     backup = await (await request('/settings/export')).json();
-    assert.equal(backup.schemaVersion, 5);
+    assert.equal(backup.schemaVersion, 6);
     assert.deepEqual(Object.keys(backup).sort(), ['format', 'schemaVersion', 'data', 'layout', 'newsDiscovery', 'jobs', 'workspace'].sort());
     assert.doesNotMatch(JSON.stringify(backup), /Community infrastructure|sourceInterestID/);
     explore.dispose();

@@ -21,7 +21,8 @@ export function ProjectsWidget() {
 function FeatureDetails({ feature, project, close }: { feature: Feature; project: ProjectInspection; close: () => void }) {
   const command = useCommand(['projects']);
   const [confirm, setConfirm] = useState(false), [canUndo, setCanUndo] = useState(false);
-  const current = project.features.find(f => f.id === feature.id) ?? feature;
+  const current = project.features.find(f => f.id === feature.id);
+  if (!current) return <div className="panel"><Empty title="This feature is no longer in the project." action={<button className="button secondary" onClick={close}>Close details</button>}>The project files changed after you opened it. Select a current feature below.</Empty></div>;
   return <div className="panel feature-detail"><div className="row-spread"><div className="actions"><Badge tone={current.status === 'completed' ? 'success' : ''}>{current.status}</Badge><Badge>{current.priority} priority</Badge><Badge>{current.effort} effort</Badge></div><button className="button secondary" onClick={close}>Close</button></div>
     <h2>{current.title}</h2><p className="mono muted">{current.file}</p>
     <p className="muted">Depends on: {current.depends_on.length ? current.depends_on.join(', ') : 'No dependencies'}</p>
@@ -46,7 +47,7 @@ export function ProjectsPage() {
     try { await command.mutateAsync({ path: '/projects', body: { path } }); setPath(''); setAdd(false); }
     catch { /* Keep path for correction. */ }
   }
-  function select(id: string) { setSelected(id); setFeature(null); setRemove(false); }
+  function select(id: string) { setSelected(id); setFeature(null); setRemove(false); setTab('features'); }
   return <><PageHeader eyebrow="KEEP THE BIGGER PICTURE CLOSE" title="Projects" description="Your local repositories, with a clear next step."
     action={<><button className="button secondary" onClick={() => void query.refetch()} disabled={query.isFetching}><RefreshCw size={16} /> Refresh</button><button className="button primary" onClick={() => setAdd(!add)}><Plus size={17} /> Connect folder</button></>} />
     {add && <form className="panel editor" onSubmit={connect}><h2>Connect a local project</h2><p className="muted">Enter the folder containing .kontrol/project.yaml. Project files stay in that folder.</p>
@@ -55,7 +56,7 @@ export function ProjectsPage() {
       <ErrorMessage error={command.error} /><div className="actions"><button className="button primary" disabled={command.isPending}>Connect project</button><button className="button secondary" type="button" onClick={() => setAdd(false)}>Cancel</button></div></form>}
     <ErrorMessage error={query.error} />
     {query.isPending ? <Loading /> : project ? <div className="project-layout"><aside className="project-picker panel" aria-label="Connected projects">
-      <p className="eyebrow">YOUR PROJECTS</p>{query.data?.map(p => <button key={p.reference.id} className={p.reference.id === project.reference.id ? 'selected' : ''} onClick={() => select(p.reference.id)}><FolderGit2 size={17} /><span>{p.manifest?.name ?? p.reference.name}</span>{p.errors.length > 0 && <span className="warning-text">!</span>}</button>)}
+      <p className="eyebrow">YOUR PROJECTS</p>{query.data?.map(p => <button key={p.reference.id} className={p.reference.id === project.reference.id ? 'selected' : ''} aria-pressed={p.reference.id === project.reference.id} onClick={() => select(p.reference.id)}><FolderGit2 size={17} /><span>{p.manifest?.name ?? p.reference.name}</span>{p.errors.length > 0 && <span className="warning-text">!</span>}</button>)}
     </aside><div className="project-main"><div className="panel"><div className="row-spread"><Badge>LOCAL PROJECT</Badge><button className="text-link" onClick={() => setRemove(true)}><Unplug size={14} /> Disconnect</button></div>
       <h2 className="project-title">{project.manifest?.name ?? project.reference.name}</h2><p className="muted">{project.manifest?.description}</p>
       <p className="mono folder-path">{project.reference.path}</p><div className="actions">{project.manifest?.stack.map(s => <Badge key={s}>{s}</Badge>)}</div>
@@ -69,7 +70,7 @@ export function ProjectsPage() {
           const f = project.features.find(f => f.id === id)!;
           return <button key={id} className="next-feature" onClick={() => setFeature(f)}><span className="feature-number">0{i + 1}</span><span><strong>{f.title}</strong><span className="row-meta">{f.priority} priority · {f.effort} effort</span></span><ArrowUpRight size={17} /></button>;
         })}</div> : <Empty title={project.features.length > 0 && project.features.every(f => f.status === 'completed') ? 'Every feature is complete.' : 'No ready features yet.'}>A feature is ready when its status is ready and its dependencies are completed.</Empty>}</div>
-      <div className="panel"><div className="tabs">{['features', 'roadmap', 'context', 'rules'].map(name => <button key={name} className={name === tab ? 'active' : ''} onClick={() => setTab(name)}>{name}</button>)}</div>
+      <div className="panel"><nav className="tabs page-tabs" aria-label="Project details">{['features', 'roadmap', 'context', 'rules'].map(name => <button key={name} className={name === tab ? 'active' : ''} aria-pressed={name === tab} onClick={() => setTab(name)}>{name}</button>)}</nav>
         {tab === 'features' && <ul className="simple-list">{project.features.map(f => <li key={f.file}><button className="list-link" onClick={() => setFeature(f)}><strong>{f.title}</strong><span className="row-meta">{f.id}</span></button><Badge tone={f.status === 'completed' ? 'success' : ''}>{f.status}</Badge></li>)}</ul>}
         {tab === 'roadmap' && (project.roadmap.length ? <ul className="simple-list">{project.roadmap.map((m, i) => <li key={m.id + i}><strong>{m.title}</strong><Badge>{m.status}</Badge></li>)}</ul> : <Empty title="No roadmap file." />)}
         {(tab === 'context' || tab === 'rules') && <div className="prose-text">{project[tab] ?? 'No ' + tab + '.md file in this project.'}</div>}</div>

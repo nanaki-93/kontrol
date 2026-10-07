@@ -14,5 +14,5 @@ export function useNews() {
 export function useBriefingStories(news?: NewsResponse, workspace?: Workspace) {
   const minute = Math.floor(Date.now() / 60_000);
   return useMemo(() => news ? briefingStories(news, workspace) : [],
-    [news?.articles, news?.preferences, news?.discovery, workspace?.profile.interests, workspace?.profile.targetRoles, minute]);
+    [news?.articles, news?.preferences, news?.discovery, workspace?.profile.interests, workspace?.profile.targetRoles, workspace?.readingPreferences, minute]);
 }

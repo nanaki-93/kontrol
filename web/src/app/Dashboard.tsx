@@ -13,6 +13,7 @@ import { QuickCapture } from '../modules/workspace/notes';
 import { WeeklyReview } from '../modules/workspace/weekly';
 import { ErrorMessage, Loading, Empty, ModuleBoundary, PageHeader } from '../components/ui';
 import { modules } from './modules';
+import { DailySession } from './DailySession';
 
 function TodayActions() {
   const learning = useLearning(), workspace = useWorkspace(), news = useNews(), jobs = useJobs();
@@ -23,14 +24,14 @@ function TodayActions() {
   const followups = workspace.data?.jobs.filter(j => j.followUpOn && j.followUpOn <= dayKey() && !['archived', 'offer'].includes(j.stage)) ?? [];
   const matches = jobs.data?.matches.filter(job => (!job.expiresAt || Date.parse(job.expiresAt) > Date.now()) && !workspace.data?.jobs.some(j => canonicalURL(j.job.url) === canonicalURL(job.url))) ?? [];
   const actions = [
-    { label: 'LEARNING', icon: BookOpen, detail: lesson ? lesson.estimatedMinutes + ' min · ' + due + ' reviews due' : due + ' reviews due', route: lesson ? 'learning?lesson=' + encodeURIComponent(lesson.id) : 'learning', action: lesson ? 'Continue learning' : 'Choose a learning step', pending: learning.isPending },
-    { label: 'NEWS', icon: Rss, detail: stories.length ? stories.length + ' stories · ' + unread + ' unread' : 'Build a briefing around your interests', route: stories.length ? 'news' : 'news?view=discover', action: stories.length ? 'Read your briefing' : 'Find relevant stories', pending: news.isPending },
-    { label: 'JOBS', icon: BriefcaseBusiness, detail: followups.length ? followups.length + ' due today or earlier' : matches.length ? matches.length + ' matches to review' : 'Find and save your next role', route: followups.length ? 'jobs?view=tracker&due=1' : 'jobs', action: followups.length ? 'Review follow-ups' : 'Explore opportunities', pending: jobs.isPending },
+    { label: 'LEARNING', icon: BookOpen, title: due ? undefined : lesson?.title, detail: due ? due + ' reviews due' : lesson ? lesson.estimatedMinutes + ' min · Ready when you are' : 'Find a topic or follow a learning path', route: due ? 'learning?view=reviews' : lesson ? 'learning?lesson=' + encodeURIComponent(lesson.id) : 'learning', action: due ? 'Practice what you’ve learned' : lesson ? 'Continue learning' : 'Choose a learning step', pending: learning.isPending, error: learning.error },
+    { label: 'NEWS', icon: Rss, title: stories[0]?.lead.title, detail: stories.length ? stories.length + ' stories · ' + unread + ' unread' : 'Build a briefing around your interests', route: stories.length ? 'news' : 'news?view=discover', action: stories.length ? 'Read your briefing' : 'Find relevant stories', pending: news.isPending, error: news.error },
+    { label: 'JOBS', icon: BriefcaseBusiness, title: undefined, detail: followups.length ? followups.length + ' due today or earlier' : matches.length ? matches.length + ' matches to review' : 'Find and save your next role', route: followups.length ? 'jobs?view=tracker&due=1' : 'jobs', action: followups.length ? 'Review follow-ups' : 'Explore opportunities', pending: jobs.isPending, error: jobs.error },
   ];
   return <><ErrorMessage error={workspace.error ?? learning.error ?? news.error ?? jobs.error} />
-    <nav className="today-actions" aria-label="Your next actions">{actions.map(item => <a href={'#/' + item.route} className="today-action" key={item.label}>
+    <nav className="today-actions" aria-label="Your next actions">{actions.map(item => <a href={'#/' + item.route} className={'today-action' + (item.label === 'JOBS' ? ' today-action-supporting' : ' today-action-primary')} key={item.label}>
       <item.icon className="today-action-icon" size={20} aria-hidden="true" />
-      <span className="today-action-copy"><span className="eyebrow">{item.label}</span><strong>{item.action}</strong><span className="today-action-detail">{item.pending || workspace.isPending ? 'Loading your next step…' : item.detail}</span></span>
+      <span className="today-action-copy"><span className="eyebrow">{item.label}</span><strong>{item.action}</strong>{item.title && <span className="today-action-preview">{item.title}</span>}<span className="today-action-detail">{item.pending || workspace.isPending ? 'Loading your next step…' : item.error || workspace.error ? 'Open to check the latest status' : item.detail}</span></span>
       <ArrowUpRight className="today-action-arrow" size={16} aria-hidden="true" />
     </a>)}</nav>
   </>;
@@ -44,7 +45,7 @@ export function Dashboard() {
   useEffect(() => { const timer = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(timer); }, []);
   const layout = draft ?? settings.data?.layout ?? defaultLayout;
   const date = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-  const greeting = workspace.data?.profile.goal || 'Learn something useful. Stay informed. Move toward your next opportunity.';
+  const greeting = workspace.data?.profile.goal || 'Make time to learn. Keep up with what matters.';
   function move(index: number, direction: number) {
     const next = [...layout];
     [next[index], next[index + direction]] = [next[index + direction], next[index]];
@@ -56,7 +57,8 @@ export function Dashboard() {
   }
   return <><PageHeader eyebrow={date.toUpperCase()} title="What matters today." description={greeting}
     action={<button className={'button ' + (customizing ? 'primary' : 'secondary')} onClick={() => { setDraft(null); setCustomizing(!customizing); }}><SlidersHorizontal size={16} />{customizing ? 'Close customization' : 'Customize'}</button>} />
-    <TodayActions />
+    <DailySession />
+    <details className="today-shortcuts"><summary>Browse Learning, News & opportunities</summary><TodayActions /></details>
     <div className="dashboard-divider"><div><span className="eyebrow">YOUR DASHBOARD</span><span className="dashboard-count">{layout.filter(w => w.visible).length} widgets</span></div><span className="row-meta">A space for what matters.</span></div>
     <ErrorMessage error={settings.error} />
     {customizing && <section className="panel layout-editor"><div className="section-title"><h2>Arrange your workspace.</h2><button className="text-link" onClick={() => setDraft(defaultLayout)}><RotateCcw size={14} /> Reset layout</button></div><p className="muted">Show what you need. Change the size. Put your priorities first.</p>

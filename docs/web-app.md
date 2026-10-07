@@ -7,6 +7,14 @@ The retired macOS implementation's validation records are preserved in the
 
 ## Run on your Mac
 
+For everyday use, double-click **Kontrol.command** in the repository root, or run
+`make launch`. The launcher checks Node, installs missing locked dependencies,
+builds changed frontend assets and opens the local browser after the service is
+ready. It reuses a running Kontrol only when its database instance matches the
+requested data directory. Keep the terminal open; Control-C stops the service.
+`npm run launch -- --no-open` starts it without opening a browser.
+These are user launch actions; validation does not invoke the launcher.
+
 Install Node 22.13 or later, then run from the repository root:
 
     cd web
@@ -43,19 +51,28 @@ server first and copy the whole data directory.
 
 ## Dashboard and modules
 
-The Today page opens with a feature showing an actual next step:
-the oldest due application follow-up, a due recall review, or the next lesson.
-When those are unavailable it highlights a briefing story or an unsaved,
-unexpired job match, then falls back to learning paths. **Overview** keeps
-Learning, News and Jobs reachable with content previews, reading counts, lesson
-time or due-work counts. Unavailable counts use a dash. The widgets below provide
-more detail. It seeds no personal activity. **Customize** lets you show/hide,
+Today starts with **How much time do you have?** Choose 10, 25 or 45 minutes,
+preview a sequence of due recall, lesson practice and available briefing stories,
+then start. The time windows stay within the selected budget. A short window can
+begin a longer lesson; checking off a step never completes the lesson itself.
+The current day’s session persists in SQLite. Complete or skip a step, undo a
+check-off, or preview a replacement session. Lesson and recall completions after
+the session started also count toward that step. A **My daily session** link
+returns from other pages. Dates follow the browser’s local day.
+
+The **Browse Learning, News & opportunities** disclosure contains the broader
+module shortcuts and job follow-ups. Loading and unavailable states do not claim
+that there is no work to do. The widgets below provide more detail.
+It seeds no personal activity. **Customize** lets you show/hide,
 move earlier/later, and select half/full width for each widget. Layout changes
 save in SQLite. Hiding a widget leaves its full page and data available.
 
-The primary navigation is **Today, Learning, News, Jobs**. Library, Focus
+The primary navigation is **Today, Learning, News**. Jobs, Library, Focus
 and Projects remain available as utilities; a compact Focus timer can be opened
-from any page. New workspaces start with Learning, News and Jobs widgets.
+from any page. Lessons and saved applications have contextual Focus actions;
+the timer and session history link back to the activity, with its title preserved.
+Starting a linked session does not replace another active timer.
+New workspaces start with Learning, News and Jobs widgets.
 Existing layouts are retained. **Customize → Balanced / Learning / Job search**
 previews a preset; **Save layout** applies it and Cancel discards the preview.
 
@@ -96,6 +113,12 @@ explanations, exercises, source excerpts and personal notes remain available.
 
 ### Learning paths and recall
 
+Learning opens with a suggested lesson and a recall-practice card, followed by
+topic filters and lesson choices. Started lessons, difficulty, duration and the
+next action are visible on each lesson card. Tabs and topic selections are
+stored in the URL; opening a lesson and returning preserves that destination,
+including Learning paths. Path cards show completion progress.
+
 Learning includes Go backend interviews, Java backend skills and System Design
 paths assembled from existing catalog objectives. A followed path and preferred
 topics inform the next-lesson suggestion; an already-started lesson takes priority.
@@ -112,11 +135,21 @@ mastery score. Lesson bookmarks are searchable in Saved library.
 
 ### Briefing and saved reading
 
+**Refresh briefing** checks enabled feeds and runs Standard search for enabled
+interests, directly from the briefing. It never invokes AI search. Partial source
+failures preserve cached stories and remain visible. **Unread only** filters the
+current edition without changing its ranking or fetching replacements. Each
+story’s **Refine my briefing** disclosure can dismiss that group of articles or
+mute its lead publisher. Undo reverses the latest change; **Manage hidden stories
+& publishers** restores dismissals or unmutes sources later. These controls do
+not remove bookmarks or notes, and apply to both the briefing and Today preview.
+
 News opens on a briefing of up to five story groups from eligible saved-search
 results and enabled feeds. Selection balances relevance, recency and variety
 across interests and publishers; it is not a newest-first edition. Saved News
 interests and workspace interests/target roles can inform that selection, but
-read status and notes do not rank it. Explore previews are not briefing inputs.
+read status and notes do not rank it. Explicit story dismissals and publisher
+mutes filter candidates before selection. Explore previews are not briefing inputs.
 Discover retains newest-first ordering, while Saved orders bookmarks by save
 time. Publication dates stay visible per source; missing dates are not replaced
 with retrieval dates. Opening these views does not fetch external news.
@@ -126,6 +159,12 @@ interpretation of retrieved snippets, including after bookmarking. Kontrol does
 not retrieve full articles for the briefing.
 
 The Today widget previews the first three stories and links to the full briefing.
+The briefing shows the latest enabled-source update attempt, including saved
+interest searches, with a full date and time. Feed-only workspaces can refresh
+feeds or select their topics without creating an interest. Search results and
+feed stories are grouped by local publication date; unknown dates stay in a
+separate section. Saved reading can be searched by publisher as well as title,
+excerpt and notes, with a reset action when filters hide all results.
 The lead story receives a larger headline and a labeled excerpt; numbered story
 cards show read status. Four-story briefings form two rows of two cards; odd
 counts give the lead a full row above the remaining pairs. Narrow containers and
@@ -164,7 +203,20 @@ suggestions. Missing CV information is not treated as a skill deficiency. Topics
 without suitable catalog content say so; completing a lesson never changes an
 estimated fit score or claims professional proficiency.
 
+The Jobs view is reflected in the URL. Application comparisons show a selection
+count and stop at three offers, with a clear-selection action. Application edits
+and manual job forms keep recoverable browser drafts across navigation and reload.
+
 ### Saved library and persistence
+
+Goal collections group saved reading, lessons, applications, notes and practice
+projects. Create one in Saved library or directly in an item’s **Collections**
+control; use the collection chips to filter the library. An item can belong to
+multiple goals. Removing a collection leaves its saved items intact. Deleting a
+note removes its collection references. Limits are 100 collections with 200 items
+each. Weekly review reports each collection’s lessons, recall reviews, stories
+read, application changes, updated notes and Focus time for the current week,
+using current membership rather than claiming historical attribution or mastery.
 
 Saved library searches articles and reading notes, lesson titles/content, saved
 offers and application notes, quick notes, pinned links and practice projects.
@@ -179,11 +231,24 @@ Only unbookmarked article records without notes may be evicted when space is
 needed; explicit bookmarks and authored content are never silently discarded.
 Other capacity violations reject the entire write.
 
-Responses autosave after a short delay and on module navigation. Pending drafts
+Learning responses autosave after a short delay and on module navigation. Pending drafts
 are also retained in browser storage, namespaced by the database instance.
 Revision conflicts preserve the local draft and offer review of the currently
 saved response before choosing a version. Export includes server-saved answers,
 not an unsaved browser draft; wait for **Saved** before exporting.
+Completion waits for edits made during a pending save, and malformed browser
+drafts cannot replace the server response. The current recall exercise stays
+selected when background updates change the due queue.
+
+Reading notes, quick notes, practice-project notes, recall answers and application
+forms retain validated drafts in browser storage, namespaced by database instance
+and record. **Draft restored** and **Draft kept in this browser** distinguish local
+recovery from an explicit server save. Storage failures remain visible; in that
+case save before leaving. Conflicting notes and applications offer the saved
+version for review before choosing which to keep. Bookmark
+and read-state changes are disabled while notes have unsaved edits so those
+actions cannot remove the edited card from a filtered list. Preference drafts
+also survive background updates and offer conflict resolution.
 
 The shared slate/coral styling uses prominent headlines and quieter secondary
 controls. Lesson cards surface titles, difficulty and duration;
@@ -204,11 +269,12 @@ implemented without reinstating interactive validation gates.
    credentials, paths and external project contents are absent from the macOS
    export and cannot be transferred through it.
 
-The importer accepts native export schema version 1 or a version-1 through version-5
-kontrol-web backup envelope. New web exports use version 5 with the five-module
-dashboard layout, Jobs, news interests and the saved workspace. Versions 1–4
-remain accepted; version 5 additionally preserves goals, bookmarks, notes,
-applications and reviews. Version 1 and native imports retain
+The importer accepts native export schema version 1 or a version-1 through version-6
+kontrol-web backup envelope. New web exports use version 6, adding goal collections,
+the current daily session, briefing hide/mute preferences and application-linked
+Focus sessions. Versions 1–5 remain accepted; absent additions get empty defaults.
+Version 5 introduced goals, bookmarks, notes, applications and reviews.
+Version 1 and native imports retain
 current interests, and formats before version 3 retain the current empty Jobs state.
 Existing layouts and older backups drop the retired Tasks and Planner widgets;
 six-widget layouts also gain Jobs. The remaining widgets keep their order,
@@ -244,6 +310,24 @@ four slots per topic, and a Focus preference of 1–1,440 minutes. Incompatible
 exports fail as a whole; no records are silently dropped. Old records without
 pinned lesson content remain readable as saved answers/history; they do not
 become invented completed snapshots.
+
+### Local recovery copies
+
+**Settings → Local backups** shows the last successful backup and offers
+**Back up now**, downloads and an optional daily schedule (off by default).
+While Kontrol runs, it writes at most one scheduled backup per 24 hours and catches
+up on restart. A failed scheduled attempt is retried after an hour; the previous
+success remains visible alongside the failure. The latest seven service-created
+JSON files remain in the database directory’s `backups` folder. Unrelated files
+are never rotated. Files are written privately to a temporary sibling and renamed
+after a complete write. Every snapshot passes the import schema and 64 MB limit.
+Backup scheduling is machine-local and is not enabled by importing a backup.
+
+These copies contain unencrypted personal content and share the workspace’s disk.
+Download or export another copy to a separate drive for disk-failure recovery.
+Browser-only drafts enter backups after an explicit save. Restore into a separate
+empty data directory with the normal Import JSON flow; existing work is never
+replaced by a recovery action.
 
 ## Specific news interests
 
@@ -488,7 +572,7 @@ records resolve from server-known articles, never client-provided article text.
 Existing workspace snapshots and authored notes take precedence over new
 previews; normal revision/note conflicts and storage limits still apply.
 Bookmarks and authored notes remain in Saved/library after cache loss or server
-restart and use ordinary version-5 backups. Notes also bookmark a story; notes
+restart and use ordinary version-6 backups. Notes also bookmark a story; notes
 remain searchable after unbookmarking. A read-only marker without a bookmark or
 notes is still a bounded disposable workspace record, not permanent retention.
 An expired unsaved result cannot create an incomplete record: explicitly retrieve

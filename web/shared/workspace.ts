@@ -55,10 +55,26 @@ export const reviewSchema = z.object({
   lessonID: contentID, nextAt: instant,
   history: z.array(z.object({ at: instant, rating: reviewRating, response: z.string().max(20_000) })).min(1).max(1000),
 });
+export const collectionItemSchema = z.object({ kind: z.enum(['article', 'lesson', 'job', 'note']), id: contentID });
+export const collectionSchema = z.object({
+  id: z.uuid(), revision: z.uuid(), title: line, description: z.string().trim().max(1000), createdAt: instant,
+  items: z.array(collectionItemSchema).max(200).refine(items => new Set(items.map(i => i.kind + ':' + i.id)).size === items.length, 'Duplicate collection items.'),
+});
+export const readingPreferencesSchema = z.object({
+  dismissedURLs: z.array(safeURL).max(1000), mutedPublishers: z.array(line).max(100),
+});
+export const dailySessionSchema = z.object({
+  id: z.uuid(), day: calendarDay, budget: z.union([z.literal(10), z.literal(25), z.literal(45)]), startedAt: instant,
+  steps: z.array(z.object({ kind: z.enum(['review', 'lesson', 'news']), id: contentID, title: line,
+    minutes: z.number().int().min(1).max(45), state: z.enum(['ready', 'done', 'skipped']) })).min(1).max(3),
+}).refine(session => session.steps.reduce((sum, step) => sum + step.minutes, 0) <= session.budget, 'Session exceeds the time available.');
 export const workspaceSchema = z.object({
   schemaVersion: z.literal(1), revision: z.uuid(), profile: workspaceProfileSchema,
   articles: z.array(savedArticleSchema).max(1000), jobs: z.array(trackedJobSchema).max(500),
   notes: z.array(noteSchema).max(1000), savedLessons: z.array(contentID).max(1000), reviews: z.array(reviewSchema).max(1000),
+  collections: z.array(collectionSchema).max(100).default(() => []),
+  readingPreferences: readingPreferencesSchema.default(() => ({ dismissedURLs: [], mutedPublishers: [] })),
+  dailySession: dailySessionSchema.nullable().default(null),
 }).superRefine((state, ctx) => {
   const unique = (values: string[], name: string) => {
     if (new Set(values).size !== values.length) ctx.addIssue({ code: 'custom', message: 'Duplicate ' + name + '.' });
@@ -67,6 +83,13 @@ export const workspaceSchema = z.object({
   unique(state.articles.map(a => canonicalURL(a.article.url)), 'article links');
   unique(state.jobs.map(j => canonicalURL(j.job.url)), 'job links');
   unique(state.savedLessons, 'saved lessons'); unique(state.reviews.map(r => r.lessonID), 'lesson reviews');
+  unique(state.collections.map(c => c.id), 'collection IDs');
+  unique(state.readingPreferences.dismissedURLs.map(canonicalURL), 'dismissed stories');
+  unique(state.readingPreferences.mutedPublishers, 'muted publishers');
+  for (const collection of state.collections) for (const item of collection.items) {
+    const records = item.kind === 'article' ? state.articles : item.kind === 'job' ? state.jobs : item.kind === 'note' ? state.notes : null;
+    if (records && !records.some(record => record.id === item.id)) ctx.addIssue({ code: 'custom', message: 'A collection points to a missing saved item.' });
+  }
   if (new TextEncoder().encode(JSON.stringify(state)).byteLength > 8 * 1024 * 1024) ctx.addIssue({ code: 'custom', message: 'Your saved library exceeds 8 MB. Shorten large notes or remove unneeded items before saving.' });
 });
 export type Workspace = z.infer<typeof workspaceSchema>;
@@ -74,13 +97,17 @@ export type WorkspaceProfile = Workspace['profile'];
 export type SavedArticle = z.infer<typeof savedArticleSchema>;
 export type TrackedJob = z.infer<typeof trackedJobSchema>;
 export type Note = z.infer<typeof noteSchema>;
+export type CollectionItem = z.infer<typeof collectionItemSchema>;
+export type DailySession = z.infer<typeof dailySessionSchema>;
 export function emptyWorkspace(revision: string): Workspace {
   return { schemaVersion: 1, revision, profile: { goal: '', targetRoles: [], interests: [], topicIDs: [], weeklyTarget: 3, pathID: null, timeZones: [] },
-    articles: [], jobs: [], notes: [], savedLessons: [], reviews: [] };
+    articles: [], jobs: [], notes: [], savedLessons: [], reviews: [], collections: [],
+    readingPreferences: { dismissedURLs: [], mutedPublishers: [] }, dailySession: null };
 }
 export function hasWorkspaceWork(state: Workspace): boolean {
   const baseline = emptyWorkspace(state.revision);
-  return !!(state.articles.length || state.jobs.length || state.notes.length || state.savedLessons.length || state.reviews.length ||
+  return !!(state.articles.length || state.jobs.length || state.notes.length || state.savedLessons.length || state.reviews.length || state.collections.length || state.dailySession ||
+    state.readingPreferences.dismissedURLs.length || state.readingPreferences.mutedPublishers.length ||
     JSON.stringify(state.profile) !== JSON.stringify(baseline.profile));
 }
 export const layoutPresets: Record<'balanced' | 'learning' | 'job-search', Layout> = {

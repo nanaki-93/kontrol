@@ -14,8 +14,9 @@ import { jobsStateSchema, type JobsState } from '../../shared/jobs';
 import { getJobs } from './jobs';
 import { workspaceSchema, hasWorkspaceWork, type Workspace } from '../../shared/workspace';
 import { getWorkspace } from './workspace';
-import { MAX_BACKUP_BYTES, BACKUP_LIMIT_LABEL } from '../../shared/backup';
+import { MAX_BACKUP_BYTES } from '../../shared/backup';
 import type { ExploreService } from '../news/explore';
+import { LocalBackups } from '../backups';
 
 export function exportData(store: Store): NativeExport {
   return nativeExportSchema.parse({
@@ -34,6 +35,8 @@ const webBackupSchema = z.discriminatedUnion('schemaVersion', [
   z.object({ format: z.literal('kontrol-web'), schemaVersion: z.literal(4), data: nativeExportSchema,
     layout: layoutSchema, newsDiscovery: discoveryPreferencesSchema, jobs: jobsStateSchema }),
   z.object({ format: z.literal('kontrol-web'), schemaVersion: z.literal(5), data: nativeExportSchema,
+    layout: layoutSchema, newsDiscovery: discoveryPreferencesSchema, jobs: jobsStateSchema, workspace: workspaceSchema }),
+  z.object({ format: z.literal('kontrol-web'), schemaVersion: z.literal(6), data: nativeExportSchema,
     layout: layoutSchema, newsDiscovery: discoveryPreferencesSchema, jobs: jobsStateSchema, workspace: workspaceSchema }),
 ]);
 export function parseImport(input: unknown): { data: NativeExport; layout: Layout | null; discovery: DiscoveryPreferences | null; jobs: JobsState | null; workspace: Workspace | null } {
@@ -76,7 +79,16 @@ export function importData(store: Store, input: unknown): void {
     store.set('imported', { at: new Date().toISOString(), sourceVersion: data.appVersion });
   });
 }
-export function settingsModule(store: Store, explore?: Pick<ExploreService, 'invalidate'>): Router {
+export function serializeBackup(store: Store): string {
+  const backup = { format: 'kontrol-web', schemaVersion: 6, data: exportData(store), layout: store.get<Layout>('layout'),
+    newsDiscovery: getDiscovery(store).preferences, jobs: getJobs(store), workspace: getWorkspace(store) };
+  // Backups must pass the same boundary as a restore before touching disk.
+  parseImport(backup);
+  const json = JSON.stringify(backup, null, 2);
+  if (Buffer.byteLength(json, 'utf8') > MAX_BACKUP_BYTES) throw new HttpError(413, 'This workspace exceeds the 64 MB JSON backup limit. Stop Kontrol and copy its data directory for a full database backup. Your data has not changed.');
+  return json;
+}
+export function settingsModule(store: Store, explore?: Pick<ExploreService, 'invalidate'>, onDispose?: (dispose: () => void) => void, clock = Date.now): Router {
   const router = Router();
   // Retired modules have no routes. Keep their saved records available to backup
   // and import so removing sections never deletes personal data.
@@ -86,6 +98,15 @@ export function settingsModule(store: Store, explore?: Pick<ExploreService, 'inv
   store.init('layout', defaultLayout);
   store.set('layout', compatibleLayoutSchema.parse(store.get('layout')));
   store.init('instanceID', randomUUID());
+  const backups = new LocalBackups(store, () => serializeBackup(store), clock);
+  if (onDispose) { backups.start(); onDispose(() => backups.dispose()); }
+  router.get('/backups', (_req, res) => res.json(backups.status()));
+  router.put('/backups', (req, res) => res.json(backups.configure(z.object({ enabled: z.boolean() }).strict().parse(req.body).enabled)));
+  router.post('/backups', (_req, res) => res.json(backups.run()));
+  router.get('/backups/:name', (req, res) => {
+    res.setHeader('Content-Disposition', 'attachment; filename="kontrol-backup.json"');
+    res.type('json').send(backups.read(String(req.params.name)));
+  });
   router.get('/', (_req, res) => res.json({
     preferences: store.get<Preferences>('preferences'), layout: store.get<Layout>('layout'), instanceID: store.get<string>('instanceID'),
   }));
@@ -100,12 +121,7 @@ export function settingsModule(store: Store, explore?: Pick<ExploreService, 'inv
     res.json(layout);
   });
   router.get('/export', (_req, res) => {
-    const backup = { format: 'kontrol-web', schemaVersion: 5, data: exportData(store), layout: store.get<Layout>('layout'),
-      newsDiscovery: getDiscovery(store).preferences, jobs: getJobs(store), workspace: getWorkspace(store) };
-    const json = JSON.stringify(backup, null, 2);
-    if (Buffer.byteLength(json, 'utf8') > MAX_BACKUP_BYTES) {
-      throw new HttpError(413, 'This workspace exceeds the ' + BACKUP_LIMIT_LABEL + ' JSON backup limit. Stop Kontrol and copy its data directory for a full database backup. Your data has not changed.');
-    }
+    const json = serializeBackup(store);
     res.setHeader('Content-Disposition', 'attachment; filename="kontrol-web-backup.json"');
     res.type('json').send(json);
   });
@@ -114,7 +130,7 @@ export function settingsModule(store: Store, explore?: Pick<ExploreService, 'inv
     res.json({ source: data.appVersion, sessions: data.sessions.length, lessons: data.learning.definitions.length, answers: data.learning.attempts.length,
       feeds: data.feedPreferences.feeds.length, interests: discovery?.interests.length ?? 0, cvs: jobs?.cv ? 1 : 0, jobMatches: jobs?.matches.length ?? 0,
       savedArticles: workspace?.articles.filter(a => a.savedAt).length ?? 0, applications: workspace?.jobs.length ?? 0,
-      notes: workspace?.notes.length ?? 0, savedLessons: workspace?.savedLessons.length ?? 0, reviews: workspace?.reviews.length ?? 0 });
+      notes: workspace?.notes.length ?? 0, savedLessons: workspace?.savedLessons.length ?? 0, reviews: workspace?.reviews.length ?? 0, collections: workspace?.collections.length ?? 0 });
   });
   router.post('/import', (req, res) => {
     importData(store, req.body);

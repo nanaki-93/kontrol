@@ -5,6 +5,77 @@ originally recorded. They describe the implementation at each checkpoint, not
 current requirements. Follow [AGENTS.md](../AGENTS.md) for validation policy and
 the [web guide](web-app.md) for current behavior.
 
+## Validation evidence — 2026-10-08 · daily workflow and local recovery
+
+Implemented guided 10/25/45-minute sessions, contextual Focus, browser draft
+recovery, direct briefing refresh and explicit feedback, goal collections with
+weekly activity, a user-invoked launcher, and opt-in rotating local backups.
+Version-6 exports preserve the additions; versions 1–5 and native version 1 remain
+accepted. Existing uncommitted work was retained.
+
+Validation used Node 25.8.2. Commands ran from `web/` unless stated otherwise.
+The explicitly selected regression command was:
+
+```sh
+node --import tsx --test \
+  tests/domain.test.ts tests/api.test.ts tests/projects-persistence.test.ts \
+  tests/news-discovery.test.ts tests/news-ai.test.ts tests/news-api.test.ts \
+  tests/news-pi.test.ts tests/news-pi-cli.test.ts tests/jobs-domain.test.ts \
+  tests/jobs-api.test.ts tests/jobs-client.test.ts tests/workspace-domain.test.ts \
+  tests/workspace-api.test.ts tests/learning-client.test.ts tests/news-domain.test.ts \
+  tests/news-explore-domain.test.ts tests/news-explore.test.ts \
+  tests/news-explore-api.test.ts tests/news-explore-client.test.ts \
+  tests/daily-workflow.test.ts tests/local-backups.test.ts tests/launcher.test.mjs
+```
+
+Results and repairs:
+
+- The initial `tsx --test` invocation was blocked by sandbox IPC permissions
+  (`listen EPERM`). It did not execute the selected tests. The approved
+  `node --import tsx --test` runs used isolated databases, temporary directories,
+  injected network responses and loopback fixture listeners.
+- The first focused run passed **93 tests**, with no failures or skips.
+- The first full regression run reported **434 passing, 3 failing, 2 skipped**.
+  All three failures asserted the previous export version, 5, against the
+  intentional new version, 6. Updated those export assertions and expanded the
+  Jobs round-trip cases through version 6; old-version compatibility remains
+  explicitly covered.
+- The repaired full run passed **437 tests, 0 failures, 2 skips** (439 total).
+  Both skips are the opt-in installed-PI CLI fixtures because
+  `KONTROL_TEST_PI_COMMAND` was not configured.
+- Final source review separated intentionally skipped daily steps from
+  automatic completion and guarded recall actions until draft loading finishes.
+  After those changes, `node --import tsx --test tests/daily-workflow.test.ts
+  tests/learning-client.test.ts` passed **15 tests, 0 failures, 0 skips**.
+- `npm run build` passed after the final edits: TypeScript plus Vite production
+  assets. An earlier TypeScript check identified one unused import, removed
+  before subsequent passing checks.
+- Repository-root `zsh -n Kontrol.command`, `node --check web/scripts/launch.mjs`
+  and `git diff --check` passed. A Python local-file link audit of README.md and
+  docs/web-app.md passed. Launcher tests import only pure preflight helpers and
+  never run its startup or browser-opening path.
+
+Coverage includes time-budget bounds; stale daily-session rejection; saved
+lesson/application Focus links; draft corruption and conflict handling; atomic
+collection creation and stale edits; reversible briefing filters; old backup
+defaults; restore validation; opt-in daily scheduling and restart catch-up;
+seven-copy retention; file permissions; failure preservation; and rejection of
+symlink backup folders and invalid download paths.
+
+Logs are retained in `/private/tmp/kontrol-workflow-validation-1791390362303/`:
+`focused-tests.log` (sandbox failure), `focused-tests-unrestricted.log`,
+`all-tests.log` (initial version-assertion failures), `all-tests-final.log`,
+`final-workflow-check.log`, and `build-verified.log` (final build).
+Earlier build logs remain alongside them.
+
+No production workspace was opened or modified. No live application or browser
+was opened, and no GUI journey, screenshot, accessibility or keyboard validation
+was performed.
+The launcher was checked by source, syntax and pure preflight tests only.
+Automatic backups remain off until enabled in Settings. No signed package or
+distribution approval is claimed.
+
+
 ## Validation evidence — 2026-10-02
 
 Executed from web/ with Node 25.8.2 and npm 11.14.1:
@@ -1480,3 +1551,101 @@ Validation used source analysis, the build and isolated domain fixtures. No
 browser/app launch, GUI validation or screenshot comparison was run or required,
 and production data was untouched. These results do not claim rendered visual
 verification.
+
+## App review: Learning and News priority — 2026-10-07
+
+Reviewed the app shell, Today, Learning, News (briefing, discovery, Explore,
+feeds and saved reading), Jobs, Library, Focus, Projects and Settings. Learning
+and News now lead the navigation and Today cards. Shared tabs, form labels,
+filter resets, wrapping, narrow layouts and large-text layouts were refined.
+Existing layouts and user data are retained.
+
+Corrections made during this review:
+
+- Learning answer saves now serialize requests and drain edits made during an
+  in-flight save before completion or navigation can finish. Browser draft
+  recovery validates the stored text/revision and uses the current revision when
+  recovered text already matches the saved answer. Oversized drafts from older editors stay available for correction rather
+  than being discarded. Lesson actions stay disabled during completion; response
+  limits match the server.
+- Learning views, topics and lesson return destinations use the hash route.
+  Recall practice pins the current exercise while background updates change the
+  due queue. Missing lesson/review content has an actionable state.
+- News freshness includes current enabled-interest search attempts, with their
+  date as well as time. Empty briefings account for feed-only workspaces and
+  unselected topics. Today displays the first three briefing groups. Discover
+  and feeds use the existing local-publication-date grouping helper.
+- Reading-note drafts survive closing their editor on the same page, refresh
+  clean values, and preserve conflicting edits. Bookmark/read actions cannot
+  hide a card with unsaved notes. Saved reading searches publisher names and
+  distinguishes an empty library from filters with no matches.
+- Jobs view navigation is URL-owned, application fields survive closing details,
+  and comparisons show/enforce the three-offer selection limit. Library and
+  Focus no longer show empty results while relevant saved content is loading.
+  Projects no longer display a removed feature's stale details. Settings
+  preference drafts no longer disappear on a background preference refresh.
+- The explicit npm test list now includes the previously omitted News domain and
+  four Explore suites, along with the new Learning client-domain regressions.
+
+### Commands and results
+
+Executed `npm run build` from `web/` before changes and after implementation:
+**exit 0**, TypeScript and the Vite production build passed. The final build
+following source-review refinements is in
+`/tmp/kontrol-review-build-final-3.log`; earlier build logs are retained under
+`/tmp/kontrol-review-build*.log`. A separate `npm run typecheck` also passed.
+
+Inspected the test inventory for non-GUI fixture execution. Executed from `web/`:
+
+```sh
+env -u KONTROL_TEST_PI_COMMAND node --import tsx --test \
+  tests/domain.test.ts tests/api.test.ts tests/projects-persistence.test.ts \
+  tests/learning-client.test.ts tests/news-domain.test.ts \
+  tests/news-discovery.test.ts tests/news-ai.test.ts tests/news-api.test.ts \
+  tests/news-pi.test.ts tests/news-pi-cli.test.ts \
+  tests/jobs-domain.test.ts tests/jobs-api.test.ts tests/jobs-client.test.ts \
+  tests/workspace-domain.test.ts tests/workspace-api.test.ts \
+  tests/news-explore-domain.test.ts tests/news-explore.test.ts \
+  tests/news-explore-api.test.ts tests/news-explore-client.test.ts
+```
+
+**Exit 0: 427 tests; 425 passed, 0 failed, 0 cancelled, 2 skipped.** The two
+optional installed-PI CLI fixtures were skipped because their explicit opt-in
+variable was unset. The other tests used pure models, injected transports,
+fake executables and isolated in-memory/temporary persistence. The runner
+terminated normally. Full output: `/tmp/kontrol-review-tests-final-2.log`.
+An earlier full run passed 424 of 426 tests with the same two skips; its output
+remains `/tmp/kontrol-review-tests-final.log`. The final run includes the additional
+oversized-draft recovery regression found during source review.
+New regressions exercise edits/reverts during pending saves, concurrent callers,
+failed saves and retries, malformed/stale browser drafts, route round-tripping,
+draft conflicts, feed-only empty states and discovery freshness.
+
+The initial attempt with the `tsx --test` CLI could not start: the sandbox
+rejected its local IPC listener with `listen EPERM`. No tests ran in that
+attempt; its log remains `/tmp/kontrol-review-tests.log`. The successful command
+above used Node's `--import tsx` runner with approved access for isolated fixture
+listeners. This was not an application launch or a GUI test.
+
+Executed from the repository root:
+
+```sh
+git diff --check
+node /tmp/kontrol-review-audit.mjs
+```
+
+Both passed. The audit parses CSS with PostCSS, verifies all **28** referenced
+custom properties are defined, resolves **4** built asset references and **21**
+local document links, checks **29** static in-app route links, and confirms the
+explicit test command covers all **19** current test files. It also checks
+whitespace in edited/new sources, including the pre-existing untracked
+`edition.tsx`. Audit script and output: `/tmp/kontrol-review-audit.mjs` and
+`/tmp/kontrol-review-audit.log`.
+
+Results cover the combined working tree, which already included untracked News
+source dependencies before this review. Unrelated pre-existing files were
+preserved. No production database, credentials or user project files were used
+or changed; no application, browser, dev server, hosted UI/presentation test,
+screenshot comparison, synthetic input or manual journey was run. Per
+`AGENTS.md`, those interactive checks are excluded, not deferred. Layout evidence
+is source review and compilation, not a claim of rendered visual verification.

@@ -10,6 +10,7 @@ import { ProfilePanel } from './profile';
 import { JobTracker, SaveJob } from './tracker';
 import { useWorkspace } from '../workspace/api';
 import { dayKey } from '../../../shared/dates';
+import { navigate } from '../../lib/api';
 
 function JobCard({ job, compact = false }: { job: JobMatch; compact?: boolean }) {
   return <article className={'job-card' + (compact ? ' compact' : '')}>
@@ -60,9 +61,9 @@ function JobWorkspace({ state, refresh }: { state: JobsResponse; refresh: () => 
 }
 export function JobsPage() {
   const query = useJobs();
-  const [view, setView] = useState(new URLSearchParams(window.location.hash.split('?')[1]).get('view') === 'tracker' ? 'tracker' : 'matches');
+  const view = new URLSearchParams(window.location.hash.split('?')[1]).get('view') === 'tracker' ? 'tracker' : 'matches';
   return <><PageHeader eyebrow="YOUR NEXT OPPORTUNITY" title="Jobs" description="Find relevant roles, keep a shortlist, and prepare your next move." />
-    <div className="tabs library-tabs"><button className={view === 'matches' ? 'active' : ''} aria-pressed={view === 'matches'} onClick={() => setView('matches')}>Find opportunities</button><button className={view === 'tracker' ? 'active' : ''} aria-pressed={view === 'tracker'} onClick={() => setView('tracker')}>Applications & preparation</button></div>
+    <nav className="tabs page-tabs" aria-label="Jobs views"><button className={view === 'matches' ? 'active' : ''} aria-pressed={view === 'matches'} onClick={() => navigate('/jobs')}>Find opportunities</button><button className={view === 'tracker' ? 'active' : ''} aria-pressed={view === 'tracker'} onClick={() => navigate('/jobs?view=tracker')}>Applications & preparation</button></nav>
     {view === 'tracker' ? <JobTracker /> : query.isPending ? <Loading /> : query.data ? <><ErrorMessage error={query.error} /><JobWorkspace state={query.data} refresh={() => void query.refetch()} /></> : <ErrorMessage error={query.error} />}
   </>;
 }

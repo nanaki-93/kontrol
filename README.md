@@ -1,12 +1,17 @@
 # Kontrol
 
-A local workspace for Learning, News and Jobs, brought together in **Today**.
-Continue a lesson, read a short briefing, and follow up on opportunities. A saved
+A local workspace centered on **Learning and News**, brought together in **Today**.
+Continue a lesson, practice recall, and read a short briefing. Jobs, a saved
 library, notes, clocks, Focus and Projects support those activities. React and
 TypeScript provide the interface; a Node/Express server stores your data in
 SQLite on this computer.
 
 ## Getting started
+
+On macOS, open **Kontrol.command** in the project folder. It checks Node, installs
+missing dependencies, builds changed frontend files and opens your local workspace.
+Keep its terminal open; press Control-C there to stop Kontrol. The same launcher
+is available as `make launch` or `cd web && npm run launch`.
 
 Install Node **22.13 or later**, then run from the repository root:
 
@@ -25,17 +30,18 @@ and `npm start`.
 
 ## What is included
 
-- An actionable Today dashboard, layout presets, shared goals and weekly reviews.
+- Guided 10/25/45-minute Today sessions, layout presets, shared goals and weekly reviews.
 - Forty offline lessons, three learning paths, saved answers, recall reviews and mini-project prompts.
-- A daily briefing, related coverage, saved articles, reading notes and read/unread status.
+- A daily briefing with direct refresh, unread filtering, reversible story dismissal and publisher muting.
 - CV-based job matching, persistent applications, comparisons, follow-up dates and relevant lesson suggestions.
-- A searchable saved library, quick notes, pinned links and configurable world clocks.
-- Focus sessions with persistent history, available from every page.
+- A searchable saved library, goal collections, quick notes, pinned links and configurable world clocks.
+- Focus sessions linked to lessons or applications, with return links and persistent history.
+- Recoverable browser drafts for notes, recall answers and application edits.
 - Local `.kontrol` project inspection, next-feature suggestions, completion and Undo.
 - News interests, cross-publisher search, temporary [Explore topics and previews](docs/web-app.md#news-explore-try-a-direction-before-following),
   and optional RSS/Atom subscriptions.
 - Jobs CV extraction, reviewed profiles, city/work filters and ranked job offers.
-- Dashboard customization, preferences, JSON backup and validated import.
+- Dashboard customization, optional daily local backups, JSON export and validated import.
 
 News AI, Explore topic suggestions and Jobs analysis use your existing **PI**
 installation, login and saved model; provider charges may apply. Explore sends
@@ -53,7 +59,7 @@ with it. `KONTROL_DATA_DIR` selects an independent data directory;
 using [web/.env.example](web/.env.example) as a starting point. Local data,
 credentials, dependencies and generated output are ignored by Git.
 
-Settings exports version-5 web backups and imports previous web backups or
+Settings exports version-6 web backups and imports previous web backups or
 legacy macOS version-1 JSON exports into an empty workspace. Backups contain
 unencrypted personal content, including extracted CV text. Reconnect project
 folders separately. See [data migration and backup details](docs/web-app.md#move-existing-data).

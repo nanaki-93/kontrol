@@ -6,7 +6,7 @@ import { dirname } from 'node:path';
 // transactions serialize mutations, including multi-module import, in one process.
 export class Store {
   readonly db: DatabaseSync;
-  constructor(path: string) {
+  constructor(readonly path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
     this.db = new DatabaseSync(path);
     if (path !== ':memory:') chmodSync(path, 0o600);

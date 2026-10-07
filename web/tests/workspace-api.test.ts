@@ -151,14 +151,14 @@ test('recall reviews require completed lessons, save separate answers and schedu
     assert.deepEqual(store.get('learning'), original);
   }, { clock: () => now });
 });
-test('version-5 backups round-trip saved work and reject malformed or destructive imports atomically', async () => {
+test('version-6 backups round-trip saved work and reject malformed or destructive imports atomically', async () => {
   let backup: Record<string, unknown> = {}, workspace: Workspace = emptyWorkspace(randomUUID());
   await withAPI(async ({ request, store }) => {
     const article = seedArticle(store);
     await action(request, '/articles', { url: article.url, saved: true, notes: 'A note' }, 'PUT');
     await action(request, '/jobs', { manual }); await action(request, '/notes', note);
     workspace = getWorkspace(store);
-    backup = await (await request('/settings/export')).json(); assert.equal(backup.schemaVersion, 5);
+    backup = await (await request('/settings/export')).json(); assert.equal(backup.schemaVersion, 6);
     assert.equal((await request('/settings/import', 'POST', backup)).status, 409);
   });
   await withAPI(async ({ request, store }) => {

@@ -16,7 +16,7 @@ export function DiscoveryPage() {
   const [connection, setConnection] = useState(false);
   const [managing, setManaging] = useState(false);
   if (query.isPending) return <Loading />;
-  if (query.error) return <ErrorMessage error={query.error} />;
+  if (!query.data) return <ErrorMessage error={query.error} />;
   const state = query.data, discovery = state.discovery, interests = discovery.preferences.interests;
   const active = interests.some(i => i.id === selected) ? selected : '';
   const enabled = interests.filter(i => i.enabled && (!active || i.id === active));
@@ -27,10 +27,12 @@ export function DiscoveryPage() {
   const lastChecked = runs.map(r => r.run.attemptedAt).sort().at(-1);
   const expanded = managing || !interests.length;
   return <>
+    <ErrorMessage error={query.error} />
     <section className="panel interest-settings">
       <div className="section-title"><div><h2>Interests <span className="result-count">{interests.length}</span></h2></div>
         <div className="actions">{interests.length > 0 && <button className="text-link" aria-expanded={expanded} aria-controls="news-interests" onClick={() => setManaging(!expanded)}>{expanded ? 'Hide' : 'Manage'}{expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>}
-        <button className="button secondary" disabled={interests.length >= 12 || !!editing} onClick={() => { setManaging(true); setEditing('new'); }}><Plus size={16} />Add</button></div></div>
+        <button className="button secondary" disabled={interests.length >= 12 || !!editing} onClick={() => { setManaging(true); setEditing('new'); }}><Plus size={16} />Add interest</button></div></div>
+      <p className="muted">{interests.length ? `${interests.filter(i => i.enabled).length} active · Search when you want a fresh set of stories.` : 'Follow a specific topic, then search across publishers. Standard search needs no AI connection.'}</p>
       <div id="news-interests" hidden={!expanded}>
       {interests.length ? <div className="interest-grid">{interests.map(interest => {
         const run = discovery.runs[interest.id];
@@ -42,7 +44,7 @@ export function DiscoveryPage() {
           <div className="article-interests"><Badge>{interest.language === 'ja' ? 'Japanese' : 'English'} · {interest.region}</Badge><Badge icon={CalendarDays}>{interest.days}d</Badge><Badge>{interest.intent === 'opportunities' ? 'Career news' : 'News'}</Badge></div>
           <div className="article-interests"><Badge tone={run?.error && interest.enabled ? 'warning' : ''} icon={!interest.enabled ? Pause : run?.error ? undefined : Search}>{!interest.enabled ? 'Paused' : run?.error ? 'Search failed · Results kept' : run ? run.count + ' matches · ' + formatDate(run.attemptedAt) : 'Not searched'}</Badge></div>
         </article>;
-      })}</div> : <Empty title="No interests" />}
+      })}</div> : <Empty title="What would you like to keep up with?" action={<button className="button primary" disabled={!!editing} onClick={() => setEditing('new')}>Choose your first interest</button>}>Start with a topic such as AI releases or software engineering in Japan.</Empty>}
       </div>
       <ErrorMessage error={command.error} />
       {removing && <Confirm title={'Remove “' + removing.name + '”?'} description="Removes this interest and its unique matches." label="Remove interest" pending={command.isPending} onCancel={() => setRemoving(null)} onConfirm={() => command.mutate({ path: '/news/interests/' + removing.id, method: 'DELETE', body: { expectedRevision: removing.revision } }, { onSuccess: () => { if (editing !== 'new' && editing?.id === removing.id) setEditing(null); setRemoving(null); } })} />}
@@ -65,7 +67,7 @@ export function DiscoveryPage() {
       {busy && <p className="footnote" role="status" aria-live="polite">Searching sources…</p>}
     </div>
     <div className="panel"><div className="section-title"><h2>{active ? interests.find(i => i.id === active)?.name : 'Search results'}</h2><Badge>{articles.length} matches · Newest first</Badge></div>
-      {articles.length ? <DatedArticleList articles={articles} interests={active ? enabled : interests} /> : <Empty title={busy ? 'Searching…' : !enabled.length ? 'No active interests' : runs.some(r => !r.run.error) ? 'No matches' : 'No search results yet'} />}
+      {articles.length ? <DatedArticleList articles={articles} interests={active ? enabled : interests} /> : <Empty title={busy ? 'Searching your sources…' : !enabled.length ? 'No active interests selected.' : runs.some(r => !r.run.error) ? 'No stories match this search.' : 'Ready for your first search.'}>{busy ? 'Results will appear here when the search finishes.' : !enabled.length ? 'Add an interest or enable one in Manage to start finding stories.' : runs.some(r => !r.run.error) ? 'Try a wider date window or adjust the phrases in your interest.' : 'Use Search above to collect stories for your briefing.'}</Empty>}
       {lastChecked && <p className="inline-note"><Search size={13} aria-hidden="true" />{new Date(lastChecked).toLocaleString()}</p>}
     </div>
   </>;

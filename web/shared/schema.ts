@@ -42,10 +42,11 @@ export const sessionSchema = z.object({
   startedAt: instant, endedAt: nullableInstant, checkpointAt: instant,
   recoveryRequired: z.boolean(), linkedTaskID: z.uuid().nullable(), linkedLessonID: id.nullable(),
   linkedTitleSnapshot: text.nullable(),
+  linkedJobID: z.uuid().nullable().optional(),
 }).superRefine((s, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
   if (s.accumulatedActiveSeconds > s.plannedSeconds || s.checkpointAt < s.startedAt) fail('Invalid Focus timing.');
-  if (s.linkedTaskID && s.linkedLessonID) fail('A Focus session can link to a task or a lesson.');
+  if ([s.linkedTaskID, s.linkedLessonID, s.linkedJobID].filter(Boolean).length > 1) fail('A Focus session can link to one activity.');
   if (s.state === 'running') {
     if (!s.activeSegmentStartedAt || !s.deadline || s.pausedAt || s.endedAt || s.recoveryRequired ||
         s.accumulatedActiveSeconds >= s.plannedSeconds) fail('Invalid running session.');

@@ -6,8 +6,10 @@ import { type DiscoveryState } from '../../shared/news';
 import { jobSourceSchema, type JobsState } from '../../shared/jobs';
 import {
   workspaceSchema, workspaceProfileSchema, articleSnapshotSchema, emptyWorkspace, canonicalURL, safeURL, noteDraftSchema, calendarDay,
-  stages, skillDecisionSchema, reviewRating, lessonDefinition, type Workspace,
+  stages, skillDecisionSchema, reviewRating, lessonDefinition, collectionItemSchema, type Workspace,
 } from '../../shared/workspace';
+import { dailySteps } from '../../shared/daily';
+import { briefingStories } from '../../shared/briefing';
 import { Store } from '../store';
 import { HttpError, requireFound } from '../errors';
 import type { ExploreService } from '../news/explore';
@@ -31,7 +33,8 @@ export function workspaceModule(store: Store, clock = Date.now, temporary?: Pick
       // Read markers are a bounded cache. Explicit bookmarks and authored notes
       // are never evicted to make room for another result.
       while (state.articles.length > 1000 || new TextEncoder().encode(JSON.stringify(state)).byteLength > 8 * 1024 * 1024) {
-        const disposable = state.articles.filter(a => !a.savedAt && !a.notes.trim() && canonicalURL(a.article.url) !== keepURL).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))[0];
+        const disposable = state.articles.filter(a => !a.savedAt && !a.notes.trim() && canonicalURL(a.article.url) !== keepURL &&
+          !state.collections.some(c => c.items.some(i => i.kind === 'article' && i.id === a.id))).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))[0];
         if (!disposable) break;
         state.articles = state.articles.filter(a => a.id !== disposable.id);
       }
@@ -41,6 +44,87 @@ export function workspaceModule(store: Store, clock = Date.now, temporary?: Pick
     });
   }
   router.get('/', (_req, res) => res.json(getWorkspace(store)));
+  router.post('/daily-session', (req, res) => {
+    const input = z.object({ day: calendarDay, budget: z.union([z.literal(10), z.literal(25), z.literal(45)]) }).parse(req.body);
+    res.json(update(req.body, (state, at) => {
+      const news = store.get<NewsState>('news'), discovery = store.get<DiscoveryState>('newsDiscovery');
+      const hasNews = briefingStories({ ...news, discovery }, state, clock()).length > 0;
+      const steps = dailySteps(store.get<Learning>('learning'), state, input.budget, hasNews, clock());
+      if (!steps.length) throw new HttpError(409, 'Choose a learning path or refresh your briefing to build a session.');
+      state.dailySession = { ...input, id: randomUUID(), startedAt: at, steps };
+    }));
+  });
+  router.patch('/daily-session', (req, res) => {
+    const input = z.object({ id: z.uuid(), index: z.number().int().min(0).max(2), state: z.enum(['ready', 'done', 'skipped']) }).parse(req.body);
+    res.json(update(req.body, state => {
+      if (state.dailySession?.id !== input.id || !state.dailySession.steps[input.index]) throw new HttpError(409, 'Your daily session changed. Review the current session.');
+      state.dailySession.steps[input.index].state = input.state;
+    }));
+  });
+  router.put('/reading-preferences', (req, res) => {
+    const input = z.discriminatedUnion('action', [
+      z.object({ action: z.literal('story'), urls: z.array(safeURL).min(1).max(1000), hidden: z.boolean() }),
+      z.object({ action: z.literal('publisher'), publisher: z.string().trim().min(1).max(200), hidden: z.boolean() }),
+      z.object({ action: z.literal('reset-stories') }),
+    ]).parse(req.body);
+    res.json(update(req.body, state => {
+      const preferences = state.readingPreferences;
+      if (input.action === 'reset-stories') preferences.dismissedURLs = [];
+      else if (input.action === 'story') {
+        const urls = [...new Set(input.urls.map(canonicalURL))];
+        preferences.dismissedURLs = preferences.dismissedURLs.filter(u => !urls.includes(u));
+        if (input.hidden) preferences.dismissedURLs.push(...urls);
+      } else {
+        const publisher = input.publisher.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').replace(/^www\./, '');
+        preferences.mutedPublishers = preferences.mutedPublishers.filter(p => p !== publisher);
+        if (input.hidden) preferences.mutedPublishers.push(publisher);
+      }
+    }));
+  });
+  const collectionDraft = z.object({ title: z.string().trim().min(1).max(200), description: z.string().trim().max(1000).default('') });
+  function addItem(state: Workspace, collection: Workspace['collections'][number], item: z.infer<typeof collectionItemSchema>, included: boolean, at: string) {
+    if (included) {
+      if (item.kind === 'lesson') {
+        const learning = store.get<Learning>('learning');
+        requireFound(learning.definitions.find(d => d.id === item.id) ?? learning.attempts.find(a => a.lessonID === item.id) ?? learning.terminalRecords.find(t => t.lessonID === item.id));
+      }
+      else requireFound((item.kind === 'article' ? state.articles : item.kind === 'job' ? state.jobs : state.notes).find(record => record.id === item.id));
+      if (!collection.items.some(i => i.kind === item.kind && i.id === item.id)) collection.items.push(item);
+      if (item.kind === 'lesson' && !state.savedLessons.includes(item.id)) state.savedLessons.push(item.id);
+      if (item.kind === 'article') state.articles.find(a => a.id === item.id)!.savedAt ??= at;
+    } else collection.items = collection.items.filter(i => i.kind !== item.kind || i.id !== item.id);
+    collection.revision = randomUUID();
+  }
+  router.post('/collections', (req, res) => {
+    const { item, ...input } = collectionDraft.extend({ item: collectionItemSchema.optional() }).parse(req.body);
+    res.json(update(req.body, (state, at) => {
+      const collection = { ...input, id: randomUUID(), revision: randomUUID(), createdAt: at, items: [] };
+      if (item) addItem(state, collection, item, true, at);
+      state.collections.push(collection);
+    }));
+  });
+  router.put('/collections/:id', (req, res) => {
+    const input = collectionDraft.parse(req.body);
+    res.json(update(req.body, state => {
+      const collection = requireFound(state.collections.find(c => c.id === req.params.id));
+      if (req.body.expectedRecordRevision !== collection.revision) throw new HttpError(409, 'This collection changed. Close the editor and review it before editing again.');
+      Object.assign(collection, input, { revision: randomUUID() });
+    }));
+  });
+  router.delete('/collections/:id', (req, res) => {
+    res.json(update(req.body, state => {
+      const collection = requireFound(state.collections.find(c => c.id === req.params.id));
+      if (req.body.expectedRecordRevision !== collection.revision) throw new HttpError(409, 'This collection changed. Review its contents before removing it.');
+      state.collections = state.collections.filter(c => c.id !== req.params.id);
+    }));
+  });
+  router.put('/collections/:id/items', (req, res) => {
+    const { item, included } = z.object({ item: collectionItemSchema, included: z.boolean() }).parse(req.body);
+    res.json(update(req.body, (state, at) => {
+      const collection = requireFound(state.collections.find(c => c.id === req.params.id));
+      addItem(state, collection, item, included, at);
+    }));
+  });
   router.put('/profile', (req, res) => {
     const profile = workspaceProfileSchema.parse(req.body.profile);
     res.json(update(req.body, state => {
@@ -119,6 +203,9 @@ export function workspaceModule(store: Store, clock = Date.now, temporary?: Pick
       const note = requireFound(state.notes.find(n => n.id === req.params.id));
       if (req.body.expectedRecordRevision !== note.revision) throw new HttpError(409, 'This note changed. Review it before deleting.');
       state.notes = state.notes.filter(n => n.id !== req.params.id);
+      for (const collection of state.collections) if (collection.items.some(i => i.kind === 'note' && i.id === req.params.id)) {
+        collection.items = collection.items.filter(i => i.kind !== 'note' || i.id !== req.params.id); collection.revision = randomUUID();
+      }
     }));
   });
   router.put('/lessons/:id', (req, res) => {

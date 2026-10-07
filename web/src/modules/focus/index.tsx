@@ -6,6 +6,7 @@ import { useSettings } from '../settings/api';
 import { useFocus, useFocusStatus } from './api';
 import { Badge, Empty, ErrorMessage, Loading, PageHeader, SectionTitle, formatDate } from '../../components/ui';
 import { dayKey } from '../../../shared/dates';
+import { focusHref } from '../../../shared/focus';
 
 function duration(seconds: number): string { return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(Math.floor(seconds % 60)).padStart(2, '0'); }
 function FocusTimer({ compact = false }: { compact?: boolean }) {
@@ -32,6 +33,7 @@ function FocusTimer({ compact = false }: { compact?: boolean }) {
     <div className="row-spread"><Badge tone={active?.state === 'running' ? 'success' : ''}><span className="status-dot" />{active ? active.state === 'running' ? 'In the zone' : 'On pause' : 'Ready when you are'}</Badge><Timer size={18} className="muted" /></div>
     <div className="timer-digits" role="timer" aria-label={Math.ceil(remaining / 60) + ' minutes remaining'}>{duration(remaining)}</div>
     <p className="timer-caption">{active?.linkedTitleSnapshot ?? (active ? 'One thing at a time.' : 'One small window. Your full attention.')}</p>
+    {active && focusHref(active) && <p className="centered"><a className="text-link" href={focusHref(active)!}>Return to this activity →</a></p>}
     {active?.recoveryRequired && <p className="warning-text">The clock changed while Kontrol was closed. Resume the remaining time or end this session.</p>}
     {active ? <div className="actions centered">
       <button className="button primary" disabled={command.isPending || remaining === 0} onClick={() => command.mutate({ path: '/focus/' + active.id + '/' + (active.state === 'running' ? 'pause' : 'resume') })}>
@@ -57,7 +59,7 @@ export function FocusPage() {
       <SectionTitle meta={<Badge>{todayMinutes} min today</Badge>}>Session history</SectionTitle>
       <p className="muted">A record of the time you’ve given your attention.</p>
       <ErrorMessage error={query.error} />
-      {history.length ? <ul className="simple-list">{history.map(s => <li key={s.id}><div><strong>{s.linkedTitleSnapshot ?? 'Open focus'}</strong><div className="row-meta">{formatDate(s.endedAt!)} · {Math.floor(s.accumulatedActiveSeconds / 60)} min focused</div></div><Badge tone={s.state === 'completed' ? 'success' : ''}>{s.state === 'completed' ? 'Completed' : 'Ended early'}</Badge></li>)}</ul> : <Empty title="Build a little momentum.">Your finished sessions will collect here.</Empty>}
+      {query.isPending ? <Loading /> : !query.data ? null : history.length ? <ul className="simple-list">{history.map(s => <li key={s.id}><div>{focusHref(s) ? <a className="text-link" href={focusHref(s)!}>{s.linkedTitleSnapshot} →</a> : <strong>{s.linkedTitleSnapshot ?? 'Open focus'}</strong>}<div className="row-meta">{formatDate(s.endedAt!)} · {Math.floor(s.accumulatedActiveSeconds / 60)} min focused</div></div><Badge tone={s.state === 'completed' ? 'success' : ''}>{s.state === 'completed' ? 'Completed' : 'Ended early'}</Badge></li>)}</ul> : <Empty title="Build a little momentum.">Your finished sessions will collect here.</Empty>}
     </div></div>
   </>;
 }

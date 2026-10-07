@@ -20,9 +20,9 @@ export function NewsPage() {
   // App remounts routed pages on hashchange; the URL is the sole view owner.
   const view = newsViewFromHash(window.location.hash);
   return <div className="news-page">
-    <PageHeader eyebrow="FOLLOW AN INTEREST, FIND THE SIGNAL" title="News"
-      description="Specific interests. Fresh sources. A reading list shaped around what matters to you." />
-    <nav className="tabs news-tabs" aria-label="News views">
+    <PageHeader eyebrow="STAY INFORMED, STAY CURIOUS" title="News"
+      description="Your briefing, the topics you follow, and stories worth keeping." />
+    <nav className="tabs page-tabs news-tabs" aria-label="News views">
       <button className={view === 'briefing' ? 'active' : ''} aria-pressed={view === 'briefing'} onClick={() => navigateNewsView('briefing')}>Daily briefing</button>
       <button className={view === 'discover' ? 'active' : ''} aria-pressed={view === 'discover'} onClick={() => navigateNewsView('discover')}>Discover</button>
       <button type="button" className={view === 'explore' ? 'active' : ''} aria-pressed={view === 'explore'} onClick={() => navigateNewsView('explore')}>Explore</button>

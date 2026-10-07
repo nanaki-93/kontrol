@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { interestDraftSchema, interestSchema, interestPresets, interestWordCount, relevanceForInterest, articleInterestFits, newsSearchQuery, canBeNewsArticleURL,
   visibleDiscoveries, discoveryRunError, type NewsInterest, type NewsResponse, type DiscoveredArticle, type DiscoveryRun } from '../shared/news';
 import { groupNewsByDate } from '../shared/news-dates';
-import { briefingStories, editionEmptyReason, editionReadCount, publisherKey, EDITION_LIMIT, EDITION_PREVIEW_LIMIT, RELEVANCE_FLOOR,
+import { briefingStories, editionEmptyReason, editionLastAttempt, editionReadCount, publisherKey, EDITION_LIMIT, EDITION_PREVIEW_LIMIT, RELEVANCE_FLOOR,
   RECENCY_POINTS, RECENCY_HORIZON_DAYS, INTEREST_REPEAT_PENALTY, PUBLISHER_REPEAT_PENALTY } from '../shared/briefing';
 import { canonicalURL, emptyWorkspace, type SavedArticle, type Workspace } from '../shared/workspace';
 import type { Article } from '../shared/schema';
@@ -312,6 +312,7 @@ test('edition read counts use workspace read records for selected leads only', (
 });
 test('empty editions are classified from existing interests and runs', () => {
   const i = interest(), state = newsState([]), at = new Date(now).toISOString();
+  state.preferences.feeds = [];
   const run = (changes: Partial<DiscoveryRun> = {}): DiscoveryRun => ({ interestRevision: i.revision, attemptedAt: at, succeededAt: null, mode: 'search',
     count: 0, error: 'The source could not be reached.', ...changes });
   assert.equal(editionEmptyReason(state), 'no-interests');
@@ -326,6 +327,34 @@ test('empty editions are classified from existing interests and runs', () => {
   assert.equal(editionEmptyReason(state), 'not-searched');
   state.discovery.runs = { [i.id]: run({ error: null, succeededAt: at }) };
   assert.equal(editionEmptyReason(state), 'no-matches');
+});
+test('empty feed-only editions offer refresh or topic selection without requiring News interests', () => {
+  const state = newsState([]);
+  state.lastRefreshAt = null;
+  assert.equal(editionEmptyReason(state), 'not-searched');
+  state.preferences.selectedTopicIDs = [];
+  assert.equal(editionEmptyReason(state), 'no-topics');
+  state.preferences.selectedTopicIDs = ['fixture-topic'];
+  state.lastRefreshAt = new Date(now).toISOString();
+  assert.equal(editionEmptyReason(state), 'no-matches');
+  state.errors[state.preferences.feeds[0].id] = 'Source unavailable';
+  assert.equal(editionEmptyReason(state), 'not-searched');
+  state.preferences.feeds[0].isEnabled = false;
+  assert.equal(editionEmptyReason(state), 'no-interests');
+});
+test('briefing freshness includes discovery attempts and ignores disabled interests and obsolete revisions', () => {
+  const state = newsState([]), enabled = interest(), paused = interest({ enabled: false });
+  state.preferences.feeds = []; state.lastRefreshAt = '2026-10-07T00:00:00Z';
+  state.discovery.preferences.interests = [enabled, paused];
+  state.discovery.runs[enabled.id] = { interestRevision: enabled.revision, attemptedAt: '2026-10-05T12:00:00+08:00', succeededAt: null, mode: 'search', count: 0, error: 'Failed' };
+  state.discovery.runs[paused.id] = { ...state.discovery.runs[enabled.id], interestRevision: paused.revision, attemptedAt: '2026-10-06T00:00:00Z' };
+  const before = structuredClone(state);
+  assert.equal(editionLastAttempt(state), '2026-10-05T12:00:00+08:00');
+  assert.deepEqual(state, before);
+  state.discovery.runs[enabled.id].interestRevision = randomUUID();
+  assert.equal(editionLastAttempt(state), null);
+  state.preferences = newsState([]).preferences;
+  assert.equal(editionLastAttempt(state), '2026-10-07T00:00:00Z');
 });
 test('news queries retain career topic words while removing a request to exclude job offers from the search terms', () => {
   const query = 'Japan (developer OR "software engineer" OR programming) (jobs OR hiring OR recruitment)(Java OR Kotlin OR Backend)\nDON\'T get me any job offers.';

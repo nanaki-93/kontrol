@@ -202,16 +202,16 @@ test('city lookup is validated independently of CV upload and returns selected c
     assert.equal(response.status, 200); assert.deepEqual(await response.json(), [berlin]);
   }, { jobs: { ...options, cities: async query => { assert.equal(query, 'Berlin'); return [berlin]; } } });
 });
-test('version-3 through version-5 backups round-trip JOB data and protect existing CVs from import', async () => {
+test('version-3 through version-6 backups round-trip JOB data and protect existing CVs from import', async () => {
   let backup: Record<string, unknown> = {}, saved: JobsState | null = null;
   await withAPI(async ({ request, store }) => {
     await prepare(request); await action(request, '/search'); saved = getJobs(store);
     backup = await (await request('/settings/export')).json();
-    assert.equal(backup.schemaVersion, 5); assert.deepEqual(backup.jobs, saved);
+    assert.equal(backup.schemaVersion, 6); assert.deepEqual(backup.jobs, saved);
     assert.equal((await request('/settings/import', 'POST', backup)).status, 409);
     assert.deepEqual(getJobs(store), saved);
   }, { jobs: options });
-  for (const schemaVersion of [3, 4, 5]) await withAPI(async ({ request, store }) => {
+  for (const schemaVersion of [3, 4, 5, 6]) await withAPI(async ({ request, store }) => {
     const layout = backup.layout as Layout;
     const source = { ...backup, schemaVersion, layout: schemaVersion === 3 ? [
       { id: 'tasks', visible: true, width: 'normal' }, ...layout,

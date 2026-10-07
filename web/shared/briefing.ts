@@ -27,7 +27,7 @@ export type EditionContext =
   | { kind: 'target-role'; label: string }
   | { kind: 'recent' };
 export interface EditionStory<T = EditionArticle> extends StoryGroup<T> { relevance: number; context: EditionContext }
-export type EditionEmptyReason = 'no-interests' | 'no-matches' | 'not-searched';
+export type EditionEmptyReason = 'no-interests' | 'no-matches' | 'not-searched' | 'no-topics';
 
 const DAY = 86_400_000;
 function normalizedText(value: string): string { return value.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim(); }
@@ -69,10 +69,10 @@ function compareCandidates(a: Candidate, b: Candidate): number {
 /**
  * The personal edition: up to `EDITION_LIMIT` story groups chosen for relevance
  * and variety from the existing eligible candidates. Pure and deterministic:
- * depends only on news state, the workspace profile and `now`; never on saved,
- * read or notes records.
+ * depends on news state, the profile, explicit hide/mute preferences and `now`;
+ * never on saved, read or notes records. Unread is a presentation filter.
  */
-export function briefingStories(news: NewsResponse, workspace?: Workspace, now = Date.now()): EditionStory[] {
+export function briefingStories(news: Pick<NewsResponse, 'articles' | 'preferences' | 'discovery'>, workspace?: Workspace, now = Date.now()): EditionStory[] {
   // B1: eligibility rules are unchanged.
   const enabled = new Set(news.preferences.feeds.filter(f => f.isEnabled).map(f => f.id));
   const eligible: EditionArticle[] = [...visibleDiscoveries(news.discovery, undefined, now), ...news.articles.filter(a =>
@@ -86,6 +86,7 @@ export function briefingStories(news: NewsResponse, workspace?: Workspace, now =
   for (const article of eligible) {
     let url: string;
     try { url = canonicalURL(article.url); } catch { continue; }
+    if (workspace?.readingPreferences.dismissedURLs.includes(url) || workspace?.readingPreferences.mutedPublishers.includes(publisherKey(article) ?? '')) continue;
     const fit = articleInterestFits(article, interests)[0];
     const interestScore = fit?.score ?? 0;
     let profileScore = 0, profileMatch: (typeof profile)[number] | undefined;
@@ -155,12 +156,25 @@ export function editionReadCount(groups: readonly StoryGroup<Pick<Article, 'url'
 }
 
 /** Why the edition is empty, derived from existing state without any request. */
-export function editionEmptyReason(news: Pick<NewsResponse, 'discovery'>): EditionEmptyReason {
+export function editionEmptyReason(news: Pick<NewsResponse, 'discovery' | 'preferences' | 'lastRefreshAt' | 'errors'>): EditionEmptyReason {
   const enabled = news.discovery.preferences.interests.filter(interest => interest.enabled);
-  if (!enabled.length) return 'no-interests';
+  const feeds = news.preferences.feeds.filter(feed => feed.isEnabled);
+  const selectedFeeds = feeds.filter(feed => feed.topicIDs.some(id => news.preferences.selectedTopicIDs.includes(id)));
+  if (!enabled.length && !feeds.length) return 'no-interests';
+  if (!enabled.length && !selectedFeeds.length) return 'no-topics';
   // A run belongs to the interest's current revision; editing an interest clears it on the server.
   return enabled.some(interest => {
     const run = news.discovery.runs[interest.id];
     return !!run && run.interestRevision === interest.revision && run.error === null;
-  }) ? 'no-matches' : 'not-searched';
+  }) || (!!news.lastRefreshAt && selectedFeeds.some(feed => !news.errors[feed.id])) ? 'no-matches' : 'not-searched';
+}
+
+/** A search-only workspace also has a freshness timestamp; ignore disabled/stale runs. */
+export function editionLastAttempt(news: NewsResponse): string | null {
+  const attempts = news.discovery.preferences.interests.filter(interest => interest.enabled).flatMap(interest => {
+    const run = news.discovery.runs[interest.id];
+    return run?.interestRevision === interest.revision ? [run.attemptedAt] : [];
+  });
+  if (news.preferences.feeds.some(feed => feed.isEnabled) && news.lastRefreshAt) attempts.push(news.lastRefreshAt);
+  return attempts.filter(at => Number.isFinite(Date.parse(at))).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
 }

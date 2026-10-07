@@ -35,7 +35,8 @@ export function createApp(store: Store, options: AppOptions) {
     readInterests: () => getDiscovery(store).preferences.interests,
     discover: options.news?.search ?? searchDiscovery(options.feedFetcher),
   });
-  const app = Object.assign(express(), { explore, dispose: () => explore.dispose() });
+  const cleanup = [() => explore.dispose()];
+  const app = Object.assign(express(), { explore, dispose: () => cleanup.forEach(dispose => dispose()) });
   app.disable('x-powered-by');
   const expected = new URL(options.origin);
   app.use((req, res, next) => {
@@ -71,7 +72,7 @@ export function createApp(store: Store, options: AppOptions) {
   app.use('/api/news', newsModule(store, options.feedFetcher, options.news, explore));
   app.use('/api/jobs', jobsModule(store, options.jobs));
   app.use('/api/workspace', workspaceModule(store, options.clock, explore));
-  app.use('/api/settings', settingsModule(store, explore));
+  app.use('/api/settings', settingsModule(store, explore, dispose => cleanup.push(dispose), options.clock));
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown API route.' }));
   const errors: ErrorRequestHandler = (error: unknown, req, res, _next) => {
     if (error instanceof z.ZodError) {

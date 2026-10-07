@@ -2,7 +2,9 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { z } from 'zod';
-import { sessionSchema, type Session } from '../../shared/schema';
+import { sessionSchema, type Session, type Learning } from '../../shared/schema';
+import { lessonDefinition } from '../../shared/workspace';
+import { getWorkspace } from './workspace';
 import { Store } from '../store';
 import { HttpError, requireFound } from '../errors';
 
@@ -56,17 +58,22 @@ export function focusModule(store: Store, clock?: () => number): Router {
     serverNow: now(),
   }));
   router.post('/', (req, res) => {
-    const input = z.object({ minutes: z.number().int().min(1).max(1440) }).strict().parse(req.body);
+    const input = z.object({ minutes: z.number().int().min(1).max(1440),
+      context: z.object({ kind: z.enum(['lesson', 'job']), id: z.string().min(1).max(300) }).strict().optional(),
+    }).strict().parse(req.body);
     reconcile();
     const session = store.transaction(() => {
       const sessions = store.get<Session[]>('focus');
       if (sessions.some(s => s.state === 'running' || s.state === 'paused')) throw new HttpError(409, 'Finish the active session first.');
+      const lesson = input.context?.kind === 'lesson' ? requireFound(lessonDefinition(store.get<Learning>('learning'), input.context.id)) : null;
+      const job = input.context?.kind === 'job' ? requireFound(getWorkspace(store).jobs.find(j => j.id === input.context!.id)) : null;
       const timestamp = now(), at = new Date(timestamp).toISOString();
       const session = sessionSchema.parse({
         id: randomUUID(), state: 'running', plannedSeconds: input.minutes * 60,
         accumulatedActiveSeconds: 0, activeSegmentStartedAt: at, deadline: new Date(timestamp + input.minutes * 60_000).toISOString(),
         pausedAt: null, startedAt: at, endedAt: null, checkpointAt: at, recoveryRequired: false,
-        linkedTaskID: null, linkedLessonID: null, linkedTitleSnapshot: null,
+        linkedTaskID: null, linkedLessonID: lesson?.id ?? null, linkedJobID: job?.id ?? null,
+        linkedTitleSnapshot: lesson?.title ?? (job ? job.job.title + ' · ' + job.job.company : null),
       });
       store.set('focus', [...sessions, session]);
       return session;

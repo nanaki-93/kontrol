@@ -1,9 +1,13 @@
 .DEFAULT_GOAL := build
 
-.PHONY: install dev run build start typecheck test clean web-dev web-build web-start web-test
+.PHONY: install dev run launch build start typecheck test clean web-dev web-build web-start web-test
 
 install:
 	cd web && npm ci
+
+# User-invoked launcher prepares assets and opens the local browser.
+launch:
+	cd web && npm run launch
 
 # Local web dashboard. These commands do not launch a browser.
 dev run web-dev:
