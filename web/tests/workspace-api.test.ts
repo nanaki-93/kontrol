@@ -254,3 +254,60 @@ test('saved workspace survives reopening an isolated SQLite database and rejects
     } finally { reopened.close(); }
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
+
+test('custom study plans validate catalog lessons, enforce a single active plan, and guard record revisions', async () => {
+  await withAPI(async ({ request, store }) => {
+    const definitions = store.get<Learning>('learning').definitions;
+    const kotlinLessons = definitions.filter(d => d.topicID === 'kotlin').slice(0, 3).map(d => d.id);
+    const goLessons = definitions.filter(d => d.topicID === 'go').slice(0, 2).map(d => d.id);
+    const draft1 = {
+      title: 'Japan Kotlin & Architecture Plan',
+      targetRole: 'Senior Backend Engineer (Tokyo)',
+      targetDate: '2026-12-15',
+      weeklyTarget: 5,
+      topicIDs: ['kotlin', 'architecture'],
+      lessonIDs: kotlinLessons,
+      notes: 'Focus on structured concurrency and RFC ringi alignment.',
+      active: true,
+    };
+    assert.equal((await action(request, '/study-plans', { ...draft1, lessonIDs: ['missing-lesson'] })).status, 404);
+    assert.equal((await action(request, '/study-plans', draft1)).status, 200);
+    let workspace = getWorkspace(store);
+    assert.equal(workspace.studyPlans.length, 1);
+    assert.equal(workspace.studyPlans[0].active, true);
+
+    const draft2 = {
+      title: 'Go Systems Deep Dive',
+      targetRole: 'Staff Systems Engineer',
+      targetDate: null,
+      weeklyTarget: 4,
+      topicIDs: ['go', 'design'],
+      lessonIDs: goLessons,
+      notes: 'Prepare for live coding and capacity math.',
+      active: true,
+    };
+    assert.equal((await action(request, '/study-plans', draft2)).status, 200);
+    workspace = getWorkspace(store);
+    assert.equal(workspace.studyPlans.length, 2);
+    assert.equal(workspace.studyPlans[0].active, true, 'Newest active plan becomes the single active plan');
+    assert.equal(workspace.studyPlans[1].active, false, 'Previous active plan is deactivated');
+
+    const second = workspace.studyPlans[1];
+    assert.equal((await action(request, '/study-plans/' + second.id, {
+      ...draft1, title: 'Updated Kotlin Plan', active: true, expectedRecordRevision: second.revision,
+    }, 'PUT')).status, 200);
+    assert.equal((await action(request, '/study-plans/' + second.id, {
+      ...draft1, title: 'Stale edit', active: true, expectedRecordRevision: second.revision,
+    }, 'PUT')).status, 409);
+
+    workspace = getWorkspace(store);
+    const updatedSecond = workspace.studyPlans.find(p => p.id === second.id)!;
+    assert.equal(updatedSecond.title, 'Updated Kotlin Plan');
+    assert.equal(updatedSecond.active, true);
+    assert.equal(workspace.studyPlans.find(p => p.id !== second.id)?.active, false);
+
+    assert.equal((await action(request, '/study-plans/' + second.id, { expectedRecordRevision: second.revision }, 'DELETE')).status, 409);
+    assert.equal((await action(request, '/study-plans/' + second.id, { expectedRecordRevision: updatedSecond.revision }, 'DELETE')).status, 200);
+    assert.equal(getWorkspace(store).studyPlans.length, 1);
+  }, { clock: () => Date.parse(at) });
+});

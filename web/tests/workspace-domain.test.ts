@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { canonicalURL, safeURL, calendarDay, articleSnapshotSchema, emptyWorkspace, workspaceSchema, groupStories, layoutPresets,
-  learningPaths, nextLesson, relatedLessons, dueReviews, lessonDefinition } from '../shared/workspace';
+  learningPaths, nextLesson, relatedLessons, dueReviews, lessonDefinition, topicMasterySummary } from '../shared/workspace';
 import { layoutSchema } from '../shared/schema';
 import { initialLearning } from '../server/modules/learning';
 
@@ -53,10 +53,25 @@ test('bounded briefing keeps late related sources and the same leading stories a
 });
 test('learning paths reference real catalog objectives and every dashboard preset remains customizable', () => {
   const state = initialLearning();
-  for (const path of learningPaths) for (const objective of path.objectives) assert.ok(state.definitions.some(d => d.objectiveKey === objective), objective);
+  for (const path of learningPaths) {
+    assert.ok(path.phases.length >= 2, path.id);
+    assert.deepEqual(path.objectives, path.phases.flatMap(phase => phase.objectives), path.id);
+    for (const objective of path.objectives) assert.ok(state.definitions.some(d => d.objectiveKey === objective), objective);
+  }
   for (const layout of Object.values(layoutPresets)) assert.equal(layoutSchema.safeParse(layout).success, true);
   const workspace = emptyWorkspace(randomUUID()); workspace.profile.topicIDs = ['security'];
   assert.equal(nextLesson(state, workspace)?.topicID, 'security');
+  const kotlinSecond = state.definitions.filter(d => d.topicID === 'kotlin')[1];
+  workspace.studyPlans.push({
+    id: randomUUID(), title: 'Kotlin Japan Prep', targetRole: 'Senior Backend Engineer',
+    targetDate: '2026-12-01', weeklyTarget: 4, topicIDs: ['kotlin', 'architecture'],
+    lessonIDs: [kotlinSecond.id], notes: 'Focus on coroutines and RFCs', active: true,
+    revision: randomUUID(), createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-01T00:00:00.000Z',
+  });
+  assert.equal(nextLesson(state, workspace)?.id, kotlinSecond.id);
+  const summaries = topicMasterySummary(state, workspace, Date.parse('2026-10-01T00:00:00.000Z'));
+  assert.equal(summaries.length, 7);
+  assert.ok(summaries.every(s => s.totalLessons === 8 && s.completedLessons === 0 && s.stage === 'Start topic'));
   const started = state.definitions.find(d => d.topicID === 'go')!;
   state.progress.push({ lessonID: started.id, status: 'started', startedAt: '2026-10-02T00:00:00.000Z', lastOpenedAt: '2026-10-02T00:00:00.000Z', firstShownAt: null, completedAt: null, dismissedAt: null });
   assert.equal(nextLesson(state, workspace)?.id, started.id);
@@ -64,6 +79,8 @@ test('learning paths reference real catalog objectives and every dashboard prese
 test('skill suggestions use actual catalog topics and admit coverage gaps', () => {
   const state = initialLearning();
   assert.ok(relatedLessons(state, 'Go').every(d => d.topicID === 'go'));
+  assert.ok(relatedLessons(state, 'Kotlin').every(d => d.topicID === 'kotlin'));
+  assert.ok(relatedLessons(state, 'Architecture').some(d => d.topicID === 'architecture'));
   assert.ok(relatedLessons(state, 'System design').some(d => d.topicID === 'design'));
   assert.ok(relatedLessons(state, 'Performance').some(d => d.topicID === 'perf'));
   assert.equal(relatedLessons(state, 'Kubernetes').length, 0);

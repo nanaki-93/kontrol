@@ -6,7 +6,7 @@ import { type DiscoveryState } from '../../shared/news';
 import { jobSourceSchema, type JobsState } from '../../shared/jobs';
 import {
   workspaceSchema, workspaceProfileSchema, articleSnapshotSchema, emptyWorkspace, canonicalURL, safeURL, noteDraftSchema, calendarDay,
-  stages, skillDecisionSchema, reviewRating, lessonDefinition, collectionItemSchema, type Workspace,
+  stages, skillDecisionSchema, reviewRating, lessonDefinition, collectionItemSchema, studyPlanDraftSchema, type Workspace,
 } from '../../shared/workspace';
 import { dailySteps } from '../../shared/daily';
 import { briefingStories } from '../../shared/briefing';
@@ -123,6 +123,37 @@ export function workspaceModule(store: Store, clock = Date.now, temporary?: Pick
     res.json(update(req.body, (state, at) => {
       const collection = requireFound(state.collections.find(c => c.id === req.params.id));
       addItem(state, collection, item, included, at);
+    }));
+  });
+  function validatePlanLessons(lessonIDs: string[]) {
+    const learning = store.get<Learning>('learning');
+    for (const id of lessonIDs) {
+      requireFound(learning.definitions.find(d => d.id === id) ?? learning.attempts.find(a => a.lessonID === id) ?? learning.terminalRecords.find(t => t.lessonID === id));
+    }
+  }
+  router.post('/study-plans', (req, res) => {
+    const input = studyPlanDraftSchema.parse(req.body);
+    res.json(update(req.body, (state, at) => {
+      validatePlanLessons(input.lessonIDs);
+      if (input.active) for (const plan of state.studyPlans) plan.active = false;
+      state.studyPlans.unshift({ ...input, id: randomUUID(), revision: randomUUID(), createdAt: at, updatedAt: at });
+    }));
+  });
+  router.put('/study-plans/:id', (req, res) => {
+    const input = studyPlanDraftSchema.parse(req.body);
+    res.json(update(req.body, (state, at) => {
+      const plan = requireFound(state.studyPlans.find(p => p.id === req.params.id));
+      if (req.body.expectedRecordRevision !== plan.revision) throw new HttpError(409, 'This study plan changed in another tab. Review the saved plan before replacing it.');
+      validatePlanLessons(input.lessonIDs);
+      if (input.active) for (const other of state.studyPlans) if (other.id !== plan.id) other.active = false;
+      Object.assign(plan, input, { updatedAt: at, revision: randomUUID() });
+    }));
+  });
+  router.delete('/study-plans/:id', (req, res) => {
+    res.json(update(req.body, state => {
+      const plan = requireFound(state.studyPlans.find(p => p.id === req.params.id));
+      if (req.body.expectedRecordRevision !== plan.revision) throw new HttpError(409, 'This study plan changed. Review it before removing.');
+      state.studyPlans = state.studyPlans.filter(p => p.id !== req.params.id);
     }));
   });
   router.put('/profile', (req, res) => {
