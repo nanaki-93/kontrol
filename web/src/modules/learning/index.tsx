@@ -119,66 +119,396 @@ function useAnswer(lessonID: string, attempt: Attempt | undefined) {
   }
   return { answer, edit, save, error: error ?? settings.error, status, latest, reviewSaved, resolveDraft };
 }
-function LessonWorkspace({ lessonID, state, close }: { lessonID: string; state: Learning; close: () => void }) {
+const ANSWER_OUTLINES = [
+  { label: '+ Trade-offs & failure modes', snippet: '## Trade-offs & Failure Modes\n- Chosen approach & why:\n- Main alternative rejected:\n- Degraded / failure behavior:\n' },
+  { label: '+ Capacity & latency math', snippet: '## Quantitative Bounds\n- Peak throughput / QPS:\n- Latency budget (p95 / p99):\n- Storage / memory footprint:\n' },
+  { label: '+ Concurrency & cancellation', snippet: '## Concurrency & Cancellation Invariants\n- Ownership / scope boundary:\n- Cancellation & deadline propagation:\n- Backpressure / resource cap:\n' },
+  { label: '+ Rollout & rollback guardrails', snippet: '## Rollout & Verification\n- Expand / shadow-read step:\n- SLO / error-budget abort trigger:\n- Instant rollback path:\n' },
+] as const;
+
+function LessonWorkspace({
+  lessonID,
+  state,
+  close,
+  onSelectLesson,
+}: {
+  lessonID: string;
+  state: Learning;
+  close: () => void;
+  onSelectLesson: (id: string, topicID?: string) => void;
+}) {
   const command = useCommand<Attempt>(['learning']), action = useCommand(['learning']);
+  const workspace = useWorkspace();
   const [acknowledged, setAcknowledged] = useState(false);
+  const [checkedCriteria, setCheckedCriteria] = useState<number[]>([]);
+  const [splitLayout, setSplitLayout] = useState(true);
   const [working, setWorking] = useState(false), performing = useRef(false);
+
   const progress = state.progress.find(p => p.lessonID === lessonID);
   const historical = progress?.status === 'completed' || progress?.status === 'dismissed';
   const attempts = state.attempts.filter(a => a.lessonID === lessonID);
-  const attempt = progress?.status === 'completed' ? attempts.filter(a => a.completedAt).sort((a, b) => b.completedAt!.localeCompare(a.completedAt!))[0] :
-    attempts.find(a => !a.completedAt);
+  const attempt = progress?.status === 'completed'
+    ? attempts.filter(a => a.completedAt).sort((a, b) => b.completedAt!.localeCompare(a.completedAt!))[0]
+    : attempts.find(a => !a.completedAt);
   const definition = attempt?.pinnedContent?.definition ??
     state.terminalRecords.find(t => t.lessonID === lessonID)?.dismissalTimeDefinition ??
     (!historical && !attempt ? state.definitions.find(d => d.id === lessonID) : undefined);
   const content = definition ?? attempt?.completedContentSnapshot;
   const draft = useAnswer(lessonID, historical ? undefined : attempt);
+
   useEffect(() => {
     if (!historical) command.mutate({ path: '/learning/' + encodeURIComponent(lessonID) + '/open' });
   }, [lessonID]);
-  async function perform(name: string) {
+
+  // Compute sequence context (active custom study plan -> followed track -> current topic syllabus)
+  const activeCustomPlan = workspace.data?.studyPlans?.find(p => p.active && p.lessonIDs.includes(lessonID));
+  const activeTrack = learningPaths.find(
+    p => p.id === workspace.data?.profile.pathID && p.objectives.some(obj => obj === definition?.objectiveKey),
+  );
+  const sequenceLessons: Definition[] = activeCustomPlan
+    ? activeCustomPlan.lessonIDs.flatMap(id => state.definitions.find(d => d.id === id) ?? [])
+    : activeTrack
+      ? activeTrack.objectives.flatMap(obj => state.definitions.find(d => d.objectiveKey === obj) ?? [])
+      : state.definitions.filter(d => d.topicID === (definition?.topicID ?? state.topics[0]?.id));
+  const sequenceTitle = activeCustomPlan
+    ? `Active plan: ${activeCustomPlan.title}`
+    : activeTrack
+      ? `Track: ${activeTrack.title}`
+      : `Topic: ${state.topics.find(t => t.id === definition?.topicID)?.name ?? definition?.topicID ?? 'Syllabus'}`;
+  const currentIndex = sequenceLessons.findIndex(d => d.id === lessonID);
+  const prevLesson = currentIndex > 0 ? sequenceLessons[currentIndex - 1] : undefined;
+  const nextSeqLesson = currentIndex >= 0 && currentIndex < sequenceLessons.length - 1 ? sequenceLessons[currentIndex + 1] : undefined;
+
+  async function jumpToLesson(target: Definition) {
+    if (working) return;
+    try {
+      await draft.save();
+    } catch {
+      /* Allow navigation if draft cannot be flushed or is clean. */
+    }
+    onSelectLesson(target.id, target.topicID);
+  }
+
+  async function perform(name: string, goNextAfter = false) {
     if (performing.current) return;
     performing.current = true; setWorking(true);
     try {
       await draft.save();
-      await action.mutateAsync({ path: '/learning/' + encodeURIComponent(lessonID) + '/' + name, body: name === 'complete' ? { acknowledged } : {} });
-      if (['complete', 'dismiss', 'restore'].includes(name)) close();
+      await action.mutateAsync({
+        path: '/learning/' + encodeURIComponent(lessonID) + '/' + name,
+        body: name === 'complete' ? { acknowledged: true } : {},
+      });
+      if (goNextAfter && nextSeqLesson) {
+        onSelectLesson(nextSeqLesson.id, nextSeqLesson.topicID);
+      } else if (['complete', 'dismiss', 'restore'].includes(name)) {
+        close();
+      }
     } catch { /* Keep draft and show the mutation error. */ }
     finally { performing.current = false; setWorking(false); }
   }
+
+  function toggleCriterion(index: number, total: number) {
+    setCheckedCriteria(current => {
+      const next = current.includes(index) ? current.filter(i => i !== index) : [...current, index];
+      if (next.length === total && total > 0) setAcknowledged(true);
+      return next;
+    });
+  }
+
+  function checkAllCriteria(total: number) {
+    setCheckedCriteria(Array.from({ length: total }, (_, i) => i));
+    setAcknowledged(true);
+  }
+
+  function insertOutline(snippet: string) {
+    if (draft.answer === null || working) return;
+    const current = draft.answer.trimEnd();
+    draft.edit(current ? `${current}\n\n${snippet}` : snippet);
+  }
+
   if (!content) return <div className="panel"><button className="button secondary" onClick={close}><ArrowLeft size={16} /> Back</button><ErrorMessage error={command.error ?? action.error} />
     <Empty title={historical || attempt ? 'This legacy record has no saved lesson content.' : command.error ? 'This lesson could not be opened.' : 'Opening your lesson…'}>{historical || attempt ? 'Its saved response and history remain preserved. The current definition is not substituted for what you studied.' : command.error ? 'Return to Learning and choose an available lesson.' : 'Your answer will load with its saved lesson version.'}</Empty>
     {attempt && <><h2>Your saved response</h2><pre className="saved-answer">{attempt.answerDraft || 'No response was saved.'}</pre></>}
     {progress?.status === 'dismissed' && <button className="button secondary" disabled={action.isPending} onClick={() => void perform('restore')}>Restore lesson</button>}
   </div>;
+
   const revealed = !!attempt?.solutionRevealedAt || progress?.status === 'completed';
-  return <div className="lesson-workspace"><div className="toolbar"><button className="button secondary" disabled={working} onClick={async () => { try { await draft.save(); close(); } catch { /* Keep current page. */ } }}><ArrowLeft size={16} /> Back to Learning</button>
-    <div className="actions"><Badge>{content.format}</Badge><Badge>{content.difficulty}</Badge>{historical && <Badge tone="success">{progress?.status}</Badge>}</div></div>
-    <div className="panel lesson-content"><p className="eyebrow">{definition?.topicID ?? 'YOUR LEARNING HISTORY'}{definition && ' / ' + definition.estimatedMinutes + ' MIN'}</p><h1>{content.title}</h1><div className="actions"><SaveLesson lessonID={lessonID} /><ContextFocus kind="lesson" id={lessonID} minutes={definition?.estimatedMinutes} label="Focus on this lesson" /></div>
-      <section><h2>The idea</h2><div className="prose-text">{content.explanation}</div></section>
-      <section><h2>A worked example</h2><pre className="lesson-code">{content.workedExample}</pre></section>
-      <section><h2>Your turn</h2><div className="prose-text">{content.exercise}</div></section>
-      {historical ? <section><h2>Your saved response</h2><pre className="saved-answer">{attempt?.answerDraft || 'No response was saved.'}</pre></section> :
-        <section><div className="row-spread"><h2>Your response</h2><span className="row-meta" role="status">{draft.answer === null ? 'Loading your saved response…' : draft.status}</span></div>
-          <textarea className="answer-input" aria-label="Your lesson response" rows={9} maxLength={MAX_ANSWER_LENGTH} value={draft.answer ?? ''} disabled={draft.answer === null || working} onChange={e => draft.edit(e.target.value)} placeholder="Think it through. This is a space to practice." />
-          <ErrorMessage error={draft.error} /><div className="actions"><button className="button secondary" disabled={draft.answer === null || working || draft.status === 'Saving…'} onClick={() => { void draft.save().catch(() => {}); }}>Save response</button>
-            {draft.error && <button className="button secondary" disabled={working} onClick={() => void draft.reviewSaved()}>Review saved response</button>}</div>
-          {draft.latest && <div className="confirmation"><h3>Currently saved on this Mac</h3><pre className="saved-answer">{draft.latest.answerDraft || 'Empty response'}</pre>
-            <p>Your local draft is still in the editor above. Choose which response to keep.</p><div className="actions">
-              <button className="button primary" disabled={working || draft.status === 'Saving…'} onClick={() => void draft.resolveDraft(true).catch(() => {})}>Save my draft instead</button>
-              <button className="button secondary" disabled={working || draft.status === 'Saving…'} onClick={() => void draft.resolveDraft(false)}>Use saved response</button></div></div>}</section>}
-      {revealed ? <section className="solution"><div className="eyebrow">REFERENCE SOLUTION</div><pre className="lesson-code">{content.referenceAnswer}</pre>
-        <h3>Self-check</h3><ul>{content.selfCheckCriteria.map((criterion, i) => <li key={i}>{criterion}</li>)}</ul>
-        {!historical && <label className="checkbox-label"><input type="checkbox" checked={acknowledged} onChange={e => setAcknowledged(e.target.checked)} /> I have compared my response with the reference and reviewed the criteria.</label>}</section> :
-        !historical && <button className="button secondary" onClick={() => void perform('reveal')} disabled={working || draft.answer === null}><Eye size={16} /> Reveal solution</button>}
-      <ErrorMessage error={command.error ?? action.error} />
-      <div className="lesson-bottom"><div className="actions">{!historical && <>
-        <button className="button primary" disabled={!revealed || !acknowledged || working || draft.answer === null} onClick={() => void perform('complete')}><Check size={16} />{working ? 'Saving progress…' : 'Complete lesson'}</button>
-        <button className="button secondary" disabled={working || draft.answer === null} onClick={() => void perform('dismiss')}>Dismiss for now</button></>}
-        {progress?.status === 'dismissed' && <button className="button primary" disabled={working} onClick={() => void perform('restore')}>Restore lesson</button>}</div>
+  const topicName = state.topics.find(t => t.id === definition?.topicID)?.name ?? definition?.topicID ?? 'YOUR LEARNING HISTORY';
+
+  return (
+    <div className={'lesson-workspace' + (splitLayout ? ' lesson-workspace-split' : '')}>
+      <div className="toolbar">
+        <div className="actions">
+          <button
+            className="button secondary"
+            disabled={working}
+            onClick={async () => {
+              try { await draft.save(); close(); } catch { /* Keep current page. */ }
+            }}
+          >
+            <ArrowLeft size={16} /> Back to Learning
+          </button>
+          {currentIndex >= 0 && (
+            <span className="lesson-seq-pill">
+              {sequenceTitle} · <strong>{currentIndex + 1} / {sequenceLessons.length}</strong>
+            </span>
+          )}
+        </div>
+        <div className="actions">
+          {prevLesson && (
+            <button type="button" className="button secondary" disabled={working} onClick={() => void jumpToLesson(prevLesson)}>
+              ← Prev
+            </button>
+          )}
+          {nextSeqLesson && (
+            <button type="button" className="button secondary" disabled={working} onClick={() => void jumpToLesson(nextSeqLesson)}>
+              Next →
+            </button>
+          )}
+          <button
+            type="button"
+            className="button secondary"
+            aria-pressed={splitLayout}
+            onClick={() => setSplitLayout(v => !v)}
+          >
+            {splitLayout ? 'Single column' : 'Split workbench'}
+          </button>
+          <Badge>{content.format}</Badge>
+          <Badge>{content.difficulty}</Badge>
+          {historical && <Badge tone="success">{progress?.status}</Badge>}
+        </div>
       </div>
-      <p className="footnote">Completion records your own practice. It is not an assessment score.</p>
-    </div></div>;
+
+      <div className="panel lesson-header-panel">
+        <div className="row-spread">
+          <p className="eyebrow">
+            {topicName.toUpperCase()}
+            {definition && ` · ${definition.estimatedMinutes} MIN · ${definition.objectiveKey}`}
+          </p>
+          <div className="actions">
+            <SaveLesson lessonID={lessonID} />
+            <ContextFocus kind="lesson" id={lessonID} minutes={definition?.estimatedMinutes} label="Focus on this lesson" />
+          </div>
+        </div>
+        <h1>{content.title}</h1>
+        {definition?.objective && <p className="lesson-objective-lead">{definition.objective}</p>}
+      </div>
+
+      <div className={splitLayout ? 'lesson-workbench-grid' : 'lesson-single-stack'}>
+        <div className="panel lesson-content lesson-study-column">
+          <section>
+            <div className="eyebrow">STEP 1 · CORE ENGINEERING MODEL</div>
+            <h2>The idea</h2>
+            <div className="prose-text">{content.explanation}</div>
+          </section>
+          <section>
+            <div className="eyebrow">STEP 2 · PRODUCTION PATTERN</div>
+            <h2>A worked example</h2>
+            <pre className="lesson-code">{content.workedExample}</pre>
+          </section>
+          <section>
+            <div className="eyebrow">STEP 3 · SCENARIO & PROMPT</div>
+            <h2>Your turn</h2>
+            <div className="prose-text lesson-exercise-callout">{content.exercise}</div>
+          </section>
+        </div>
+
+        <div className="panel lesson-content lesson-practice-column">
+          {historical ? (
+            <section>
+              <h2>Your saved response</h2>
+              <pre className="saved-answer">{attempt?.answerDraft || 'No response was saved.'}</pre>
+            </section>
+          ) : (
+            <section>
+              <div className="row-spread">
+                <div>
+                  <div className="eyebrow">STEP 4 · ACTIVE PRACTICE</div>
+                  <h2>Your response</h2>
+                </div>
+                <span className="row-meta" role="status">
+                  {draft.answer === null ? 'Loading your saved response…' : draft.status}
+                </span>
+              </div>
+
+              <div className="answer-template-bar" aria-label="Insert answer outline">
+                <span className="row-meta">Insert structure:</span>
+                {ANSWER_OUTLINES.map(outline => (
+                  <button
+                    key={outline.label}
+                    type="button"
+                    className="template-chip"
+                    disabled={draft.answer === null || working}
+                    onClick={() => insertOutline(outline.snippet)}
+                  >
+                    {outline.label}
+                  </button>
+                ))}
+              </div>
+
+              <textarea
+                className="answer-input"
+                aria-label="Your lesson response"
+                rows={splitLayout ? 12 : 9}
+                maxLength={MAX_ANSWER_LENGTH}
+                value={draft.answer ?? ''}
+                disabled={draft.answer === null || working}
+                onChange={e => draft.edit(e.target.value)}
+                onKeyDown={e => {
+                  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+                    e.preventDefault();
+                    void draft.save().catch(() => {});
+                  } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    if (!revealed) void perform('reveal');
+                    else if (acknowledged) void perform('complete');
+                  }
+                }}
+                placeholder="Write your code, design trade-offs, failure modes, or quantitative assumptions here. (Cmd/Ctrl+S to save, Cmd/Ctrl+Enter to reveal/complete)"
+              />
+              <ErrorMessage error={draft.error} />
+              <div className="actions">
+                <button
+                  className="button secondary"
+                  disabled={draft.answer === null || working || draft.status === 'Saving…'}
+                  onClick={() => { void draft.save().catch(() => {}); }}
+                >
+                  Save response
+                </button>
+                {!revealed && (
+                  <button
+                    className="button primary"
+                    onClick={() => void perform('reveal')}
+                    disabled={working || draft.answer === null}
+                  >
+                    <Eye size={16} /> Reveal reference solution
+                  </button>
+                )}
+                {draft.error && (
+                  <button className="button secondary" disabled={working} onClick={() => void draft.reviewSaved()}>
+                    Review saved response
+                  </button>
+                )}
+              </div>
+              {draft.latest && (
+                <div className="confirmation">
+                  <h3>Currently saved on this Mac</h3>
+                  <pre className="saved-answer">{draft.latest.answerDraft || 'Empty response'}</pre>
+                  <p>Your local draft is still in the editor above. Choose which response to keep.</p>
+                  <div className="actions">
+                    <button
+                      className="button primary"
+                      disabled={working || draft.status === 'Saving…'}
+                      onClick={() => void draft.resolveDraft(true).catch(() => {})}
+                    >
+                      Save my draft instead
+                    </button>
+                    <button
+                      className="button secondary"
+                      disabled={working || draft.status === 'Saving…'}
+                      onClick={() => void draft.resolveDraft(false)}
+                    >
+                      Use saved response
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {revealed && (
+            <section className="solution">
+              <div className="eyebrow">REFERENCE SOLUTION</div>
+              <pre className="lesson-code">{content.referenceAnswer}</pre>
+              <div className="row-spread">
+                <h3>Self-check criteria ({checkedCriteria.length}/{content.selfCheckCriteria.length})</h3>
+                {!historical && checkedCriteria.length < content.selfCheckCriteria.length && (
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => checkAllCriteria(content.selfCheckCriteria.length)}
+                  >
+                    Check all & acknowledge
+                  </button>
+                )}
+              </div>
+              <ul className="self-check-list">
+                {content.selfCheckCriteria.map((criterion, i) => {
+                  const isChecked = historical || acknowledged || checkedCriteria.includes(i);
+                  return (
+                    <li key={i}>
+                      {!historical ? (
+                        <label className="checkbox-label">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleCriterion(i, content.selfCheckCriteria.length)}
+                          />
+                          <span>{criterion}</span>
+                        </label>
+                      ) : (
+                        <span>{criterion}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              {!historical && (
+                <label className="checkbox-label self-check-confirm">
+                  <input
+                    type="checkbox"
+                    checked={acknowledged}
+                    onChange={e => setAcknowledged(e.target.checked)}
+                  />
+                  <strong>I have compared my response with the reference and reviewed the criteria.</strong>
+                </label>
+              )}
+            </section>
+          )}
+
+          <ErrorMessage error={command.error ?? action.error} />
+          <div className="lesson-bottom">
+            <div className="actions">
+              {!historical && (
+                <>
+                  <button
+                    className="button primary"
+                    disabled={!revealed || !acknowledged || working || draft.answer === null}
+                    onClick={() => void perform('complete', false)}
+                  >
+                    <Check size={16} />
+                    {working ? 'Saving progress…' : 'Complete lesson'}
+                  </button>
+                  {nextSeqLesson && (
+                    <button
+                      className="button secondary"
+                      disabled={!revealed || !acknowledged || working || draft.answer === null}
+                      onClick={() => void perform('complete', true)}
+                    >
+                      Complete & next lesson <ArrowRight size={15} />
+                    </button>
+                  )}
+                  <button
+                    className="button secondary"
+                    disabled={working || draft.answer === null}
+                    onClick={() => void perform('dismiss')}
+                  >
+                    Dismiss for now
+                  </button>
+                </>
+              )}
+              {progress?.status === 'dismissed' && (
+                <button className="button primary" disabled={working} onClick={() => void perform('restore')}>
+                  Restore lesson
+                </button>
+              )}
+            </div>
+          </div>
+          <p className="footnote">Completion records your own practice. It is not an assessment score.</p>
+        </div>
+      </div>
+    </div>
+  );
 }
 export function LearningPage() {
   const query = useLearning(), workspace = useWorkspace();
@@ -195,6 +525,7 @@ export function LearningPage() {
   const changeView = (view: typeof tab) => navigate(learningHref({ view, topic: topicID, explore: route.explore }));
   const open = (lesson: string, lessonTopic?: string) => navigate(learningHref({ ...route, topic: lessonTopic ?? topicID, lesson }));
   if (route.lesson) return <LessonWorkspace key={route.lesson} lessonID={route.lesson} state={state}
+    onSelectLesson={(id, nextTopic) => open(id, nextTopic)}
     close={() => navigate(learningHref({ ...route, lesson: null }))} />;
 
   const choices = state.slots.filter(s => s.topicID === topicID).sort((a, b) => a.slotIndex - b.slotIndex).flatMap(slot => {
