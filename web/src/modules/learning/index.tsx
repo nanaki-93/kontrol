@@ -45,10 +45,35 @@ export function LearningWidget() {
   if (query.error) return <ErrorMessage error={query.error} />;
   const state = query.data;
   const lesson = nextLesson(state, workspace.data), due = workspace.data ? dueReviews(state, workspace.data).length : null;
-  return <><div className="learning-intro"><BookOpen size={20} /><span>One useful step toward your goals</span></div>
-    {lesson ? <LessonCard lesson={lesson} status={state.progress.find(p => p.lessonID === lesson.id)?.status} onOpen={() => navigate('/learning?lesson=' + encodeURIComponent(lesson.id))} /> :
-      <Empty title="You have explored your available choices.">Open Learning to review your history or restore a dismissed lesson.</Empty>}
-    <div className="reading-actions"><a className="text-link" href="#/learning?view=reviews">{due === null ? 'Recall practice' : `${due} reviews due`} →</a><a className="text-link" href="#/learning?view=paths">Explore learning paths →</a></div><ErrorMessage error={workspace.error} /></>;
+  const activeCustomPlan = workspace.data?.studyPlans?.find(p => p.active);
+  const activeTrack = learningPaths.find(p => p.id === workspace.data?.profile.pathID);
+  const topicName = lesson ? state.topics.find(t => t.id === lesson.topicID)?.name : undefined;
+  return (
+    <>
+      <div className="row-spread learning-intro">
+        <span className="actions">
+          <BookOpen size={20} />
+          <span>{activeCustomPlan ? `Active plan: ${activeCustomPlan.title}` : activeTrack ? `Track: ${activeTrack.title}` : 'One useful step toward your goals'}</span>
+        </span>
+        {due !== null && due > 0 && <Badge tone="warning">{due} due</Badge>}
+      </div>
+      {lesson ? (
+        <LessonCard
+          lesson={lesson}
+          topicName={topicName}
+          status={state.progress.find(p => p.lessonID === lesson.id)?.status}
+          onOpen={() => navigate('/learning?lesson=' + encodeURIComponent(lesson.id))}
+        />
+      ) : (
+        <Empty title="You have explored your available choices.">Open Learning to review your history or restore a dismissed lesson.</Empty>
+      )}
+      <div className="reading-actions">
+        <a className="text-link" href="#/learning?view=reviews">{due === null ? 'Recall practice' : `${due} reviews due`} →</a>
+        <a className="text-link" href="#/learning?view=paths">Mastery plans & study planner →</a>
+      </div>
+      <ErrorMessage error={workspace.error} />
+    </>
+  );
 }
 
 // A small local draft survives route changes and failed network saves. Revision

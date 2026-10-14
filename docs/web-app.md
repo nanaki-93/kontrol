@@ -105,25 +105,32 @@ explanations, exercises, source excerpts and personal notes remain available.
 | Module | Implemented web behavior |
 | --- | --- |
 | Focus | Custom duration and presets, one active session, pause/resume/end, bounded completion, history, restart reconciliation and backward-clock recovery. |
-| Learning | Forty offline lessons, four persistent choices per topic, pinned answers, self-checks, goal-based paths, mini-project prompts, saved lessons and recall reviews. |
+| Learning | Fifty-six offline lessons across seven engineering topics (Go, Kotlin, Java, System Design, Architecture & Japan, Performance, Security), four persistent queue slots per topic plus full syllabus browsing, split-workbench practice with answer templates and interactive self-checks, multi-phase mastery tracks, custom study plans, saved lessons and recall reviews. |
 | Projects | Explicit absolute-path connection to local .kontrol folders, manifests, roadmap/context/rules, deterministic next-three feature selection, validated frontmatter completion and revision-checked Undo, reference-only disconnection. |
 | News | A finite briefing, related coverage, read status, persistent bookmarks and notes, specific interests, cross-publisher search, temporary Explore topics/previews, optional AI selection and RSS/Atom subscriptions. |
 | Jobs | CV analysis and matching plus saved applications, manual job links, stages, notes, follow-up dates, comparisons and optional learning suggestions. |
 | Settings | Focus/text/motion defaults, data export, web backup restore and legacy macOS export import. |
 
-### Learning paths and recall
+### Learning paths, custom study plans and recall
 
-Learning opens with a suggested lesson and a recall-practice card, followed by
-topic filters and lesson choices. Started lessons, difficulty, duration and the
-next action are visible on each lesson card. Tabs and topic selections are
+Learning opens with a suggested next lesson (prioritizing started work, active
+custom study plans, followed mastery tracks, and preferred topics), a recall-practice
+card, an interactive seven-topic mastery matrix, active slot choices, and a
+complete filterable syllabus across all fifty-six lessons. Tabs and topic selections are
 stored in the URL; opening a lesson and returning preserves that destination,
-including Learning paths. Path cards show completion progress.
+including Mastery plans. Inside a lesson, a split workbench places the explanation,
+worked example and prompt alongside the response editor, senior engineering
+outline templates, and an interactive self-check checklist with previous/next
+sequence navigation.
 
-Learning includes Go backend interviews, Java backend skills and System Design
-paths assembled from existing catalog objectives. A followed path and preferred
-topics inform the next-lesson suggestion; an already-started lesson takes priority.
-Each path has a mini-project brief that can be saved as a practice project in the
-library, with notes and an optional implementation link. No code is run or graded.
+Mastery plans include structured multi-phase roadmaps for Japan Senior & Staff
+Engineering (7+ YoE), Kotlin Mastery, Go Mastery, System Design Mastery,
+Performance & Security Mastery, and backend interview tracks. Users can also
+create, reorder and activate custom multi-topic study plans with target roles,
+target dates and weekly lesson pacing, or clone any built-in track into a custom
+study plan. Each track has a capstone project brief that can be saved as a practice
+project in the library, with notes and an optional implementation link. No code is
+run or graded.
 
 Completed lessons with their full original content pinned become due for recall
 after one day. Reviews save separate responses and self-assessments: Again sets
