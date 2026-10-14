@@ -2,7 +2,7 @@
 
 [Bundled catalog](../web/resources/starter-catalog.json) · [Learning guide](web-app.md#dashboard-and-modules)
 
-The bundled catalog contains 8 complete lessons per topic, 40 total, in catalog version 2. The table is the canonical authoring brief; all five topics are authored and reviewed. Every lesson needs stable id/objectiveKey, canonical concept IDs, difficulty, time estimate, explanation, worked example, exercise, reference answer and self-check criteria. Begin at intermediate level with optional basics; do not infer mastery from the user's experience.
+The bundled catalog contains 8 complete lessons per topic, 56 total, in catalog version 3. The table is the canonical authoring brief; all seven topics are authored and reviewed. Every lesson needs stable id/objectiveKey, canonical concept IDs, difficulty, time estimate, explanation, worked example, exercise, reference answer and self-check criteria. Begin at intermediate level with optional basics; do not infer mastery from the user's experience.
 
 | Topic | Lesson brief | Format | Objective / concept |
 | --- | --- | --- | --- |
@@ -46,8 +46,24 @@ The bundled catalog contains 8 complete lessons per topic, 40 total, in catalog 
 | Security | Session expiry | Design | security.auth.session-lifecycle |
 | Security | Dependency updates | Question | security.dependencies.risk-review |
 | Security | Audit logging | Learn | security.observability.safe-audit |
+| Kotlin | Structured concurrency scopes | Learn | kotlin.coroutines.structured-concurrency |
+| Kotlin | Cooperative cancellation | Code | kotlin.coroutines.cancellation-boundaries |
+| Kotlin | Sealed domain hierarchies | Design | kotlin.modeling.sealed-hierarchies |
+| Kotlin | Flow backpressure | Code | kotlin.flows.backpressure-operators |
+| Kotlin | Inline value classes | Question | kotlin.performance.value-classes |
+| Kotlin | Platform nullability boundaries | Code | kotlin.interop.platform-nullability |
+| Kotlin | Virtual time coroutine tests | Code | kotlin.testing.virtual-time |
+| Kotlin | Suspend context & transactions | Design | kotlin.backend.context-propagation |
+| Architecture & Japan | Consensus RFCs & Ringi alignment | Design | arch.japan.rfc-ringi-alignment |
+| Architecture & Japan | Strangler rollout & shadow reads | Design | arch.migration.strangler-rollout |
+| Architecture & Japan | Expand-and-contract DDL | Code | arch.database.expand-contract |
+| Architecture & Japan | SLO burn rates & postmortems | Question | arch.reliability.slo-error-budgets |
+| Architecture & Japan | Multi-currency & JST cutoffs | Code | arch.domain.monetary-timezones |
+| Architecture & Japan | Trace propagation & cardinality | Learn | arch.observability.distributed-tracing |
+| Architecture & Japan | Backward-compatible API evolution | Design | arch.api.contract-evolution |
+| Architecture & Japan | Senior trade-off & capacity defense | Question | arch.interview.tradeoff-defense |
 
-Authoring rules: use original examples, show one principal objective per lesson, distinguish language/library-version assumptions, and verify technical examples against primary documentation at authoring time. Never import snippets solely because the AI produced them. The 40 titles may evolve; stable IDs and objective keys must not change with a cosmetic rename.
+Authoring rules: use original examples, show one principal objective per lesson, distinguish language/library-version assumptions, and verify technical examples against primary documentation at authoring time. Never import snippets solely because the AI produced them. The 56 titles may evolve; stable IDs and objective keys must not change with a cosmetic rename.
 
 ## Go content review (catalog version 2)
 

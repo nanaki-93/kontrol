@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { sessionSchema, nativeExportSchema, defaultLayout, layoutSchema, compatibleLayoutSchema, type Session, type Feed } from '../shared/schema';
 import { activeSeconds, transition } from '../server/modules/focus';
-import { initialLearning, fillSlots, practicedConcepts } from '../server/modules/learning';
+import { initialLearning, fillSlots, practicedConcepts, syncCatalog } from '../server/modules/learning';
 import { canonicalURL, isPublicIP, parseFeed, mergeArticles } from '../server/modules/news';
 
 const start = Date.parse('2026-10-02T01:00:00.000Z');
@@ -32,14 +32,25 @@ test('Focus recovers a backward clock and caps time after process downtime', () 
   assert.equal(complete.accumulatedActiveSeconds, 1500);
   assert.equal(complete.endedAt, session().deadline);
 });
-test('catalog loads all forty authored lessons with four stable choices per topic', () => {
+test('catalog loads all fifty-six authored lessons across seven topics with four stable choices per topic and syncs older stores', () => {
   const state = initialLearning();
-  assert.equal(state.definitions.length, 40);
-  assert.equal(state.topics.length, 5);
+  assert.equal(state.definitions.length, 56);
+  assert.equal(state.topics.length, 7);
   for (const topic of state.topics) assert.equal(state.slots.filter(s => s.topicID === topic.id).length, 4);
   const before = structuredClone(state.slots);
   fillSlots(state, new Date().toISOString());
   assert.deepEqual(state.slots, before);
+  assert.equal(syncCatalog(state), false);
+  const older = structuredClone(state);
+  older.topics = older.topics.filter(t => !['kotlin', 'architecture'].includes(t.id));
+  older.definitions = older.definitions.filter(d => !['kotlin', 'architecture'].includes(d.topicID));
+  older.slots = older.slots.filter(s => !['kotlin', 'architecture'].includes(s.topicID));
+  older.catalogMembership[0].catalogVersion = 2;
+  assert.equal(syncCatalog(older, new Date(start).toISOString()), true);
+  assert.equal(older.topics.length, 7);
+  assert.equal(older.definitions.length, 56);
+  assert.equal(older.slots.filter(s => s.topicID === 'kotlin').length, 4);
+  assert.equal(older.slots.filter(s => s.topicID === 'architecture').length, 4);
 });
 test('lesson replacement preserves other slots, suppresses terminal content and derives coverage from saved evidence', () => {
   const state = initialLearning(), first = state.slots[0];

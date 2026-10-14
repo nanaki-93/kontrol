@@ -1,6 +1,6 @@
 {
   "catalogID": "kontrol.starter",
-  "version": 2,
+  "version": 3,
   "topics": [
     {
       "id": "go",
@@ -21,6 +21,14 @@
     {
       "id": "security",
       "name": "Security"
+    },
+    {
+      "id": "kotlin",
+      "name": "Kotlin"
+    },
+    {
+      "id": "architecture",
+      "name": "Architecture & Japan"
     }
   ],
   "subtopics": [
@@ -183,6 +191,81 @@
       "id": "perf.concurrency",
       "topicID": "perf",
       "name": "Concurrency performance"
+    },
+    {
+      "id": "kotlin.coroutines",
+      "topicID": "kotlin",
+      "name": "Structured concurrency"
+    },
+    {
+      "id": "kotlin.modeling",
+      "topicID": "kotlin",
+      "name": "Domain modeling"
+    },
+    {
+      "id": "kotlin.flows",
+      "topicID": "kotlin",
+      "name": "Reactive Flows"
+    },
+    {
+      "id": "kotlin.performance",
+      "topicID": "kotlin",
+      "name": "Value boundaries"
+    },
+    {
+      "id": "kotlin.interop",
+      "topicID": "kotlin",
+      "name": "Java & JSON interop"
+    },
+    {
+      "id": "kotlin.testing",
+      "topicID": "kotlin",
+      "name": "Coroutine testing"
+    },
+    {
+      "id": "kotlin.backend",
+      "topicID": "kotlin",
+      "name": "Suspend service boundaries"
+    },
+    {
+      "id": "arch.japan",
+      "topicID": "architecture",
+      "name": "RFCs & team alignment"
+    },
+    {
+      "id": "arch.migration",
+      "topicID": "architecture",
+      "name": "Incremental migration"
+    },
+    {
+      "id": "arch.database",
+      "topicID": "architecture",
+      "name": "Zero-downtime schemas"
+    },
+    {
+      "id": "arch.reliability",
+      "topicID": "architecture",
+      "name": "SLOs & incident response"
+    },
+    {
+      "id": "arch.domain",
+      "topicID": "architecture",
+      "name": "Ledgers & time zones"
+    },
+    {
+      "id": "arch.observability",
+      "topicID": "architecture",
+      "name": "Tracing & cardinality"
+    },
+    {
+      "id": "arch.api",
+      "topicID": "architecture",
+      "name": "Contract evolution"
+    },
+    {
+      "id": "arch.interview",
+      "topicID": "architecture",
+      "name": "Architecture defense"
     }
   ],
   "concepts": [
@@ -424,6 +507,102 @@
       "id": "perf.concurrency.queueing",
       "subtopicID": "perf.concurrency",
       "name": "Recognize pool saturation",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "kotlin.coroutines.structured-concurrency",
+      "subtopicID": "kotlin.coroutines",
+      "name": "Scope failure propagation",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "kotlin.coroutines.cancellation-boundaries",
+      "subtopicID": "kotlin.coroutines",
+      "name": "Cooperative coroutine cancellation",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "kotlin.modeling.sealed-hierarchies",
+      "subtopicID": "kotlin.modeling",
+      "name": "Exhaustive sealed hierarchies",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "kotlin.flows.backpressure-operators",
+      "subtopicID": "kotlin.flows",
+      "name": "Flow buffering and conflation",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "kotlin.performance.value-classes",
+      "subtopicID": "kotlin.performance",
+      "name": "Inline value class boxing rules",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "kotlin.interop.platform-nullability",
+      "subtopicID": "kotlin.interop",
+      "name": "Platform and serialization nullability",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "kotlin.testing.virtual-time",
+      "subtopicID": "kotlin.testing",
+      "name": "Virtual time coroutine testing",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "kotlin.backend.context-propagation",
+      "subtopicID": "kotlin.backend",
+      "name": "Suspend transaction and context elements",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "arch.japan.rfc-ringi-alignment",
+      "subtopicID": "arch.japan",
+      "name": "Consensus RFCs and decision records",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "arch.migration.strangler-rollout",
+      "subtopicID": "arch.migration",
+      "name": "Shadow reads and strangler rollout",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "arch.database.expand-contract",
+      "subtopicID": "arch.database",
+      "name": "Expand-and-contract schema migration",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "arch.reliability.slo-error-budgets",
+      "subtopicID": "arch.reliability",
+      "name": "SLI/SLO burn-rate governance",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "arch.domain.monetary-timezones",
+      "subtopicID": "arch.domain",
+      "name": "Multi-currency units and JST cutoffs",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "arch.observability.distributed-tracing",
+      "subtopicID": "arch.observability",
+      "name": "Trace propagation and bounded labels",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "arch.api.contract-evolution",
+      "subtopicID": "arch.api",
+      "name": "Backward-compatible API evolution",
+      "prerequisiteConceptIDs": []
+    },
+    {
+      "id": "arch.interview.tradeoff-defense",
+      "subtopicID": "arch.interview",
+      "name": "Senior trade-off and capacity defense",
       "prerequisiteConceptIDs": []
     }
   ],
@@ -1359,7 +1538,9 @@
       "title": "Decide whether a bearer token is valid",
       "topicID": "security",
       "subtopicID": "security.auth",
-      "conceptIDs": ["security.auth.token-validation"],
+      "conceptIDs": [
+        "security.auth.token-validation"
+      ],
       "difficulty": "intermediate",
       "format": "question",
       "estimatedMinutes": 13,
@@ -1368,7 +1549,11 @@
       "workedExample": "An API expects issuer https://identity.example and audience notes-api. Token A has a valid signature but audience billing-api; reject it. Token B has the right audience but is expired; reject it. Token C has matching issuer, audience and time claims and a verified signature under an allowed algorithm; it may identify its subject, but GET /notes/82 still needs a per-object authorization check. A header advertising an unconfigured algorithm is not a reason to switch verifiers.",
       "exercise": "An endpoint accepts a bearer JWT with a valid signature and an expiration 30 minutes in the future. Its audience is mobile-ui rather than notes-api, and the request asks for another account's note. Should the endpoint serve the note? List the independent validation and authorization decisions and what to do with a token that requests an unexpected algorithm.",
       "referenceAnswer": "Reject the token for this API because its audience is not notes-api even though its signature and expiration look valid. The server must use an allowlisted verifier/key, check expected issuer, audience, expiration and not-before with bounded skew, then derive a subject. If those checks pass, separately enforce the subject's permission for the requested note at the data boundary. Reject unexpected algorithms rather than accepting the token header's choice. Do not expose token bytes or sensitive claims in diagnostics.",
-      "selfCheckCriteria": ["Rejects the wrong audience independently of signature validity and remaining token lifetime.", "Names configured algorithm/key, trusted issuer, audience and time checks before trusting the subject.", "Separates token authentication from per-object authorization and rejects algorithm substitution."],
+      "selfCheckCriteria": [
+        "Rejects the wrong audience independently of signature validity and remaining token lifetime.",
+        "Names configured algorithm/key, trusted issuer, audience and time checks before trusting the subject.",
+        "Separates token authentication from per-object authorization and rejects algorithm substitution."
+      ],
       "contentVersion": 1,
       "normalizedContentHash": "sha256:796c0f21a6cfd8aa410a58ad82b8a78576abdd087c0815c568823ca3ad221f24",
       "source": "seed",
@@ -1381,7 +1566,9 @@
       "title": "Manage a secret from issue to revocation",
       "topicID": "security",
       "subtopicID": "security.secrets",
-      "conceptIDs": ["security.secrets.lifecycle"],
+      "conceptIDs": [
+        "security.secrets.lifecycle"
+      ],
       "difficulty": "basic",
       "format": "learn",
       "estimatedMinutes": 12,
@@ -1390,7 +1577,11 @@
       "workedExample": "A worker reads a payment credential at startup from a managed secret reference using its workload identity. To rotate, issue a new scoped credential, update the reference, roll workers and verify successful authorized calls before revoking the old credential. During overlap both credentials may be usable, so constrain the window and monitor access. A masked UI value is not proof that logs, environment dumps or build artifacts are safe.",
       "exercise": "A deployment embeds one production API key in a checked-in configuration file shared by staging and production. Outline a migration with no key value in the answer: where to place the replacement, how to restrict readers, how to switch consumers and how to handle the exposed old key and any leaked history.",
       "referenceAnswer": "Treat the checked-in key as compromised: issue a new least-privilege production credential in a secret manager, grant only the production workload identity read access, and point deployment configuration at its secret reference. Coordinate rollout and verify calls before revoking the exposed credential as soon as safely possible; investigate usage and clean exposed copies under the incident policy. Give staging a separate credential. Removing a commit is not enough to erase clones, logs or artifacts; do not paste either key into the incident record.",
-      "selfCheckCriteria": ["Treats the checked-in key as exposed and plans revocation, not just deletion of a file.", "Separates production from staging and grants secret access only to the consuming workload.", "Coordinates rollout and overlap without reproducing a secret value in logs or the exercise."],
+      "selfCheckCriteria": [
+        "Treats the checked-in key as exposed and plans revocation, not just deletion of a file.",
+        "Separates production from staging and grants secret access only to the consuming workload.",
+        "Coordinates rollout and overlap without reproducing a secret value in logs or the exercise."
+      ],
       "contentVersion": 1,
       "normalizedContentHash": "sha256:689daf045f1d92a4dcc54d617d9ac70494ccfe62e2c757413c28e2df2ee51a0a",
       "source": "seed",
@@ -1403,7 +1594,9 @@
       "title": "Threat-model a document export",
       "topicID": "security",
       "subtopicID": "security.design",
-      "conceptIDs": ["security.design.trust-boundaries"],
+      "conceptIDs": [
+        "security.design.trust-boundaries"
+      ],
       "difficulty": "intermediate",
       "format": "design",
       "estimatedMinutes": 18,
@@ -1412,7 +1605,11 @@
       "workedExample": "An authenticated client requests an export of one workspace, an API enqueues a job, a worker writes a file to private object storage and the API issues a short-lived download link. Boundaries include client to API, API to queue, worker to storage and link holder to storage. The job carries a server-validated workspace ID and scoped principal; a worker rechecks current authorization before reading data. An unguessable link still needs bounded lifetime and storage-side access control.",
       "exercise": "Design a threat model for a workspace export that can include sensitive customer notes. A former member may retain an old link and jobs may be delayed after membership removal. Name assets, actors, boundaries, two concrete abuse paths and mitigations. State how you would test denied access and what remains risky with short-lived links.",
       "referenceAnswer": "Assets are workspace notes, export files and membership decisions. Actors include current and former members, the API, queue worker and anyone holding a link. The API must authorize the requested workspace using server-derived identity; the worker must revalidate membership when executing delayed work rather than trusting queued client input. Store files privately with narrow worker permissions, scope or expire links and remove exports on a retention schedule. Test a cross-workspace request and revocation before job execution; verify both return no data. A still-valid bearer download link can be forwarded or used after membership removal unless downloads are mediated by fresh authorization or links are revocable; document that residual risk.",
-      "selfCheckCriteria": ["Names assets, actors and at least two distinct trust boundaries in the export data flow.", "Handles both cross-workspace request abuse and delayed work after membership revocation.", "Explains a testable control and residual bearer-link risk instead of assuming short expiry solves revocation."],
+      "selfCheckCriteria": [
+        "Names assets, actors and at least two distinct trust boundaries in the export data flow.",
+        "Handles both cross-workspace request abuse and delayed work after membership revocation.",
+        "Explains a testable control and residual bearer-link risk instead of assuming short expiry solves revocation."
+      ],
       "contentVersion": 1,
       "normalizedContentHash": "sha256:3008546d1c1c30d040c68d09b59d597b9b2a78511c1f0328235a0304192850a7",
       "source": "seed",
@@ -1425,7 +1622,9 @@
       "title": "Constrain a search boundary",
       "topicID": "security",
       "subtopicID": "security.input",
-      "conceptIDs": ["security.input.boundary-validation"],
+      "conceptIDs": [
+        "security.input.boundary-validation"
+      ],
       "difficulty": "intermediate",
       "format": "code",
       "estimatedMinutes": 16,
@@ -1434,7 +1633,11 @@
       "workedExample": "A search request has query text, page size and sort key. The server accepts query text of at most 100 characters, an integer page size from 1 to 50 and sort key 'created' or 'title'. It maps the sort key to a fixed SQL fragment and binds the query and limit as values. An unknown sort key fails validation; the client never supplies an arbitrary ORDER BY expression. The database query is additionally scoped to the verified tenant identity.",
       "exercise": "Rewrite this unsafe search boundary as pseudocode: concatenate client query, sort and limit directly into SQL for SELECT notes WHERE title LIKE ... ORDER BY ... LIMIT .... Require tenant scoping, bound query values, a page size of 1 to 50 and only 'created' or 'title' sort. Explain how an invalid sort is handled.",
       "referenceAnswer": "Parse limit as a strict integer and reject values outside 1...50; reject query text longer than 100 characters. Map sort using a server-side table, e.g. created to created_at and title to title; reject other keys with a validation error. Construct the query only from fixed SQL and the allowlisted column, with WHERE tenant_id = :tenant AND title LIKE :pattern ORDER BY <mapped column> LIMIT :limit. Bind tenant from the verified principal, pattern from escaped search text under the chosen LIKE semantics, and limit as typed values. Parameterization is not a substitute for tenant authorization or context-appropriate output encoding.",
-      "selfCheckCriteria": ["Checks server-side types and bounds, rejecting an unknown sort instead of interpolating it.", "Binds values and chooses SQL identifiers only from server-owned constants, with tenant identity from the principal.", "Does not confuse query parameterization with authorization or safe rendering of search output."],
+      "selfCheckCriteria": [
+        "Checks server-side types and bounds, rejecting an unknown sort instead of interpolating it.",
+        "Binds values and chooses SQL identifiers only from server-owned constants, with tenant identity from the principal.",
+        "Does not confuse query parameterization with authorization or safe rendering of search output."
+      ],
       "contentVersion": 1,
       "normalizedContentHash": "sha256:0b466ced3ef246a33b5718b057f0a88d9805b18d3149b68b4ecef1c696387fee",
       "source": "seed",
@@ -1447,7 +1650,9 @@
       "title": "Expire and revoke a session",
       "topicID": "security",
       "subtopicID": "security.auth",
-      "conceptIDs": ["security.auth.session-lifecycle"],
+      "conceptIDs": [
+        "security.auth.session-lifecycle"
+      ],
       "difficulty": "intermediate",
       "format": "design",
       "estimatedMinutes": 17,
@@ -1456,7 +1661,11 @@
       "workedExample": "A session has a 30-minute idle limit and a 12-hour absolute limit. A request 25 minutes after the last accepted request can renew the idle deadline, but one after 31 minutes cannot; neither may extend beyond 12 hours from issue. On logout the server revokes the identifier and the browser clears its cookie. A second browser using a previously copied cookie must fail once revocation is visible to the session store.",
       "exercise": "Design session handling for an admin dashboard used from shared workstations. Specify idle and absolute expiry, logout, privilege-change rotation and cookie properties. Explain how the server responds to a request after expiry or from a second device after logout, and name one risk not solved by HttpOnly cookies.",
       "referenceAnswer": "Issue an opaque, unpredictable session ID backed by server-side state; configure a short idle limit (for example 15 minutes) and an absolute cap (for example 8 hours), checking both on every protected request. Renew only the idle deadline on accepted activity, never past the absolute cap. Revoke the ID on logout and rotate it when privilege changes, invalidating the old ID. Send it in a Secure, HttpOnly cookie with an appropriate SameSite setting; reject expired or revoked requests and require sign-in again. Another holder of the revoked ID must also fail. Evaluate CSRF on state-changing endpoints and avoid assuming cookie flags prevent all browser-originated requests.",
-      "selfCheckCriteria": ["Distinguishes idle renewal from a fixed absolute deadline and enforces both on the server.", "Revokes on logout and rotates privilege-changing identifiers so a copied old cookie fails.", "Specifies cookie flags but still addresses cross-site request forgery separately."],
+      "selfCheckCriteria": [
+        "Distinguishes idle renewal from a fixed absolute deadline and enforces both on the server.",
+        "Revokes on logout and rotates privilege-changing identifiers so a copied old cookie fails.",
+        "Specifies cookie flags but still addresses cross-site request forgery separately."
+      ],
       "contentVersion": 1,
       "normalizedContentHash": "sha256:f473b4a5aca8aaba575915d126798b468422514f400c7e1da0d506f7c13e45a3",
       "source": "seed",
@@ -1469,7 +1678,9 @@
       "title": "Triage a dependency advisory",
       "topicID": "security",
       "subtopicID": "security.dependencies",
-      "conceptIDs": ["security.dependencies.risk-review"],
+      "conceptIDs": [
+        "security.dependencies.risk-review"
+      ],
       "difficulty": "intermediate",
       "format": "question",
       "estimatedMinutes": 13,
@@ -1478,7 +1689,11 @@
       "workedExample": "An application pins parser 2.4 through a transitive dependency. The vendor advisory affects 2.0 through 2.5 when parsing untrusted uploads and recommends 2.6. The upload endpoint calls that parser, so the path is reachable. Updating only a declared top-level range without checking the resolved lockfile might leave 2.4 deployed. Test representative uploads and inspect the built dependency inventory after upgrading.",
       "exercise": "A service's lockfile resolves parser 2.4, affected through 2.5; a vendor patch is 2.6. Public uploads reach the parser, but a developer says there is no published exploit. State priority, an immediate containment option, upgrade verification steps and what evidence would justify a lower priority in a different service.",
       "referenceAnswer": "Treat the public upload path as urgent because affected code is reachable from untrusted input; do not rely on absence of a public exploit. If a safe upgrade cannot ship immediately, temporarily restrict or disable the upload route under an owned, time-bounded mitigation. Upgrade to a vendor-supported fixed version, check the resolved lockfile and built artifact for 2.6 or later, run parser regression tests and monitor failures. A lower priority for another service needs evidence such as no deployed copy or no path to vulnerable functionality, plus a recorded owner and reassessment date, not an unverified assertion.",
-      "selfCheckCriteria": ["Uses the resolved deployed version and reachable untrusted upload path, not just an advisory score.", "Includes a time-bounded containment option and a tested upgrade verified in the built artifact.", "Does not treat lack of a public exploit as evidence that a reachable affected version is safe."],
+      "selfCheckCriteria": [
+        "Uses the resolved deployed version and reachable untrusted upload path, not just an advisory score.",
+        "Includes a time-bounded containment option and a tested upgrade verified in the built artifact.",
+        "Does not treat lack of a public exploit as evidence that a reachable affected version is safe."
+      ],
       "contentVersion": 1,
       "normalizedContentHash": "sha256:cc8bf913709f64a8fc6d5d6dba49ced863fa45719dd5e89e80cf5ca9e7b4eebf",
       "source": "seed",
@@ -1491,7 +1706,9 @@
       "title": "Log an access decision safely",
       "topicID": "security",
       "subtopicID": "security.observability",
-      "conceptIDs": ["security.observability.safe-audit"],
+      "conceptIDs": [
+        "security.observability.safe-audit"
+      ],
       "difficulty": "basic",
       "format": "learn",
       "estimatedMinutes": 12,
@@ -1500,11 +1717,463 @@
       "workedExample": "A DELETE /notes/82 decision yields an event with UTC time, request correlation ID, actor's internal identifier, action note.delete, resource type note, a scoped resource reference and outcome denied. The event omits the note body and bearer token. Authorized investigators can correlate it to a separate request trace without storing full headers. For unknown IDs, the public response remains generic; internal logging must also respect retention and reader permissions.",
       "exercise": "A handler logs the complete Authorization header and request JSON whenever a note delete is denied. Propose a safe event schema that still helps investigate repeated cross-account denials. Say where it is emitted, which fields are excluded, and how access and retention should be controlled.",
       "referenceAnswer": "Emit a structured event at the server's authorization decision: timestamp, correlation ID, pseudonymous principal ID, operation note.delete, resource type and an appropriately scoped resource reference, outcome denied, and a finite reason code. Never log bearer tokens, passwords, session cookies, raw request bodies or note contents. Limit access to authorized responders, enforce retention and integrity controls, and alert on repeated denials using bounded aggregation. Avoid leaking whether a note exists in the client response; treat audit events as evidence, not as authorization enforcement.",
-      "selfCheckCriteria": ["Places the event at the server authorization boundary with actor, action, outcome and correlation.", "Excludes token/header values, raw bodies and note contents while retaining useful bounded identifiers.", "Specifies restricted readers, retention and integrity without treating logging as a preventive control."],
+      "selfCheckCriteria": [
+        "Places the event at the server authorization boundary with actor, action, outcome and correlation.",
+        "Excludes token/header values, raw bodies and note contents while retaining useful bounded identifiers.",
+        "Specifies restricted readers, retention and integrity without treating logging as a preventive control."
+      ],
       "contentVersion": 1,
       "normalizedContentHash": "sha256:58bdd74db481e519bd219057453e4b19bd9caa6daf14c005008db2bc8091205b",
       "source": "seed",
       "provenance": "Original Kontrol curriculum; docs/learning-curriculum.md: Security / Audit logging; see Security content review"
+    },
+    {
+      "id": "kotlin.coroutines.structured-concurrency.v1",
+      "objectiveKey": "kotlin.coroutines.structured-concurrency",
+      "objective": "Select coroutineScope or supervisorScope so child failures either cancel sibling work atomically or remain isolated per task.",
+      "title": "Bound concurrent work with coroutineScope vs supervisorScope",
+      "topicID": "kotlin",
+      "subtopicID": "kotlin.coroutines",
+      "conceptIDs": [
+        "kotlin.coroutines.structured-concurrency"
+      ],
+      "difficulty": "intermediate",
+      "format": "learn",
+      "estimatedMinutes": 14,
+      "prerequisiteConceptIDs": [],
+      "explanation": "In Kotlin coroutines, structured concurrency ties the lifetime of child coroutines to an enclosing scope. coroutineScope cancels all remaining children and rethrows if any child fails with a non-cancellation exception—ideal when a response requires every parallel part to succeed. supervisorScope isolates child failures so one failing child does not cancel its siblings, but async children inside supervisorScope still require awaiting within try/catch or a CoroutineExceptionHandler for top-level launch children. Never use GlobalScope or construct an unclosed standalone CoroutineScope(Dispatchers.IO) per request, which leaks work beyond the caller lifetime. Assume Kotlin 2.0 and kotlinx.coroutines 1.8.",
+      "workedExample": "A checkout summary endpoint fetches account profile and mandatory fraud clearance in parallel using coroutineScope { val profile = async { fetchProfile(id) }; val clearance = async { checkFraud(id) }; Summary(profile.await(), clearance.await()) }. If checkFraud throws, fetchProfile is immediately canceled. For optional marketing recommendations alongside a batch of independent webhook deliveries, supervisorScope launches or awaits each task with individual runCatching recovery so one failed webhook does not abort the rest.",
+      "exercise": "An order aggregator runs three concurrent tasks: loadOrder (required), loadPaymentStatus (required), and loadLoyaltyBadge (optional fallback to null on error). Show how to structure the scopes so a failure in loadOrder or loadPaymentStatus cancels everything and fails fast, whereas a failure in loadLoyaltyBadge returns null without canceling the required calls.",
+      "referenceAnswer": "Use coroutineScope for the overall operation so the two required calls share failure propagation: coroutineScope { val order = async { loadOrder(id) }; val payment = async { loadPaymentStatus(id) }; val badge = supervisorScope { runCatching { loadLoyaltyBadge(id) }.getOrNull() }; OrderView(order.await(), payment.await(), badge) } (or wrap the optional async call in supervisorScope / catch non-CancellationException inside its block while rethrowing CancellationException). If loadOrder or loadPaymentStatus fails, coroutineScope cancels all children including the badge lookup; if loadLoyaltyBadge fails with a domain error, it resolves to null without canceling the parent scope.",
+      "selfCheckCriteria": [
+        "Uses coroutineScope so failure in either required task cancels siblings and propagates.",
+        "Isolates the optional loyalty lookup so its failure returns null without canceling the parent scope.",
+        "Does not swallow CancellationException or allocate an unmanaged background scope."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "Kotlin 2.0 / kotlinx.coroutines 1.8; reviewed against Kotlin Coroutines Guide (kotlinlang.org/docs/coroutines-basics.html, exception-handling.html); docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:ba6558236035b87a84468e60676bb20eeece00ff2b195e266c791e2be3084756"
+    },
+    {
+      "id": "kotlin.coroutines.cancellation-boundaries.v1",
+      "objectiveKey": "kotlin.coroutines.cancellation-boundaries",
+      "objective": "Preserve CancellationException propagation and make CPU or I/O loops cooperative with coroutine cancellation.",
+      "title": "Keep suspend loops and catch blocks cooperative with cancellation",
+      "topicID": "kotlin",
+      "subtopicID": "kotlin.coroutines",
+      "conceptIDs": [
+        "kotlin.coroutines.cancellation-boundaries"
+      ],
+      "difficulty": "intermediate",
+      "format": "code",
+      "estimatedMinutes": 15,
+      "prerequisiteConceptIDs": [],
+      "explanation": "Coroutine cancellation in Kotlin is cooperative. Standard kotlinx.coroutines suspend functions check for cancellation at suspension points and throw CancellationException. However, tight CPU loops or blocking calls without suspension points continue running until they check ensureActive(), isActive, or yield(). Even worse, catching Exception or Throwable (including via runCatching) inside a suspend function catches CancellationException; if not rethrown, the coroutine ignores cancellation and continues executing subsequent steps. Cleanup in finally blocks runs in a canceled state, so calling another suspend function during cleanup requires withContext(NonCancellable).",
+      "workedExample": "A batch importer loops over 50,000 parsed records and wraps each step in try { process(record) } catch (e: Exception) { log.warn(e) }. When the HTTP request times out, process() throws CancellationException, which the catch block logs and swallows, causing the loop to run through all remaining 49,999 records. Changing the handler to catch (e: CancellationException) { throw e } catch (e: Exception) { log.warn(e) } and calling currentCoroutineContext().ensureActive() per iteration stops work immediately on timeout.",
+      "exercise": "Review this suspend function: suspend fun syncChunks(chunks: List<ByteArray>) { for (chunk in chunks) { val hash = sha256Blocking(chunk); runCatching { upload(hash, chunk) }.onFailure { recordFailure(it) } } }. Identify two cancellation bugs (assuming recordFailure is a suspend function that writes to an audit table) and rewrite the loop so it stops promptly on cancellation while still recording audit state safely when needed.",
+      "referenceAnswer": "Two bugs: (1) sha256Blocking runs without checking cancellation, and runCatching catches CancellationException from upload(), swallowing the cancellation signal so the loop keeps running; (2) if cancellation occurs, calling a suspend function in cleanup without NonCancellable will immediately throw CancellationException. Rewrite: suspend fun syncChunks(chunks: List<ByteArray>) { for (chunk in chunks) { currentCoroutineContext().ensureActive(); val hash = sha256Blocking(chunk); try { upload(hash, chunk) } catch (e: CancellationException) { throw e } catch (e: Exception) { withContext(NonCancellable) { recordFailure(e) } } } }.",
+      "selfCheckCriteria": [
+        "Rethrows CancellationException instead of swallowing it inside runCatching or catch (Exception).",
+        "Adds an explicit cancellation check (ensureActive or yield) before or during non-suspending CPU work.",
+        "Uses withContext(NonCancellable) only when a bounded suspend cleanup/audit write must complete during cancellation."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "Kotlin 2.0 / kotlinx.coroutines 1.8; reviewed against Cancellation and Timeouts (kotlinlang.org/docs/cancellation-and-timeouts.html); docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:c31a1e6fbfb280f90298ad63b05742fbec587b61149860c1723614c7e58b978c"
+    },
+    {
+      "id": "kotlin.modeling.sealed-hierarchies.v1",
+      "objectiveKey": "kotlin.modeling.sealed-hierarchies",
+      "objective": "Replace ambiguous nullable status fields with an exhaustive sealed interface hierarchy for domain state machines.",
+      "title": "Model explicit domain states and failure outcomes with sealed interfaces",
+      "topicID": "kotlin",
+      "subtopicID": "kotlin.modeling",
+      "conceptIDs": [
+        "kotlin.modeling.sealed-hierarchies"
+      ],
+      "difficulty": "intermediate",
+      "format": "design",
+      "estimatedMinutes": 14,
+      "prerequisiteConceptIDs": [],
+      "explanation": "A data class with nullable fields such as data class PayoutState(val status: String, val txId: String?, val failureCode: String?, val retryAfterSeconds: Int?) permits illegal combinations like status = \"COMPLETED\" with txId = null and failureCode = \"INSUFFICIENT_FUNDS\". In Kotlin, a sealed interface restricts implementations to the same package and module, enabling the compiler to verify exhaustive when expressions without an else branch. Each state carries only the properties valid in that state. Use data object for singleton states and data class for states with payload.",
+      "workedExample": "Instead of a flat struct, define sealed interface PayoutState { data object Pending : PayoutState; data class Settled(val transactionId: TransactionId, val settledAt: Instant) : PayoutState; data class Rejected(val reason: RejectionReason, val retryAfter: Duration?) : PayoutState }. A caller writing when (state) { is Pending -> ...; is Settled -> state.transactionId; is Rejected -> ... } gets a compile-time error if a new Disputed state is added later.",
+      "exercise": "A Japan payment settlement workflow has four states: Authorized (has authId and expiresAt), Captured (has authId, settlementId, and capturedYen), FailedRetryable (has errorCode and nextAttemptAt), and FailedTerminal (has errorCode and operatorNote). Design the sealed hierarchy and write a function nextAction(state, now) that exhaustively returns whether to capture, retry, wait, or page an operator.",
+      "referenceAnswer": "sealed interface SettlementState { data class Authorized(val authId: String, val expiresAt: Instant) : SettlementState; data class Captured(val authId: String, val settlementId: String, val capturedYen: Long) : SettlementState; data class FailedRetryable(val errorCode: String, val nextAttemptAt: Instant) : SettlementState; data class FailedTerminal(val errorCode: String, val operatorNote: String) : SettlementState }. In fun nextAction(state: SettlementState, now: Instant): Action = when (state) { is SettlementState.Authorized -> if (now < state.expiresAt) Action.Capture(state.authId) else Action.Expire(state.authId); is SettlementState.Captured -> Action.None; is SettlementState.FailedRetryable -> if (now >= state.nextAttemptAt) Action.Retry else Action.WaitUntil(state.nextAttemptAt); is SettlementState.FailedTerminal -> Action.AlertOperator(state.errorCode, state.operatorNote) }. Avoid an else branch so future states force compiler review.",
+      "selfCheckCriteria": [
+        "Scopes state-specific fields (settlementId, capturedYen, nextAttemptAt, operatorNote) to their exact subtype.",
+        "Uses an exhaustive when expression without a catch-all else branch.",
+        "Handles the Authorized expiration boundary explicitly against the supplied timestamp."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "Kotlin 2.0 language specification; reviewed against Sealed classes and interfaces (kotlinlang.org/docs/sealed-classes.html); docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:00bde039a0c22b14c8209f6cb7318b2813ac77a1ab59c3020718db32252b5e7f"
+    },
+    {
+      "id": "kotlin.flows.backpressure-operators.v1",
+      "objectiveKey": "kotlin.flows.backpressure-operators",
+      "objective": "Match Flow buffering, conflation, and cancellation operators to producer rate and domain delivery requirements.",
+      "title": "Control Flow backpressure with buffer, conflate, and collectLatest",
+      "topicID": "kotlin",
+      "subtopicID": "kotlin.flows",
+      "conceptIDs": [
+        "kotlin.flows.backpressure-operators"
+      ],
+      "difficulty": "advanced",
+      "format": "code",
+      "estimatedMinutes": 16,
+      "prerequisiteConceptIDs": [],
+      "explanation": "A cold Kotlin Flow executes producer and collector sequentially by default: emit() suspends until the collector finishes processing that item. buffer(capacity, onBufferOverflow) runs the producer concurrently in a separate coroutine and queues up to capacity items before suspending or dropping according to BufferOverflow. conflate() is a shortcut for buffer(CONFLATED) that keeps only the most recent unconsumed value, dropping intermediate ones. collectLatest cancels the collector block for the previous item whenever a new item arrives. Choose buffer(SUSPEND) when every event must be processed in order, and conflate() or collectLatest only for idempotent state snapshots.",
+      "workedExample": "An order-book UI ticker emits 100 price snapshots per second while rendering takes 25 ms. Using conflate() drops superseded intermediate prices so the screen renders the latest price at 40 fps without unbounded memory growth. Conversely, an audit-log persistence pipeline must never use conflate() or collectLatest, because dropping or canceling mid-write loses financial audit events; it uses buffer(capacity = 64, onBufferOverflow = BufferOverflow.SUSPEND) to apply backpressure to the upstream reader.",
+      "exercise": "Compare two pipelines consuming a Flow<LedgerEvent>: (1) a database writer that must persist every event in arrival order but takes 10 ms per event with occasional 50-event bursts; (2) a live dashboard metric aggregator that recomputes a 30 ms summary query whenever a new event arrives and only cares about the newest state. Specify the exact Flow operators for each and explain why swapping them causes a bug.",
+      "referenceAnswer": "For (1) the ledger writer, use events.buffer(capacity = 64, onBufferOverflow = BufferOverflow.SUSPEND).collect { writeToDatabase(it) } so bursts up to 64 events are absorbed without blocking the producer, upstream is suspended if the writer stays saturated, and no event is dropped. For (2) the dashboard summary, use events.conflate().collect { recomputeDashboard(it) } or events.collectLatest { recomputeDashboard(it) } (if recomputeDashboard is a cancellable suspend query). Using conflate/collectLatest on (1) would silently drop or abort ledger writes; using unbounded buffer on (2) would queue stale recomputations and lag behind real time.",
+      "selfCheckCriteria": [
+        "Uses bounded buffer with SUSPEND overflow for the lossless ledger persistence pipeline.",
+        "Uses conflate or collectLatest for the latest-state dashboard pipeline and explains cancellation vs dropping.",
+        "Explains the data-loss or staleness failure mode if the two policies are swapped."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "Kotlin 2.0 / kotlinx.coroutines 1.8; reviewed against Kotlin Flow documentation (kotlinlang.org/docs/flow.html#buffering); docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:ea6d82ee862694783fbe64863bfef2fdcab8b628302dcd00fac7138d83c97ad5"
+    },
+    {
+      "id": "kotlin.performance.value-classes.v1",
+      "objectiveKey": "kotlin.performance.value-classes",
+      "objective": "Identify where @JvmInline value classes eliminate heap wrapper allocations and where boxing still occurs.",
+      "title": "Avoid accidental boxing with @JvmInline value classes",
+      "topicID": "kotlin",
+      "subtopicID": "kotlin.performance",
+      "conceptIDs": [
+        "kotlin.performance.value-classes"
+      ],
+      "difficulty": "intermediate",
+      "format": "question",
+      "estimatedMinutes": 13,
+      "prerequisiteConceptIDs": [],
+      "explanation": "In Kotlin, @JvmInline value class UserId(val raw: Long) provides compile-time type safety (preventing accidental mixing of UserId and OrderId) while compiling down to the underlying primitive Long on the JVM when used as a direct non-null parameter or return value. However, the JVM boxes the value class into a heap-allocated wrapper object whenever it is used as a nullable type (UserId?), a generic type argument (List<UserId>, Map<UserId, V>, Result<UserId>), or through an implemented interface. Verify allocation behavior with JFR or JMH rather than assuming zero allocations everywhere.",
+      "workedExample": "A high-frequency matching engine defines @JvmInline value class PriceYen(val amount: Long) : Comparable<PriceYen>. Calling fun match(bid: PriceYen, ask: PriceYen): Boolean passes raw Long values in registers without heap allocation. Storing 1,000,000 prices in a List<PriceYen> or returning PriceYen? boxes every element into a PriceYen object on the heap; a LongArray or domain-specific sentinel avoids boxing on the hot path.",
+      "exercise": "A service defines @JvmInline value class AccountId(val value: Long) and processes 50,000 requests/sec. Inspect three signatures: (A) fun findBalance(id: AccountId): Long, (B) fun findBalances(ids: List<AccountId>): Map<AccountId, Long>, and (C) fun parseAccount(input: String): AccountId?. State which signatures box AccountId on the JVM, why, and how to redesign the hot-path collection in (B) if profiler evidence shows wrapper allocation pressure.",
+      "referenceAnswer": "(A) does not box AccountId: non-null AccountId compiles to a primitive long parameter. (B) boxes AccountId in both List<AccountId> and Map<AccountId, Long> because JVM generics erase to Object. (C) boxes AccountId because a nullable value class wrapping a primitive (Long) cannot distinguish null from 0L without a heap reference. If profiling shows (B) is a genuine allocation bottleneck, pass LongArray or primitive collection structures at the internal hot path while keeping AccountId at single-item API boundaries.",
+      "selfCheckCriteria": [
+        "Correctly identifies (A) as unboxed and both (B) and (C) as boxed on the JVM.",
+        "Explains generic type erasure and nullable primitive representation as the causes of boxing.",
+        "Recommends primitive arrays or measured hot-path changes only when supported by profiling evidence."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "Kotlin 2.0 JVM inline value classes; reviewed against Inline value classes (kotlinlang.org/docs/inline-classes.html#representation); docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:272845d7c42245be53a90b0bdb5651c948c7abe9e825a681591e96c45ea335dd"
+    },
+    {
+      "id": "kotlin.interop.platform-nullability.v1",
+      "objectiveKey": "kotlin.interop.platform-nullability",
+      "objective": "Eliminate latent NullPointerExceptions from unannotated Java platform types and reflection-based JSON deserializers.",
+      "title": "Harden Java platform types and JSON deserialization boundaries",
+      "topicID": "kotlin",
+      "subtopicID": "kotlin.interop",
+      "conceptIDs": [
+        "kotlin.interop.platform-nullability"
+      ],
+      "difficulty": "basic",
+      "format": "code",
+      "estimatedMinutes": 12,
+      "prerequisiteConceptIDs": [],
+      "explanation": "Kotlin enforces null-safety within pure Kotlin code, but values returning from unannotated Java methods have platform types (String!) whose nullability is unknown to the compiler. Assigning a platform value directly to a non-null Kotlin val inserts an immediate runtime check or lets null slip into generic containers. Similarly, reflection-based JSON libraries without Kotlin module support or kotlinx.serialization can bypass constructors and inject null into non-null properties. Always declare explicit Kotlin types at Java interop boundaries (typically nullable unless backed by @NonNull/@NotNull annotations) and validate external payloads into domain types.",
+      "workedExample": "Calling Java legacyClient.getMerchantRegion(id) without an explicit type infers String!. If it returns null in production, passing it downstream fails far from the call site. Writing val region: String = legacyClient.getMerchantRegion(id)?.trim()?.takeIf { it.isNotEmpty() } ?: \"JP-DEFAULT\" converts the platform type at the boundary and guarantees a valid non-blank string.",
+      "exercise": "A Java SDK exposes public class LegacyPayment { public String getReference(); public List<String> getTags(); } without nullability annotations. Write a Kotlin adapter function toDomain(raw: LegacyPayment): ValidatedPayment that rejects a missing or blank reference with an IllegalArgumentException and produces an immutable List<String> containing only non-null, non-blank tags even if getTags() returns null or contains null elements.",
+      "referenceAnswer": "fun toDomain(raw: LegacyPayment): ValidatedPayment { val reference: String? = raw.reference; val cleanRef = reference?.trim()?.takeIf { it.isNotEmpty() } ?: throw IllegalArgumentException(\"Missing payment reference\"); val rawTags: List<String?>? = raw.tags; val cleanTags: List<String> = rawTags?.mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) } ?: emptyList(); return ValidatedPayment(reference = cleanRef, tags = cleanTags) }. Typing raw.reference as String? and raw.tags as List<String?>? forces explicit handling of both a null collection and null elements before constructing the Kotlin domain value.",
+      "selfCheckCriteria": [
+        "Treats both getReference() and getTags() (plus list elements) as potentially null at the Java boundary.",
+        "Validates and trims reference, throwing a clear domain exception when null or blank.",
+        "Returns an immutable Kotlin List<String> free of null or blank elements."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "Kotlin 2.0 Java interoperability; reviewed against Calling Java from Kotlin: Null-safety and platform types (kotlinlang.org/docs/java-interop.html#null-safety-and-platform-types); docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:6ec8c7787cb0f17591d1a1d9233dd8df42ec64bbd1ad97e2e48b81594c5cae74"
+    },
+    {
+      "id": "kotlin.testing.virtual-time.v1",
+      "objectiveKey": "kotlin.testing.virtual-time",
+      "objective": "Write fast, deterministic coroutine tests for retry backoff and timeouts using runTest and injected dispatchers.",
+      "title": "Test retries and timeouts deterministically with runTest",
+      "topicID": "kotlin",
+      "subtopicID": "kotlin.testing",
+      "conceptIDs": [
+        "kotlin.testing.virtual-time"
+      ],
+      "difficulty": "intermediate",
+      "format": "code",
+      "estimatedMinutes": 15,
+      "prerequisiteConceptIDs": [],
+      "explanation": "Production classes that hardcode Dispatchers.IO or Dispatchers.Default bypass the virtual time scheduler in kotlinx-coroutines-test, making delay() wait for real wall-clock time or causing flaky race conditions. Inject a CoroutineDispatcher (or CoroutineScope) via the constructor so tests can pass StandardTestDispatcher(testScheduler) inside runTest. In runTest, virtual time advances automatically across top-level suspend calls or explicitly via advanceTimeBy(ms) and runCurrent(), allowing a 30-second exponential backoff sequence to execute in milliseconds while asserting intermediate states.",
+      "workedExample": "A TokenRefresher acceptsprivate val dispatcher: CoroutineDispatcher = Dispatchers.IO and delays 5_000 ms before retrying a failed refresh. In runTest, passing StandardTestDispatcher(testScheduler) lets the test launch the refresh, call advanceTimeBy(4_999) to assert only 1 attempt has occurred, and then advanceTimeBy(1); runCurrent() to assert the second attempt fired at exactly 5,000 ms of virtual time.",
+      "exercise": "A function suspend fun pollStatus(client: StatusClient): Status calls client.check() up to 3 times, waiting delay(1_000) between attempts if client.check() returns Status.Pending, and returns Status.Timeout if all 3 attempts return Pending. Write a deterministic runTest unit test verifying that when the first two checks return Pending and the third returns Ready, pollStatus returns Ready at exactly 2,000 ms of virtual time (currentTime) and invokes client.check() 3 times.",
+      "referenceAnswer": "@Test fun pollsUntilReadyUsingVirtualTime() = runTest { var calls = 0; val client = StatusClient { calls++; if (calls < 3) Status.Pending else Status.Ready }; val deferred = async { pollStatus(client) }; runCurrent(); assertEquals(1, calls); advanceTimeBy(1_000); runCurrent(); assertEquals(2, calls); advanceTimeBy(1_000); runCurrent(); assertEquals(Status.Ready, deferred.await()); assertEquals(3, calls); assertEquals(2_000L, currentTime) }. Using runTest and virtual time verifies the exact retry schedule without sleeping for 2 real seconds.",
+      "selfCheckCriteria": [
+        "Uses runTest and checks virtual currentTime (2,000 ms) rather than real wall-clock sleep.",
+        "Verifies intermediate attempt counts at 1,000 ms boundaries using advanceTimeBy and runCurrent.",
+        "Avoids hardcoded Dispatchers.IO so the test scheduler controls delay progression."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "kotlinx-coroutines-test 1.8; reviewed against Testing Kotlin coroutines (kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-test/); docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:9016e5b100347d62746e94683838f8e33202512cfc2513501179c5406998ac7b"
+    },
+    {
+      "id": "kotlin.backend.context-propagation.v1",
+      "objectiveKey": "kotlin.backend.context-propagation",
+      "objective": "Prevent broken ThreadLocal transactions and starved event loops when mixing suspend functions with JDBC or MDC context.",
+      "title": "Propagate transactions and ThreadLocal context across suspend points",
+      "topicID": "kotlin",
+      "subtopicID": "kotlin.backend",
+      "conceptIDs": [
+        "kotlin.backend.context-propagation"
+      ],
+      "difficulty": "advanced",
+      "format": "design",
+      "estimatedMinutes": 16,
+      "prerequisiteConceptIDs": [],
+      "explanation": "A coroutine can suspend on one thread and resume on a different thread in a dispatcher pool. Libraries that store state in a raw Java ThreadLocal—such as classic JDBC transaction managers, security contexts, or SLF4J MDC logging—lose or leak that state across suspension points unless bridged via ThreadContextElement (such as MDCContext() from kotlinx-coroutines-slf4j) or an explicit coroutine-aware transaction manager. Furthermore, running blocking JDBC queries on a small non-blocking event loop (like Ktor Netty or Dispatchers.Default) starves other coroutines; isolate blocking database transactions onto a bounded Dispatchers.IO.limitedParallelism(poolSize) dispatcher.",
+      "workedExample": "A service opens a ThreadLocal-bound JDBC transaction, calls a suspend HTTP client to verify an address, and then executes an SQL insert. After the HTTP call resumes on another thread, the SQL insert silently runs outside the transaction on a different connection, while the original thread still holds an uncommitted transaction! Moving the external HTTP call outside the database transaction and running the synchronous DB transaction block inside withContext(jdbcDispatcher + MDCContext()) fixes both the ThreadLocal bug and connection-pool hold time.",
+      "exercise": "An order endpoint in a Kotlin service needs to: (1) include requestId in all SLF4J MDC logs across suspend calls, (2) call an external fraud-check HTTP API (suspend, 150 ms), and (3) persist the order and outbox row atomically in a PostgreSQL database with a 20-connection HikariCP pool using blocking JDBC. Design the coroutine context, dispatcher sizing, and transaction boundary so threads are never starved and transactions never span suspension points.",
+      "referenceAnswer": "Configure a dedicated dispatcher val dbDispatcher = Dispatchers.IO.limitedParallelism(20) matching the 20-connection HikariCP pool, and attach MDCContext() to the request coroutine context so SLF4J MDC is restored on every thread hop. Execute the 150 ms suspend fraud-check HTTP call BEFORE opening the database transaction so a scarce DB connection is not held idle during network I/O and no suspension occurs while a ThreadLocal JDBC connection is active. Then enter withContext(dbDispatcher + MDCContext()) { transactionTemplate.execute { insertOrder(); insertOutbox() } } as a synchronous, non-suspending transaction block.",
+      "selfCheckCriteria": [
+        "Uses MDCContext (or ThreadContextElement) so SLF4J MDC survives coroutine thread hops.",
+        "Keeps the 150 ms suspend HTTP call outside the JDBC transaction boundary.",
+        "Isolates blocking JDBC work on a bounded IO dispatcher aligned with the connection pool size."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "Kotlin 2.0 / kotlinx.coroutines 1.8 ThreadContextElement and limitedParallelism; reviewed against Coroutine context and dispatchers (kotlinlang.org/docs/coroutine-context-and-dispatchers.html); docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:1b0482d8c3e044aa337889ce2cf21fb410a831c48ba92155905f3fee4110618b"
+    },
+    {
+      "id": "arch.japan.rfc-ringi-alignment.v1",
+      "objectiveKey": "arch.japan.rfc-ringi-alignment",
+      "objective": "Structure a technical RFC that builds cross-team consensus (Nemawashi / Ringi) with explicit invariants, trade-offs, and rollback gates.",
+      "title": "Write an RFC that aligns cross-functional stakeholders before coding",
+      "topicID": "architecture",
+      "subtopicID": "arch.japan",
+      "conceptIDs": [
+        "arch.japan.rfc-ringi-alignment"
+      ],
+      "difficulty": "intermediate",
+      "format": "design",
+      "estimatedMinutes": 15,
+      "prerequisiteConceptIDs": [],
+      "explanation": "In senior engineering roles—especially in Japan tech organizations that practice Nemawashi (pre-alignment with affected teams) and Ringi / structured RFC review—surprising partner teams during a final review stalls delivery. A strong senior RFC is concise, written for both native and non-native English/Japanese readers, and separates problem constraints from the proposed mechanism. It states: (1) Problem & quantified impact, (2) Explicit Non-Goals to bound scope, (3) System invariants and failure modes, (4) At least two realistic alternatives with concrete reasons for rejection, and (5) Phased rollout, observability metrics, and rollback criteria agreed with SRE, Security, and Partner teams.",
+      "workedExample": "Before proposing a new asynchronous settlement queue across Checkout and Ledger teams in Tokyo, the lead engineer socialization-reviews data volume (1,200 TPS peak) and failure ownership with both teams. The RFC states Non-Goals (no changes to merchant payout schedules in Phase 1), compares Synchronous gRPC vs Transactional Outbox + Pub/Sub in a tradeoff table, defines who gets paged on DLQ growth, and specifies the feature-flag rollback trigger (<99.95% parity over 24 hours). Approval is fast because every team sees its operational boundary addressed.",
+      "exercise": "You are a Senior Engineer proposing to replace a synchronous point-expiration cron job (which locks a shared database table for 18 minutes at 00:00 JST) with an event-driven expiration ledger. Draft the RFC outline covering: Problem & JST peak impact, Non-Goals, two architecture options with trade-offs, pre-alignment questions for the Accounting and Mobile teams, and the rollout/rollback gate.",
+      "referenceAnswer": "1. Problem & Impact: 00:00 JST batch locks user_points for 18 minutes during midnight traffic spikes, causing 4.2% checkout timeouts. 2. Non-Goals: Changing customer-facing expiration rules or historical tax statements. 3. Options: Option A (Chunked cursor batch with lock timeouts—simple, still spiky at 00:00 JST) vs Option B (Append-only point grants with effective/expires_at timestamps + lazy balance read & off-peak compaction—eliminates midnight write lock, requires read query update). 4. Pre-alignment (Nemawashi): Confirm with Accounting when expired-liability ledger entries must post for daily closing; confirm with Mobile whether balance responses need a pending-expiration field. 5. Rollout & Rollback: Dual-calculate balances in shadow mode for 7 days; cut over via feature flag if discrepancy is 0 rows; instant flag revert to legacy read path if mismatch > 0.",
+      "selfCheckCriteria": [
+        "Quantifies the 00:00 JST operational problem and defines explicit Non-Goals to prevent scope creep.",
+        "Compares at least two concrete options with honest engineering trade-offs.",
+        "Includes pre-alignment questions for Accounting/Mobile and a measurable shadow-mode rollout and rollback gate."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "Original Kontrol senior architecture curriculum; engineering RFC and consensus practices; docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:95a71f64661264b8a40d45415f486e237658d3d80e2e6dcdaff5ad637c5c17bc"
+    },
+    {
+      "id": "arch.migration.strangler-rollout.v1",
+      "objectiveKey": "arch.migration.strangler-rollout",
+      "objective": "Migrate a stateful critical path from a monolith to a new service using shadow reads, parity metrics, and reversible routing.",
+      "title": "Decompose a critical monolith path with shadow reads and dual writes",
+      "topicID": "architecture",
+      "subtopicID": "arch.migration",
+      "conceptIDs": [
+        "arch.migration.strangler-rollout"
+      ],
+      "difficulty": "advanced",
+      "format": "design",
+      "estimatedMinutes": 16,
+      "prerequisiteConceptIDs": [],
+      "explanation": "Big-bang rewrites of revenue-critical systems carry unacceptable outage and data-divergence risk. A senior engineer decomposes a critical path incrementally using the Strangler Fig and Branch-by-Abstraction patterns: (1) Introduce a routing facade at the caller or monolith boundary; (2) Replicate writes (via transactional outbox or CDC) to the new store and backfill historical records idempotently; (3) Run dark/shadow reads that compare the new service response against the authoritative monolith response asynchronously without affecting caller latency; (4) Shift authoritative reads gradually (1% -> 10% -> 50% -> 100%) while keeping the monolith store updated so rollback is a zero-data-loss configuration toggle; (5) Cut over writes only after read parity is proven.",
+      "workedExample": "When extracting a merchant fee-calculation engine from a rails monolith, the team first runs the new service in shadow mode on 10% of production traffic. Shadow comparisons log a structured diff metric whenever fee amounts or tax rounding differ, catching a 1-yen floor vs half-even rounding edge case before any merchant invoice uses the new service.",
+      "exercise": "Design a zero-downtime migration plan to extract an address-validation and shipping-fee service (800 req/s) out of a legacy monolith that currently reads and writes a monolith_shipping table. Specify the 4 migration phases, how historical data and in-flight writes stay synchronized, how shadow read mismatches are measured without slowing down checkout, and how you can roll back within 60 seconds if an error appears at 50% traffic.",
+      "referenceAnswer": "Phase 1 (Abstraction & Sync): Place a ShippingClient interface inside the monolith; stream monolith_shipping changes via transactional outbox/CDC to the new service DB and run an idempotent backfill using version/updated_at guards so live writes are not overwritten by older backfill rows. Phase 2 (Bounded Shadow Reads): On read requests, return the monolith result immediately while dispatching a non-blocking, timeout-bounded (e.g., 50 ms) async shadow call to the new service; compare normalized responses and emit parity counters without failing checkout on shadow errors. Phase 3 (Gradual Read Cutover): Shift authoritative reads 1% -> 10% -> 50% -> 100% via dynamic config while continuing dual-sync to monolith_shipping. Phase 4 (Write Cutover & Retirement): Switch authoritative writes to the new service while reverse-syncing to monolith_shipping for a burn-in window so a 60-second config toggle can still revert cleanly before retiring the old table.",
+      "selfCheckCriteria": [
+        "Prevents backfill from overwriting newer live writes using version or timestamp ordering.",
+        "Bounds shadow reads asynchronously so new-service latency or errors cannot break checkout.",
+        "Maintains reverse synchronization during write cutover so rollback within 60 seconds does not lose committed writes."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "Original Kontrol senior architecture curriculum; Martin Fowler Strangler Fig Application and AWS Prescriptive Guidance on monolith decomposition; docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:25e65aac5c16bae628f3c8e6e0e52166435b413a577aac3fa4eb7b3673fe7c33"
+    },
+    {
+      "id": "arch.database.expand-contract.v1",
+      "objectiveKey": "arch.database.expand-contract",
+      "objective": "Execute a multi-step database schema change across rolling deployments without table locks or broken old-replica queries.",
+      "title": "Evolve a live database column with the expand-and-contract pattern",
+      "topicID": "architecture",
+      "subtopicID": "arch.database",
+      "conceptIDs": [
+        "arch.database.expand-contract"
+      ],
+      "difficulty": "intermediate",
+      "format": "code",
+      "estimatedMinutes": 15,
+      "prerequisiteConceptIDs": [],
+      "explanation": "During a rolling deployment, old (v1) and new (v2) application instances run concurrently against the same database. Renaming a column, changing its type, or adding a NOT NULL constraint without a default in a single migration immediately breaks v1 instances that still reference the old schema—and blocks rollback if v2 fails. The Expand-and-Contract (Parallel Change) pattern splits the change across four safe steps: (1) Expand: add the new nullable column (and non-blocking index/check constraint); (2) Dual-Write & Backfill: deploy app code that writes to both old and new columns while reading from old, then backfill existing rows in small throttled batches; (3) Switch Reads: verify 0 nulls, switch app reads to the new column, and validate a NOT NULL constraint (NOT VALID then VALIDATE CONSTRAINT in PostgreSQL); (4) Contract: stop writing the old column in a subsequent deploy, then drop the old column.",
+      "workedExample": "To split users.full_name into family_name and given_name on a 40M-row PostgreSQL table, Release 1 adds nullable family_name and given_name columns. Release 2 updates the write path to populate both full_name and the split columns, while a background worker updates 2,000 rows per batch with pg_sleep pacing. Release 3 switches reads to the split columns. Release 4 removes full_name from code and drops the column.",
+      "exercise": "A table invoices has a column amount_yen INTEGER NOT NULL, and you must replace it with amount_minor BIGINT NOT NULL and currency TEXT NOT NULL (defaulting existing rows to \"JPY\") on PostgreSQL 16 under continuous 500 writes/sec with zero downtime. Write out the exact sequence of DDL and application deployments, including how to enforce NOT NULL on the 80M-row table without a long ACCESS EXCLUSIVE table scan.",
+      "referenceAnswer": "Step 1 (Expand DDL): ALTER TABLE invoices ADD COLUMN amount_minor BIGINT, ADD COLUMN currency TEXT; (instant metadata operation when nullable with no volatile default). Step 2 (App Deploy A — Dual Write): Update INSERT/UPDATE statements to write amount_yen, amount_minor = amount_yen, and currency = COALESCE(input.currency, 'JPY'); keep SELECTs reading amount_yen (or COALESCE(amount_minor, amount_yen)). Step 3 (Batched Backfill): Update rows where amount_minor IS NULL in bounded primary-key batches (e.g., 5,000 rows) with commit between batches to avoid bloat and replication lag. Step 4 (Non-blocking Constraint & App Deploy B — Read Cutover): Add ALTER TABLE invoices ADD CONSTRAINT invoices_amount_minor_nn CHECK (amount_minor IS NOT NULL AND currency IS NOT NULL) NOT VALID; then ALTER TABLE invoices VALIDATE CONSTRAINT invoices_amount_minor_nn; (takes only SHARE UPDATE EXCLUSIVE lock, allowing reads/writes, and PG 16 can then promote to NOT NULL without a second scan). Deploy App B to read amount_minor and currency and stop reading amount_yen; make amount_yen nullable so App C can stop writing it before dropping amount_yen.",
+      "selfCheckCriteria": [
+        "Separates schema expansion, dual-write + batched backfill, read cutover, and column removal across distinct deploys.",
+        "Uses CHECK (... IS NOT NULL) NOT VALID followed by VALIDATE CONSTRAINT to avoid a blocking full-table ACCESS EXCLUSIVE lock.",
+        "Drops NOT NULL on the old column before stopping writes to it so rollback remains safe at every step."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "PostgreSQL 16 ALTER TABLE documentation (postgresql.org/docs/16/sql-altertable.html); Expand and Contract pattern; docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:d2919f24fe3032f2f9aaf20c0259eebeca47ac5385ab85a3e1c913896c413656"
+    },
+    {
+      "id": "arch.reliability.slo-error-budgets.v1",
+      "objectiveKey": "arch.reliability.slo-error-budgets",
+      "objective": "Compute error-budget burn rates from user-centric SLIs and write actionable, blameless postmortem remediation items.",
+      "title": "Turn SLO burn rates and blameless postmortems into engineering priorities",
+      "topicID": "architecture",
+      "subtopicID": "arch.reliability",
+      "conceptIDs": [
+        "arch.reliability.slo-error-budgets"
+      ],
+      "difficulty": "intermediate",
+      "format": "question",
+      "estimatedMinutes": 14,
+      "prerequisiteConceptIDs": [],
+      "explanation": "A Service Level Indicator (SLI) measures good user-visible events divided by total valid events (such as HTTP 2xx/3xx/4xx-excluding-429 checkout responses completing under 400 ms at the load balancer). A Service Level Objective (SLO) sets the target over a window (e.g., 99.9% over 30 days), leaving an error budget of 0.1% (43.2 minutes of total downtime or equivalent partial failure). Multi-window burn-rate alerts page engineers only when error consumption threatens the budget within hours (e.g., 14.4x burn rate consumes 2% of the 30-day budget in 1 hour). When an incident occurs, a blameless postmortem never stops at \"engineer ran wrong command\"; it identifies why the system allowed an unverified change to cause broad impact and schedules concrete automated guardrails.",
+      "workedExample": "At 1,000 requests/sec over 30 days (2.592 billion requests), a 99.9% availability SLO permits 2,592,000 failed requests. During a 15-minute database failover where 20% of requests fail (1,000 * 900 * 0.20 = 180,000 failures), the incident consumes 180,000 / 2,592,000 ≈ 6.94% of the 30-day error budget.",
+      "exercise": "A payment API serves 500 requests/sec continuously and has a 30-day availability SLO of 99.95%. (1) Calculate the total allowed failed requests in 30 days. (2) During a bad config push, 5% of requests fail for 20 minutes; calculate how many requests failed and what percentage of the 30-day error budget was consumed. (3) Replace the weak postmortem action \"Remind engineers to double-check YAML before deploying\" with two technical controls.",
+      "referenceAnswer": "(1) Total 30-day requests = 500 req/s * 86,400 s/day * 30 days = 1,296,000,000 requests. At 99.95% SLO (0.05% error budget = 0.0005), allowed failed requests = 1,296,000,000 * 0.0005 = 648,000 failed requests. (2) In 20 minutes (1,200 seconds) at 500 req/s, total requests = 600,000; at 5% failure rate, failed requests = 30,000. Budget consumed = 30,000 / 648,000 ≈ 4.63% of the 30-day error budget. (3) Technical controls: validate config schema and semantic invariants in CI before merge, and enforce automated canary rollout that halts and rolls back when the 5-minute error rate exceeds the burn-rate threshold.",
+      "selfCheckCriteria": [
+        "Computes 1,296,000,000 total requests and 648,000 allowed failures for the 99.95% 30-day SLO.",
+        "Computes 30,000 failed requests during the 20-minute incident (~4.63% of the monthly error budget).",
+        "Replaces human-vigilance reminders with automated CI schema validation and canary auto-rollback."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "Google SRE Book & Workbook: Implementing SLOs, Alerting on Burn Rate, Postmortem Culture (sre.google/workbook/implementing-slos/, sre.google/workbook/alerting-on-slos/); docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:d53b6562a29e42e68bd4cdbe2dbe199b346c6ae449ddec6df0027f619fa41a3d"
+    },
+    {
+      "id": "arch.domain.monetary-timezones.v1",
+      "objectiveKey": "arch.domain.monetary-timezones",
+      "objective": "Represent multi-currency money without floating-point drift and compute deterministic Asia/Tokyo business-day settlement windows.",
+      "title": "Handle JPY/multi-currency minor units and Asia/Tokyo settlement cutoffs",
+      "topicID": "architecture",
+      "subtopicID": "arch.domain",
+      "conceptIDs": [
+        "arch.domain.monetary-timezones"
+      ],
+      "difficulty": "intermediate",
+      "format": "code",
+      "estimatedMinutes": 15,
+      "prerequisiteConceptIDs": [],
+      "explanation": "Financial and e-commerce systems in Japan frequently process zero-decimal currencies (JPY, where 1 yen is the minor unit) alongside two-decimal currencies (USD, EUR) or three-decimal currencies. Binary floating-point (Double/Float) cannot represent 0.10 exactly and silently corrupts balances. Store monetary amounts as exact integer minor units paired with an ISO 4217 currency code (or fixed-scale decimal with explicit rounding mode such as HALF_EVEN or floor per tax regulation) and reject cross-currency arithmetic without an explicit exchange-rate record. For daily merchant settlements (e.g., 23:59:59.999 Asia/Tokyo cutoff), always store event timestamps in UTC (Instant), then convert to the business IANA time zone (Asia/Tokyo) when deriving the settlement calendar date—never rely on the server OS local time zone.",
+      "workedExample": "A transaction recorded at 2026-10-15T15:30:00Z is still October 15 in UTC, but in Asia/Tokyo (+09:00) it is 2026-10-16T00:30:00+09:00—belonging to the October 16 JST settlement batch. Computing ZonedDateTime.ofInstant(instant, ZoneId.of(\"Asia/Tokyo\")).toLocalDate() (or Go time.LoadLocation(\"Asia/Tokyo\")) deterministically assigns 2026-10-16 regardless of whether the container runs in UTC or us-west.",
+      "exercise": "Write a domain function (in Kotlin, Java, or Go) that calculates the platform fee and net merchant payout for an order, and determines its JST settlement date (YYYY-MM-DD). Inputs: grossMinor (64-bit integer), currency (\"JPY\" or \"USD\"), feeBasisPoints (integer, where 325 = 3.25%, rounded down/floor to integer minor units), and capturedAtUtc (ISO-8601 UTC timestamp). Reject negative amounts or mismatched currencies, and show the exact outputs for 1,550 JPY at 325 bps captured at 2026-10-15T15:05:00Z.",
+      "referenceAnswer": "Validate grossMinor >= 0 and feeBasisPoints in 0..10_000. Compute feeMinor = (grossMinor * feeBasisPoints) / 10_000 using 64-bit integer division (floor for non-negative values) and netMinor = grossMinor - feeMinor, preserving the same currency tag. Convert capturedAtUtc to ZoneId.of(\"Asia/Tokyo\") (UTC+9) to format the local date. For 1,550 JPY at 325 bps: feeMinor = (1550 * 325) / 10000 = 503750 / 10000 = 50 JPY; netMinor = 1550 - 50 = 1,500 JPY. At 2026-10-15T15:05:00Z, adding +09:00 yields 2026-10-16T00:05:00+09:00, so the JST settlement date is \"2026-10-16\".",
+      "selfCheckCriteria": [
+        "Uses exact integer (or fixed-scale decimal) basis-point math with explicit floor rounding, avoiding binary floating-point.",
+        "Computes fee = 50 JPY and net = 1,500 JPY for 1,550 JPY at 325 bps.",
+        "Derives settlement date \"2026-10-16\" by converting 2026-10-15T15:05:00Z explicitly to Asia/Tokyo."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "ISO 4217 currency minor units and IANA Time Zone Database (Asia/Tokyo); Java time / Kotlin / Go time package semantics; docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:da9bd503afeb5424d156816de8a6e280cce49dfeaf57fff7ad8f249ba1d8d676"
+    },
+    {
+      "id": "arch.observability.distributed-tracing.v1",
+      "objectiveKey": "arch.observability.distributed-tracing",
+      "objective": "Propagate W3C trace context across asynchronous message queues and prevent high-cardinality metric explosions.",
+      "title": "Propagate trace context across queues and bound metric cardinality",
+      "topicID": "architecture",
+      "subtopicID": "arch.observability",
+      "conceptIDs": [
+        "arch.observability.distributed-tracing"
+      ],
+      "difficulty": "basic",
+      "format": "learn",
+      "estimatedMinutes": 12,
+      "prerequisiteConceptIDs": [],
+      "explanation": "In a microservices architecture, a single user action often spans an API gateway, a synchronous RPC, and an asynchronous queue consumer. If the producer does not serialize the W3C traceparent header into the message metadata (or outbox record), the consumer starts an orphan trace and engineers cannot correlate a slow queue consumer with the originating API request. Equally critical is separating telemetry signals by cardinality: time-series metrics (Prometheus/OTel metrics) create a new time series for every unique combination of label values, so attaching user_id, order_id, or raw URL paths as metric labels can exhaust memory and crash the metrics backend. Keep metric labels to small finite sets (service, route template, status_class) and place high-cardinality identifiers on trace span attributes and structured log fields.",
+      "workedExample": "An API gateway records http_server_duration_seconds{route=\"/v1/orders/{id}\", status_class=\"2xx\"} (bounded to ~30 series) and writes trace_id, span_id, order_id, and merchant_id into structured JSON logs and span attributes. When publishing an OrderCreated message, the outbox table stores the traceparent string so the consumer creates a child or linked span referencing the exact origin trace.",
+      "exercise": "An engineer instruments a slow webhook dispatcher with: metric counter webhook_deliveries_total{merchant_id, target_url, http_status, error_message} and complains that the Prometheus server ran out of memory while queue consumers still show no trace link to the API request that scheduled the webhook. Fix the metric label set, specify where the removed fields belong, and explain how to propagate trace context through the transactional outbox.",
+      "referenceAnswer": "Reduce webhook_deliveries_total labels to bounded dimensions such as {status_class, outcome, retry_attempt} (e.g., status_class=\"5xx\", outcome=\"retryable_error\"). Move high-cardinality merchant_id, sanitized target_url host/path, exact http_status, and error_message to structured log fields and OpenTelemetry span attributes. To preserve tracing across the outbox, store the W3C traceparent (and tracestate) column on the outbox row at transaction commit time, forward it as message attributes when publishing to the broker, and extract it in the worker to start a consumer span linked to the producer span.",
+      "selfCheckCriteria": [
+        "Removes unbounded labels (merchant_id, target_url, error_message) from the time-series metric.",
+        "Places high-cardinality identifiers on structured logs and trace span attributes instead.",
+        "Persists and extracts W3C traceparent across the outbox and message consumer boundary."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "W3C Trace Context specification (w3.org/TR/trace-context/) and OpenTelemetry Metrics/Tracing semantic conventions; docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:5cfa18240d25697e957257e2fc38cf4cf4ea4ee051cb5c00e61575fef5d721a5"
+    },
+    {
+      "id": "arch.api.contract-evolution.v1",
+      "objectiveKey": "arch.api.contract-evolution",
+      "objective": "Evolve JSON and Protobuf contracts safely across staggered mobile and partner client versions.",
+      "title": "Evolve public and mobile APIs without breaking older clients",
+      "topicID": "architecture",
+      "subtopicID": "arch.api",
+      "conceptIDs": [
+        "arch.api.contract-evolution"
+      ],
+      "difficulty": "intermediate",
+      "format": "design",
+      "estimatedMinutes": 14,
+      "prerequisiteConceptIDs": [],
+      "explanation": "Mobile apps and external B2B integrations cannot be upgraded atomically with your backend: months-old iOS/Android builds and partner webhooks remain active in production. Breaking contract changes include removing or renaming a response field, changing a field type, tightening request validation on existing fields, or adding a new enum value when clients deserialize unknown enum values as hard errors. Follow Tolerant Reader and additive evolution rules: add new optional fields alongside existing ones, synthesize backward-compatible defaults on the server for older clients, never reuse retired Protobuf field numbers (reserve both the tag number and field name), and gate removal behind per-version telemetry proving zero active traffic.",
+      "workedExample": "A mobile checkout API needs to replace a single payment_method: \"CARD\" | \"KONBINI\" enum with support for split payments (points + card). Adding a new payment_breakdown array while continuing to populate payment_method with the primary method for clients on v1 keeps older mobile versions working without forcing an immediate app-store upgrade.",
+      "exercise": "A partner API returns { \"status\": \"PENDING\" | \"PAID\" | \"FAILED\", \"receipt_url\": \"https://...\" } (where receipt_url was previously documented as non-null string, returning \"\" when pending). You must introduce a new \"PARTIALLY_REFUNDED\" state and replace receipt_url with a list of receipts[] objects. Design a backward-compatible evolution plan so existing partners do not crash on unknown enum values or null/missing receipt_url.",
+      "referenceAnswer": "1. Keep receipt_url as a non-null string (returning \"\" when pending or the latest receipt URL when paid) and add the new receipts: [{ id, url, issued_at }] array alongside it in the same response payload. 2. Because existing clients may fail on an unrecognized \"PARTIALLY_REFUNDED\" value in status, either keep status = \"PAID\" for legacy API versions while adding a new detailed_status: \"PARTIALLY_REFUNDED\" + refunded_amount_minor field, or negotiate the expanded enum via an explicit API version header / capability flag. 3. Instrument traffic by client/version header and deprecate receipt_url with a sunset timeline only after partner migration metrics reach 100%.",
+      "selfCheckCriteria": [
+        "Preserves the non-null string contract of receipt_url while adding the new receipts array additively.",
+        "Protects older clients from crashing on an unexpected status enum value via a new field or explicit version negotiation.",
+        "Requires versioned usage telemetry before retiring the legacy field."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "Protobuf Language Guide (Updating a Message Type, protobuf.dev/programming-guides/proto3/#updating) and Tolerant Reader pattern; docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:f040b59e534025301f4d7cd81412d4fe7bc08dc72cc5870017cb3ab6034ee39d"
+    },
+    {
+      "id": "arch.interview.tradeoff-defense.v1",
+      "objectiveKey": "arch.interview.tradeoff-defense",
+      "objective": "Structure a senior system design or architecture interview answer around constraints, capacity math, bottleneck evolution, and operational trade-offs.",
+      "title": "Defend senior architecture trade-offs with capacity math and failure modes",
+      "topicID": "architecture",
+      "subtopicID": "arch.interview",
+      "conceptIDs": [
+        "arch.interview.tradeoff-defense"
+      ],
+      "difficulty": "advanced",
+      "format": "question",
+      "estimatedMinutes": 16,
+      "prerequisiteConceptIDs": [],
+      "explanation": "With 7+ years of experience, interviewers evaluate whether you drive clarity under ambiguity rather than recite textbook diagrams. A senior architecture defense follows four disciplined steps: (1) Scope & Invariants: clarify functional scope, consistency requirements (e.g., cannot double-charge vs eventual feed updates), and latency/availability targets; (2) Back-of-the-Envelope Math: derive peak read/write QPS, bandwidth, and 1-year storage from concrete numbers before choosing storage or queues; (3) Bottleneck-Driven Design: start with the simplest working architecture, identify the exact component that saturates first at 10x load, and introduce complexity (caching, sharding, async queues) only to solve that specific bottleneck; (4) Failure & Operations: proactively walk through partial failure modes (split brain, broker lag, hot partition, downstream timeout) and how on-call engineers detect and mitigate them.",
+      "workedExample": "When asked to design a flash-sale inventory reservation system for 5,000 items with 200,000 concurrent buyers at 20:00 JST, a candidate who jumps straight to \"use Kafka and Cassandra\" fails to address the core invariant: preventing overselling on a single hot SKU. A senior answer calculates that 5,000 successful reservations fit easily in a single primary database or Redis atomic Lua/DECR gate if excess traffic is shed early at the edge/rate-limiter, then adds an async order-creation queue with idempotency keys and a 10-minute unpaid reservation expiry worker.",
+      "exercise": "An interviewer asks you to design a real-time merchant sales notification and daily summary system for 500,000 merchants in Japan averaging 2,000 payments/sec overall with a 10,000 payments/sec lunchtime peak (12:00–13:00 JST), where one mega-merchant accounts for 8% of all traffic. Write a structured senior architecture defense covering: (1) capacity numbers, (2) why the mega-merchant breaks a naive per-merchant partition or synchronous counter, (3) your write/aggregation design, and (4) one failure mode and its operational mitigation.",
+      "referenceAnswer": "1. Capacity Math: 2,000 writes/s average (~173M/day), 10,000 writes/s peak. The mega-merchant alone generates 8% * 10,000 = 800 writes/s on a single merchant_id. 2. Bottleneck: A synchronous UPDATE merchant_daily_totals SET total = total + amount WHERE merchant_id = X contends on a single row lock at 800 writes/s, and partitioning a stream solely by merchant_id pins all 800/s to one shard/consumer. 3. Design: Commit payment + transactional outbox atomically; fan out individual push notifications via an at-least-once queue with deduplication by payment_id. For daily summaries, shard hot merchants across N sub-buckets (merchant_id#0..15) or aggregate in 1-minute tumbling windows in memory/stream workers before flushing idempotent window upserts keyed by (merchant_id, jst_date, window_start, bucket_id), summing buckets on read. 4. Failure & Operations: If the push-notification provider degrades during the 12:00 JST peak, bound retries with a retry budget, isolate slow notification workers from summary aggregation via separate consumer groups/queues, and surface a \"summary delayed by X min\" watermark from consumer lag metrics.",
+      "selfCheckCriteria": [
+        "Calculates the 173M/day volume and identifies the 800 writes/sec hot-key contention from the mega-merchant.",
+        "Solves hot-merchant contention using sub-bucketing or windowed pre-aggregation with idempotent flushes.",
+        "Separates notification delivery from summary aggregation and defines a concrete mitigation for downstream provider degradation."
+      ],
+      "contentVersion": 1,
+      "source": "seed",
+      "provenance": "Original Kontrol senior architecture curriculum; distributed systems capacity planning and hot-key mitigation patterns; docs/learning-curriculum.md",
+      "normalizedContentHash": "sha256:ed9f35d6d902ac7e1af990f88700766af222367dbcfe78531b8454a2f66fed26"
     }
   ]
 }

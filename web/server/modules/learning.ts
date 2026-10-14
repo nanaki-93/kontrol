@@ -63,6 +63,22 @@ export function initialLearning(): Learning {
   fillSlots(state, new Date().toISOString());
   return state;
 }
+export function syncCatalog(state: Learning, at = new Date().toISOString()): boolean {
+  const bundled = initialLearning();
+  const membership = state.catalogMembership.find(m => m.catalogID === bundled.catalogMembership[0].catalogID);
+  if (membership && membership.catalogVersion >= bundled.catalogMembership[0].catalogVersion &&
+    bundled.topics.every(t => state.topics.some(s => s.id === t.id)) &&
+    bundled.definitions.every(d => state.definitions.some(s => s.id === d.id))) return false;
+  for (const topic of bundled.topics) if (!state.topics.some(t => t.id === topic.id)) state.topics.push(topic);
+  for (const subtopic of bundled.subtopics) if (!state.subtopics.some(s => s.id === subtopic.id)) state.subtopics.push(subtopic);
+  for (const concept of bundled.concepts) if (!state.concepts.some(c => c.id === concept.id)) state.concepts.push(concept);
+  for (const def of bundled.definitions) if (!state.definitions.some(d => d.id === def.id)) state.definitions.push(def);
+  const nextMembership = bundled.catalogMembership[0];
+  const idx = state.catalogMembership.findIndex(m => m.catalogID === nextMembership.catalogID);
+  if (idx >= 0) state.catalogMembership[idx] = nextMembership; else state.catalogMembership.push(nextMembership);
+  fillSlots(state, at);
+  return true;
+}
 function openAttempt(state: Learning, lessonID: string, at: string): Attempt {
   const progress = state.progress.find(p => p.lessonID === lessonID);
   if (progress?.status === 'completed' || progress?.status === 'dismissed') throw new HttpError(409, 'This lesson is in history. Restore a dismissed lesson to continue.');
@@ -81,6 +97,10 @@ function openAttempt(state: Learning, lessonID: string, at: string): Attempt {
 export function learningModule(store: Store): Router {
   const router = Router();
   if (!store.has('learning')) store.set('learning', initialLearning());
+  else if (!store.has('imported')) {
+    const current = store.get<Learning>('learning');
+    if (syncCatalog(current)) store.set('learning', learningSchema.parse(current));
+  }
   router.get('/', (_req, res) => res.json(store.get<Learning>('learning')));
   router.post('/:id/open', (req, res) => {
     const attempt = store.transaction(() => {
