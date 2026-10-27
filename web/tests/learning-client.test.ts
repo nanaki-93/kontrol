@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { flushAnswerDraft, MAX_ANSWER_LENGTH, restoreAnswerDraft, extractExerciseOutline } from '../src/modules/learning/answer-draft';
 import { learningHref, learningRoute, learningViews } from '../src/modules/learning/navigation';
 import { parseExplanation, parseWorkedExample, parseExerciseScenario, parseReferenceSolution } from '../src/modules/learning/lesson-parser';
+import { LESSON_DIAGRAM_SPECS, getLessonDiagramSpec } from '../src/modules/learning/diagram-specs';
 import { createDraft, refreshDraft } from '../src/lib/draft';
 
 // Pure draft and routing fixtures. No DOM, application, or external requests.
@@ -158,5 +159,10 @@ test('structured lesson parser extracts production impact, mechanism pillars, an
   assert.equal(ref.leadCode, 'func handler() {}');
   assert.equal(ref.steps.length, 2);
   assert.equal(ref.steps[0].title, 'Caller ownership');
+
+  assert.equal(Object.keys(LESSON_DIAGRAM_SPECS).length, 56);
+  const spec = getLessonDiagramSpec('go.concurrency.cancel-work', 'Stop a worker', 'go', exp.mechanisms);
+  assert.equal(spec.productionFlow.nodes.length, 4);
+  assert.equal(spec.failureFlow.nodes.length, 3);
 });
 
