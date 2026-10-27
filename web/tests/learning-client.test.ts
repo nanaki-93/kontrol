@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { flushAnswerDraft, MAX_ANSWER_LENGTH, restoreAnswerDraft, extractExerciseOutline } from '../src/modules/learning/answer-draft';
 import { learningHref, learningRoute, learningViews } from '../src/modules/learning/navigation';
+import { parseExplanation, parseWorkedExample, parseExerciseScenario, parseReferenceSolution } from '../src/modules/learning/lesson-parser';
 import { createDraft, refreshDraft } from '../src/lib/draft';
 
 // Pure draft and routing fixtures. No DOM, application, or external requests.
@@ -118,5 +119,44 @@ test('extractExerciseOutline builds a numbered checklist from structured exercis
     '1. Uniqueness & Atomic Claim:\n- \n\n2. Payload Mismatch Check:\n- \n',
   );
   assert.equal(extractExerciseOutline('Single paragraph without numbered steps.'), null);
+});
+
+test('structured lesson parser extracts production impact, mechanism pillars, anti-pattern splits, and walkthrough steps', () => {
+  const exp = parseExplanation(
+    '**Why this matters in production:** Leaked goroutines exhaust memory.\n\n' +
+    '**How the mechanism works:**\n' +
+    '- **Caller owns cancellation:** Derive ctx and defer cancel().\n' +
+    '- **Workers observe `ctx.Done()`:** Use select on channel sends.\n\n' +
+    '**Boundary & caveat:** Cooperative cancellation does not preemptively kill goroutines.',
+  );
+  assert.equal(exp.whyBody, 'Leaked goroutines exhaust memory.');
+  assert.equal(exp.mechanisms.length, 2);
+  assert.equal(exp.mechanisms[0].title, 'Caller owns cancellation');
+  assert.equal(exp.boundaryBody, 'Cooperative cancellation does not preemptively kill goroutines.');
+
+  const examples = parseWorkedExample(
+    '// ❌ Anti-pattern: Unconditional send\nout <- batch\n\n// ✅ Production pattern: Select with ctx.Done()\nselect {\ncase out <- batch:\ncase <-ctx.Done():\n}',
+    'go',
+  );
+  assert.equal(examples.length, 2);
+  assert.equal(examples[0].tone, 'danger');
+  assert.equal(examples[1].tone, 'success');
+
+  const scenario = parseExerciseScenario(
+    '**Scenario:** An HTTP handler launches a helper goroutine.\n\n' +
+    '**What to write in your response:**\n' +
+    '1. **Caller setup:** Who owns cancel?\n' +
+    '2. **Cancellation-aware send:** How to avoid blocking?',
+  );
+  assert.equal(scenario.questions.length, 2);
+  assert.equal(scenario.questions[0].title, 'Caller setup');
+
+  const ref = parseReferenceSolution(
+    'func handler() {}\n\n// 1. Caller ownership:\n//    The handler derives ctx and defers cancel().\n// 2. Selectable send:\n//    Wrap send in select.',
+    'go',
+  );
+  assert.equal(ref.leadCode, 'func handler() {}');
+  assert.equal(ref.steps.length, 2);
+  assert.equal(ref.steps[0].title, 'Caller ownership');
 });
 
