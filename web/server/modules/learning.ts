@@ -68,11 +68,21 @@ export function syncCatalog(state: Learning, at = new Date().toISOString()): boo
   const membership = state.catalogMembership.find(m => m.catalogID === bundled.catalogMembership[0].catalogID);
   if (membership && membership.catalogVersion >= bundled.catalogMembership[0].catalogVersion &&
     bundled.topics.every(t => state.topics.some(s => s.id === t.id)) &&
-    bundled.definitions.every(d => state.definitions.some(s => s.id === d.id))) return false;
+    bundled.definitions.every(d => state.definitions.some(s => s.id === d.id && s.contentVersion === d.contentVersion && s.normalizedContentHash === d.normalizedContentHash))) return false;
   for (const topic of bundled.topics) if (!state.topics.some(t => t.id === topic.id)) state.topics.push(topic);
   for (const subtopic of bundled.subtopics) if (!state.subtopics.some(s => s.id === subtopic.id)) state.subtopics.push(subtopic);
   for (const concept of bundled.concepts) if (!state.concepts.some(c => c.id === concept.id)) state.concepts.push(concept);
-  for (const def of bundled.definitions) if (!state.definitions.some(d => d.id === def.id)) state.definitions.push(def);
+  for (const def of bundled.definitions) {
+    const existingIdx = state.definitions.findIndex(d => d.id === def.id);
+    if (existingIdx >= 0) state.definitions[existingIdx] = def;
+    else state.definitions.push(def);
+    for (const attempt of state.attempts) {
+      if (attempt.lessonID === def.id && !attempt.completedAt && attempt.pinnedContent) {
+        attempt.contentVersion = def.contentVersion;
+        attempt.pinnedContent = { envelopeVersion: 1, definition: def };
+      }
+    }
+  }
   const nextMembership = bundled.catalogMembership[0];
   const idx = state.catalogMembership.findIndex(m => m.catalogID === nextMembership.catalogID);
   if (idx >= 0) state.catalogMembership[idx] = nextMembership; else state.catalogMembership.push(nextMembership);
@@ -140,10 +150,11 @@ export function learningModule(store: Store): Router {
         progress = state.progress.find(p => p.lessonID === lessonID)!;
         if (action === 'reveal') attempt.solutionRevealedAt ??= at;
         if (action === 'complete') {
-          const input = z.object({ acknowledged: z.literal(true) }).parse(req.body);
-          if (!input.acknowledged || !attempt.solutionRevealedAt) throw new HttpError(409, 'Reveal the solution and acknowledge the self-check first.');
+          const input = z.object({ acknowledged: z.literal(true).optional() }).parse(req.body ?? {});
           if (!attempt.pinnedContent) throw new HttpError(409, 'This legacy attempt has no saved lesson content. Its response is retained, but a new completion cannot be recorded.');
-          attempt.selfCheckAcknowledgedAt = at; attempt.completedAt = at;
+          attempt.solutionRevealedAt ??= at;
+          attempt.selfCheckAcknowledgedAt = input.acknowledged ? at : (attempt.selfCheckAcknowledgedAt ?? at);
+          attempt.completedAt = at;
           attempt.completedContentSnapshot = completedContentSchema.parse(attempt.pinnedContent.definition);
           progress.status = 'completed'; progress.completedAt = at;
         }

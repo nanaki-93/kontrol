@@ -1,16 +1,11 @@
 import type { Learning } from './schema';
-import { dueReviews, lessonDefinition, nextLesson, type DailySession, type Workspace } from './workspace';
+import { nextLesson, type DailySession, type Workspace } from './workspace';
 
-export function dailySteps(learning: Learning, workspace: Workspace, budget: DailySession['budget'], hasNews: boolean, now: number): DailySession['steps'] {
+export function dailySteps(learning: Learning, workspace: Workspace, budget: DailySession['budget'], hasNews: boolean, _now: number): DailySession['steps'] {
   const steps: DailySession['steps'] = [];
   let remaining = budget;
-  const review = dueReviews(learning, workspace, now)[0];
-  if (review) {
-    steps.push({ kind: 'review', id: review.lessonID, title: lessonDefinition(learning, review.lessonID)!.title.slice(0, 200), minutes: 3, state: 'ready' });
-    remaining -= 3;
-  }
   const lesson = nextLesson(learning, workspace);
-  // A short session can begin a longer lesson. The UI calls this a practice
+  // A short session can begin a longer lesson. The UI calls this a study
   // window, and checking it off never marks the lesson itself complete.
   const readingMinutes = hasNews ? 3 : 0;
   if (lesson && remaining - readingMinutes >= 5) {

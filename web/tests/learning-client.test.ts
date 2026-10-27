@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { flushAnswerDraft, MAX_ANSWER_LENGTH, restoreAnswerDraft } from '../src/modules/learning/answer-draft';
+import { flushAnswerDraft, MAX_ANSWER_LENGTH, restoreAnswerDraft, extractExerciseOutline } from '../src/modules/learning/answer-draft';
 import { learningHref, learningRoute, learningViews } from '../src/modules/learning/navigation';
 import { createDraft, refreshDraft } from '../src/lib/draft';
 
@@ -104,3 +104,19 @@ test('shared note and preference drafts retain edits across refreshes and advanc
   const changed = { ...createDraft(preferences, '1'), value: { ...preferences, textSize: 'large' } };
   assert.deepEqual(refreshDraft(changed, { ...preferences, focusDefaultMinutes: 50 }, '2'), changed);
 });
+
+test('extractExerciseOutline builds a numbered checklist from structured exercise prompts', () => {
+  const exercise = [
+    '**Scenario:** Two identical payment requests arrive concurrently.',
+    '',
+    '**What to write in your response:**',
+    '1. **Uniqueness & Atomic Claim:** What composite key do you use?',
+    '2. **Payload Mismatch Check:** What happens when the amount differs?',
+  ].join('\n');
+  assert.equal(
+    extractExerciseOutline(exercise),
+    '1. Uniqueness & Atomic Claim:\n- \n\n2. Payload Mismatch Check:\n- \n',
+  );
+  assert.equal(extractExerciseOutline('Single paragraph without numbered steps.'), null);
+});
+

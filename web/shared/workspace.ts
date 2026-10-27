@@ -132,16 +132,16 @@ export function hasWorkspaceWork(state: Workspace): boolean {
 }
 export const layoutPresets: Record<'balanced' | 'learning' | 'job-search', Layout> = {
   balanced: [
-    { id: 'learning', visible: true, width: 'normal' }, { id: 'news', visible: true, width: 'normal' },
-    { id: 'jobs', visible: true, width: 'wide' }, { id: 'focus', visible: false, width: 'normal' }, { id: 'projects', visible: false, width: 'normal' },
+    { id: 'news', visible: true, width: 'wide' }, { id: 'learning', visible: true, width: 'normal' },
+    { id: 'focus', visible: true, width: 'normal' }, { id: 'jobs', visible: true, width: 'normal' }, { id: 'projects', visible: true, width: 'normal' },
   ],
   learning: [
     { id: 'learning', visible: true, width: 'wide' }, { id: 'focus', visible: true, width: 'normal' },
-    { id: 'news', visible: true, width: 'normal' }, { id: 'jobs', visible: false, width: 'wide' }, { id: 'projects', visible: true, width: 'normal' },
+    { id: 'news', visible: true, width: 'normal' }, { id: 'projects', visible: true, width: 'wide' }, { id: 'jobs', visible: false, width: 'wide' },
   ],
   'job-search': [
-    { id: 'jobs', visible: true, width: 'wide' }, { id: 'learning', visible: true, width: 'normal' },
-    { id: 'news', visible: true, width: 'normal' }, { id: 'focus', visible: false, width: 'normal' }, { id: 'projects', visible: false, width: 'normal' },
+    { id: 'jobs', visible: true, width: 'wide' }, { id: 'news', visible: true, width: 'normal' },
+    { id: 'learning', visible: true, width: 'normal' }, { id: 'focus', visible: true, width: 'normal' }, { id: 'projects', visible: true, width: 'normal' },
   ],
 };
 export const learningPaths = [

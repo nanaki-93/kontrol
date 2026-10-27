@@ -27,16 +27,18 @@ function completed(learning: Learning) {
     solutionRevealedAt: at, selfCheckAcknowledgedAt: at, completedAt: at, pinnedContent: { envelopeVersion: 1, definition: lesson }, completedContentSnapshot: null });
   return lesson;
 }
-test('daily plans prioritize due recall, fit each time budget and never mutate lesson progress', () => {
-  const learning = initialLearning(), workspace = emptyWorkspace(randomUUID()), lesson = completed(learning);
+test('daily plans schedule study lessons and briefing without review quizzes, fit each time budget and never mutate lesson progress', () => {
+  const learning = initialLearning(), workspace = emptyWorkspace(randomUUID());
+  completed(learning);
   const before = structuredClone(learning);
   for (const budget of [10, 25, 45] as const) {
     const steps = dailySteps(learning, workspace, budget, true, Date.parse(at) + 86_400_000);
-    assert.equal(steps[0].kind, 'review'); assert.equal(steps[0].id, lesson.id);
+    assert.equal(steps[0].kind, 'lesson');
+    assert.equal(steps.some(s => s.kind === 'review'), false);
     assert.ok(steps.reduce((sum, step) => sum + step.minutes, 0) <= budget);
     assert.ok(steps.every(step => step.minutes > 0));
     assert.equal(steps.at(-1)?.kind, 'news');
-    assert.match(dailyStepHref(steps[0]), /view=reviews&review=/);
+    assert.match(dailyStepHref(steps[0]), /lesson=/);
   }
   assert.deepEqual(learning, before);
   learning.slots = []; learning.progress = [];

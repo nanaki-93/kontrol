@@ -2,7 +2,7 @@
 
 [Bundled catalog](../web/resources/starter-catalog.json) · [Learning guide](web-app.md#dashboard-and-modules)
 
-The bundled catalog contains 8 complete lessons per topic, 56 total, in catalog version 3. The table is the canonical authoring brief; all seven topics are authored and reviewed. Every lesson needs stable id/objectiveKey, canonical concept IDs, difficulty, time estimate, explanation, worked example, exercise, reference answer and self-check criteria. Begin at intermediate level with optional basics; do not infer mastery from the user's experience.
+The bundled catalog contains 8 complete lessons per topic, 56 total, in catalog version 4. The table is the canonical authoring brief; all seven topics are authored and reviewed. Every lesson needs stable id/objectiveKey, canonical concept IDs, difficulty, time estimate, structured multi-paragraph explanation (why it matters, step-by-step mental model, boundary/caveat), multi-line worked example, scenario-plus-deliverables exercise, multi-line reference answer, and self-check criteria. Begin at intermediate level with optional basics; do not infer mastery from the user's experience.
 
 | Topic | Lesson brief | Format | Objective / concept |
 | --- | --- | --- | --- |

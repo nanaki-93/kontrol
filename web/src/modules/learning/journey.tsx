@@ -21,6 +21,79 @@ import { CollectionPicker } from '../workspace/collections';
 
 const recallDraftSchema = z.string().max(20_000);
 
+export function lessonFormatLabel(format: Definition['format']): string {
+  return format === 'question' ? 'case study' : format;
+}
+
+export function formatStudyScenario(exercise: string): string {
+  return exercise.replace(/\*\*What to write in your response:\*\*/gi, '**Key points to analyze in the walkthrough:**');
+}
+
+function renderInlineTokens(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return <code key={idx} className="lesson-inline-code">{part.slice(1, -1)}</code>;
+    }
+    return part;
+  });
+}
+
+export function LessonProse({ text, className = '' }: { text: string; className?: string }) {
+  const blocks = text.trim().split(/\n{2,}/);
+  return (
+    <div className={('prose-text lesson-prose ' + className).trim()}>
+      {blocks.map((block, bIdx) => {
+        const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+        const groups: (
+          | { kind: 'p'; text: string }
+          | { kind: 'ul'; items: string[] }
+          | { kind: 'ol'; items: string[] }
+        )[] = [];
+        for (const line of lines) {
+          const ulMatch = line.match(/^[-•]\s+(.*)/);
+          const olMatch = line.match(/^\d+\.\s+(.*)/);
+          if (ulMatch) {
+            const last = groups.at(-1);
+            if (last?.kind === 'ul') last.items.push(ulMatch[1]);
+            else groups.push({ kind: 'ul', items: [ulMatch[1]] });
+          } else if (olMatch) {
+            const last = groups.at(-1);
+            if (last?.kind === 'ol') last.items.push(olMatch[1]);
+            else groups.push({ kind: 'ol', items: [olMatch[1]] });
+          } else {
+            groups.push({ kind: 'p', text: line });
+          }
+        }
+        return (
+          <div key={bIdx} className="lesson-prose-block">
+            {groups.map((g, gIdx) =>
+              g.kind === 'ul' ? (
+                <ul key={gIdx} className="lesson-prose-list">
+                  {g.items.map((item, i) => (
+                    <li key={i}>{renderInlineTokens(item)}</li>
+                  ))}
+                </ul>
+              ) : g.kind === 'ol' ? (
+                <ol key={gIdx} className="lesson-prose-list">
+                  {g.items.map((item, i) => (
+                    <li key={i}>{renderInlineTokens(item)}</li>
+                  ))}
+                </ol>
+              ) : (
+                <p key={gIdx}>{renderInlineTokens(g.text)}</p>
+              ),
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function SaveLesson({ lessonID }: { lessonID: string }) {
   const query = useWorkspace(), command = useWorkspaceCommand(), saved = query.data?.savedLessons.includes(lessonID);
   return (
@@ -63,7 +136,7 @@ export function TopicMasteryBar({
         </div>
         <div className="actions">
           <Badge tone={totalCompleted > 0 ? 'success' : ''}>
-            {totalCompleted} / {totalLessons} lessons practiced
+            {totalCompleted} / {totalLessons} lessons studied
           </Badge>
         </div>
       </div>
@@ -95,11 +168,6 @@ export function TopicMasteryBar({
                 <span>{summary.practicedConcepts}/{summary.totalConcepts} concepts · {pct}%</span>
                 <span>{summary.remainingMinutes > 0 ? `${summary.remainingMinutes}m left` : 'Complete'}</span>
               </div>
-              {summary.dueReviews > 0 && (
-                <div className="mastery-topic-due">
-                  <Badge tone="warning">{summary.dueReviews} recall due</Badge>
-                </div>
-              )}
             </button>
           );
         })}
@@ -351,8 +419,8 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
                     <div>
                       <strong>{lesson.title}</strong>
                       <div className="row-meta">
-                        {lesson.format} · {lesson.difficulty} · {lesson.estimatedMinutes} min
-                        {isDone ? ' · Practiced' : ''}
+                        {lessonFormatLabel(lesson.format)} · {lesson.difficulty} · {lesson.estimatedMinutes} min
+                        {isDone ? ' · Studied' : ''}
                       </div>
                     </div>
                   </label>
@@ -648,10 +716,10 @@ export function LearningPaths({ state }: { state: Learning }) {
                           <a href={learningHref({ view: 'paths', lesson: lesson.id, topic: lesson.topicID })}>
                             <span>
                               <strong>{lesson.title}</strong>
-                              <span className="row-meta"> · {state.topics.find(t => t.id === lesson.topicID)?.name} · {lesson.format}</span>
+                              <span className="row-meta"> · {state.topics.find(t => t.id === lesson.topicID)?.name} · {lessonFormatLabel(lesson.format)}</span>
                             </span>
                             <span className="row-meta">
-                              {isDone ? 'Practiced · revisit' : isStarted ? 'In progress · continue' : `${lesson.estimatedMinutes} min`}
+                              {isDone ? 'Studied · revisit' : isStarted ? 'In progress · continue' : `${lesson.estimatedMinutes} min`}
                             </span>
                           </a>
                         </li>
@@ -783,11 +851,11 @@ export function LearningPaths({ state }: { state: Learning }) {
                               <a href={learningHref({ view: 'paths', lesson: lesson.id, topic: lesson.topicID })}>
                                 <span>
                                   {lesson.title}
-                                  <span className="row-meta"> · {lesson.format} · {lesson.difficulty}</span>
+                                  <span className="row-meta"> · {lessonFormatLabel(lesson.format)} · {lesson.difficulty}</span>
                                 </span>
                                 <span className="row-meta">
                                   {completed.has(lesson.id)
-                                    ? 'Practiced · revisit your work'
+                                    ? 'Studied · revisit lesson'
                                     : started.has(lesson.id)
                                       ? 'In progress · continue'
                                       : lesson.estimatedMinutes + ' min'}
@@ -882,7 +950,7 @@ export function ReviewQueue({ state }: { state: Learning }) {
     <p className="muted">Recall the idea in your own words, compare with the reference, then choose when to revisit it. Your original answer and completion stay unchanged.</p>
     {message && <p className="success-text" role="status">{message}</p>}
     <ErrorMessage error={query.error ?? command.error} />
-    {lesson ? <div className="review-exercise"><h3>{lesson.title}</h3><p className="prose-text">{lesson.exercise}</p>
+    {lesson ? <div className="review-exercise"><h3>{lesson.title}</h3><LessonProse text={lesson.exercise} className="lesson-exercise-callout" />
       <label>Your recall response<textarea rows={5} maxLength={20_000} disabled={command.isPending || !draft.ready} value={response} onChange={e => draft.edit(e.target.value)} placeholder="Explain the idea as if you were teaching it to someone." /></label><DraftStatus draft={draft} pending={command.isPending} />
       {!revealed ? <button className="button secondary" disabled={!draft.ready || !response.trim()} onClick={() => setRevealed(true)}>Compare with reference</button> : <><pre className="lesson-code">{lesson.referenceAnswer}</pre><ul>{lesson.selfCheckCriteria.map(item => <li key={item}>{item}</li>)}</ul>
         <p className="footnote">How did recall feel? This is your self-assessment, not a score.</p><div className="actions">{(['again', 'okay', 'confident'] as const).map(rating => <button className="button secondary" key={rating} disabled={!draft.ready || !response.trim() || command.isPending} onClick={() => void review(rating)}>{({ again: 'Review tomorrow', okay: 'Review in 3 days', confident: 'Confident · space it out' })[rating]}</button>)}</div></>}

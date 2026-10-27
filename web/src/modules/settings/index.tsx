@@ -10,6 +10,7 @@ import { ProfileSettings } from '../workspace/profile';
 import { clearExploreAfterImport } from '../news/explore-api';
 import { useDraft } from '../../lib/draft';
 import { BackupSettings } from './backups';
+import { VibeStudioPanel } from '../../app/vibes';
 
 function PreferencesForm({ preferences }: { preferences: Preferences }) {
   const command = useCommand(['settings']);
@@ -61,6 +62,7 @@ export function SettingsPage() {
     catch (error) { setError(error as Error); } finally { setBusy(false); }
   }
   return <><PageHeader eyebrow="YOUR WORKSPACE, YOUR WAY" title="Settings" description="A few thoughtful defaults. Everything saved on this Mac." />
+    <VibeStudioPanel />
     <ProfileSettings />
     <ErrorMessage error={query.error} />{query.isPending ? <Loading /> : query.data && <PreferencesForm preferences={query.data.preferences} />}
     <div className="settings-grid"><div className="panel"><Blocks size={23} className="accent-text" /><h2>A dashboard that fits.</h2><p className="muted">Choose which widgets you see, change their width, and put them in the order that makes sense to you.</p>

@@ -46,10 +46,52 @@ export function NoteCard({ note }: { note: Note }) {
 }
 export function QuickCapture() {
   const query = useWorkspace(), [open, setOpen] = useState(false);
-  return <section className="panel"><div className="section-title"><h2>Quick notes & links</h2><button className="text-link" onClick={() => setOpen(!open)}><Plus size={14} />{open ? 'Close editor' : 'Capture something'}</button></div>
+  const allNotes = query.data?.notes ?? [];
+  const pinnedLinks = allNotes.filter(n => n.kind === 'link' && n.url);
+  const recentNotes = [...allNotes].filter(n => n.kind !== 'link').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 3);
+  return <section className="panel quick-capture-panel">
+    <div className="section-title">
+      <div>
+        <p className="eyebrow">SCRATCHPAD &amp; BOOKMARKS</p>
+        <h2>Quick notes &amp; pinned links</h2>
+      </div>
+      <button className="button secondary compact-btn" onClick={() => setOpen(!open)}>
+        <Plus size={14} />{open ? 'Close editor' : 'Capture note'}
+      </button>
+    </div>
     {open && <NoteEditor onClose={() => setOpen(false)} />}
-    <div className="pinned-links">{query.data?.notes.filter(n => n.kind === 'link' && n.url).slice(0, 6).map(n => <a className="button secondary" href={n.url!} target="_blank" rel="noreferrer" key={n.id}>{n.title} ↗</a>)}</div>
-    {!open && !query.data?.notes.length && <p className="muted">Keep useful links, thoughts, and project evidence close at hand.</p>}
-    <a className="text-link" href="#/library">Open saved library →</a>
+    {pinnedLinks.length > 0 && (
+      <div className="quick-capture-group">
+        <span className="eyebrow">PINNED LINKS ({pinnedLinks.length})</span>
+        <div className="pinned-links">
+          {pinnedLinks.slice(0, 8).map(n => (
+            <a className="button secondary compact-btn" href={n.url!} target="_blank" rel="noreferrer" key={n.id}>{n.title} ↗</a>
+          ))}
+        </div>
+      </div>
+    )}
+    {recentNotes.length > 0 && (
+      <div className="quick-capture-group">
+        <span className="eyebrow">RECENT NOTES ({allNotes.length - pinnedLinks.length})</span>
+        <ul className="dashboard-note-list">
+          {recentNotes.map(n => (
+            <li key={n.id}>
+              <div className="row-spread">
+                <strong>{n.title}</strong>
+                <span className="row-meta">{n.kind} · {formatDate(n.updatedAt)}</span>
+              </div>
+              {n.body && <p className="muted dashboard-note-snippet">{n.body.slice(0, 140)}{n.body.length > 140 ? '…' : ''}</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+    {!open && !allNotes.length && (
+      <p className="muted">Keep useful links, daily thoughts, and practice project notes close at hand.</p>
+    )}
+    <div className="widget-footer-row">
+      <span className="footnote">{allNotes.length} total items in scratchpad</span>
+      <a className="text-link" href="#/library">Open saved library →</a>
+    </div>
   </section>;
 }

@@ -124,17 +124,15 @@ test('existing Focus sessions keep their historical links and titles after the l
     assert.deepEqual(exportData(store).sessions, [completed]);
   }, { clock: () => clock });
 });
-test('learning saves exact answers, rejects stale writes, requires self-check, completes once and rotates one slot', async () => {
+test('learning saves exact answers, rejects stale writes, completes directly in study mode and rotates one slot', async () => {
   await withAPI(async ({ request, store }) => {
     const before = store.get<Learning>('learning'), slot = before.slots[0], path = '/learning/' + slot.lessonID;
     const attempt = await (await request(path + '/open', 'POST')).json();
     const answer = '  Personal draft\n<no html execution>\né\u0301\n';
     assert.equal((await request(path + '/answer', 'PATCH', { answer, revision: attempt.revision })).status, 200);
     assert.equal((await request(path + '/answer', 'PATCH', { answer: 'other tab', revision: attempt.revision })).status, 409);
-    assert.equal((await request(path + '/complete', 'POST', { acknowledged: true })).status, 409);
-    assert.equal((await request(path + '/reveal', 'POST')).status, 200);
     assert.equal((await request(path + '/complete', 'POST', { acknowledged: false })).status, 400);
-    assert.equal((await request(path + '/complete', 'POST', { acknowledged: true })).status, 200);
+    assert.equal((await request(path + '/complete', 'POST', {})).status, 200);
     assert.equal((await request(path + '/complete', 'POST', { acknowledged: true })).status, 200);
     const after = store.get<Learning>('learning');
     assert.equal(after.attempts.length, 1);

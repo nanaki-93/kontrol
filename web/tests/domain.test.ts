@@ -46,11 +46,29 @@ test('catalog loads all fifty-six authored lessons across seven topics with four
   older.definitions = older.definitions.filter(d => !['kotlin', 'architecture'].includes(d.topicID));
   older.slots = older.slots.filter(s => !['kotlin', 'architecture'].includes(s.topicID));
   older.catalogMembership[0].catalogVersion = 2;
-  assert.equal(syncCatalog(older, new Date(start).toISOString()), true);
+  const staleDef = { ...older.definitions[0], explanation: 'Old unclear text', contentVersion: 1, normalizedContentHash: 'sha256:' + '0'.repeat(64) };
+  older.definitions[0] = staleDef;
+  const openLesson = older.definitions[1];
+  const staleOpenDef = { ...openLesson, explanation: 'Old open text', contentVersion: 1, normalizedContentHash: 'sha256:' + '1'.repeat(64) };
+  older.definitions[1] = staleOpenDef;
+  const at = new Date(start).toISOString();
+  older.attempts.push(
+    { id: randomUUID(), lessonID: staleDef.id, contentVersion: 1, answerDraft: 'Completed answer', revision: 1,
+      solutionRevealedAt: at, selfCheckAcknowledgedAt: at, completedAt: at,
+      pinnedContent: { envelopeVersion: 1, definition: structuredClone(staleDef) }, completedContentSnapshot: null },
+    { id: randomUUID(), lessonID: staleOpenDef.id, contentVersion: 1, answerDraft: 'In-progress draft', revision: 2,
+      solutionRevealedAt: null, selfCheckAcknowledgedAt: null, completedAt: null,
+      pinnedContent: { envelopeVersion: 1, definition: structuredClone(staleOpenDef) }, completedContentSnapshot: null },
+  );
+  assert.equal(syncCatalog(older, at), true);
   assert.equal(older.topics.length, 7);
   assert.equal(older.definitions.length, 56);
   assert.equal(older.slots.filter(s => s.topicID === 'kotlin').length, 4);
   assert.equal(older.slots.filter(s => s.topicID === 'architecture').length, 4);
+  assert.equal(older.definitions[0].explanation, state.definitions[0].explanation);
+  assert.equal(older.attempts[0].pinnedContent?.definition.explanation, 'Old unclear text');
+  assert.equal(older.attempts[1].pinnedContent?.definition.explanation, state.definitions[1].explanation);
+  assert.equal(older.attempts[1].answerDraft, 'In-progress draft');
 });
 test('lesson replacement preserves other slots, suppresses terminal content and derives coverage from saved evidence', () => {
   const state = initialLearning(), first = state.slots[0];

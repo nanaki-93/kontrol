@@ -72,8 +72,29 @@ export function JobsWidget() {
   if (query.isPending) return <Loading />;
   if (!query.data) return <ErrorMessage error={query.error} />;
   const state = query.data;
-  const due = workspace.data?.jobs.filter(j => j.followUpOn && j.followUpOn <= dayKey() && !['archived', 'offer'].includes(j.stage)) ?? [];
-  return <><div className="widget-summary"><strong>{String(state.matches.length).padStart(2, '0')}</strong><span>matched opportunities</span><Badge>{state.activity ? 'Working…' : state.profileConfirmed ? 'Profile ready' : 'Set up your profile'}</Badge></div>
+  const tracked = workspace.data?.jobs ?? [];
+  const activeApps = tracked.filter(j => j.stage !== 'archived');
+  const due = tracked.filter(j => j.followUpOn && j.followUpOn <= dayKey() && !['archived', 'offer'].includes(j.stage));
+  const stageCounts = {
+    saved: tracked.filter(j => j.stage === 'saved').length,
+    applied: tracked.filter(j => j.stage === 'applied').length,
+    interviewing: tracked.filter(j => j.stage === 'interviewing').length,
+    offer: tracked.filter(j => j.stage === 'offer').length,
+  };
+  return <>
+    <div className="widget-summary">
+      <strong>{String(state.matches.length).padStart(2, '0')}</strong>
+      <span>matched opportunities · {activeApps.length} tracked</span>
+      <Badge tone={state.profileConfirmed ? 'success' : ''}>{state.activity ? 'Working…' : state.profileConfirmed ? 'Profile ready' : 'Set up profile'}</Badge>
+    </div>
+    {activeApps.length > 0 && (
+      <div className="job-pipeline-pills">
+        <Badge>Saved: {stageCounts.saved}</Badge>
+        <Badge tone={stageCounts.applied > 0 ? 'info' : ''}>Applied: {stageCounts.applied}</Badge>
+        <Badge tone={stageCounts.interviewing > 0 ? 'warning' : ''}>Interviewing: {stageCounts.interviewing}</Badge>
+        {stageCounts.offer > 0 && <Badge tone="success">Offer: {stageCounts.offer}</Badge>}
+      </div>
+    )}
     {state.matches.length ? <div className="job-results-grid">{state.matches.slice(0, 2).map(job => <JobCard job={job} compact key={job.id} />)}</div> : <Empty title={state.profileConfirmed ? 'Ready for your next move.' : 'Find work that fits you.'}>{state.profileConfirmed ? 'Open Jobs to search with your profile and preferences.' : 'Upload your CV and choose how and where you want to work.'}</Empty>}
-    <div className="reading-actions"><OpenLink route="jobs"><BriefcaseBusiness size={14} />{state.profileConfirmed ? 'Explore job matches' : 'Set up job matching'}</OpenLink><a className="text-link" href="#/jobs?view=tracker">{workspace.data?.jobs.length ?? 0} saved applications →</a>{due.length > 0 && <a className="text-link" href="#/jobs?view=tracker&due=1">{due.length} follow-ups due →</a>}</div><ErrorMessage error={workspace.error} /></>;
+    <div className="reading-actions"><OpenLink route="jobs"><BriefcaseBusiness size={14} />{state.profileConfirmed ? 'Explore job matches' : 'Set up job matching'}</OpenLink><a className="text-link" href="#/jobs?view=tracker">{tracked.length} saved applications →</a>{due.length > 0 && <a className="text-link" href="#/jobs?view=tracker&due=1">{due.length} follow-ups due →</a>}</div><ErrorMessage error={workspace.error} /></>;
 }

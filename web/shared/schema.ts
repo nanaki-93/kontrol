@@ -189,8 +189,13 @@ export type Preferences = z.infer<typeof generalPreferencesSchema>;
 export type NativeExport = z.infer<typeof nativeExportSchema>;
 export type Layout = z.infer<typeof layoutSchema>;
 export type WidgetID = typeof widgetIDs[number];
-export const defaultLayout: Layout = (['learning', 'news', 'jobs', 'focus', 'projects'] as const)
-  .map(id => ({ id, visible: id !== 'focus' && id !== 'projects', width: id === 'jobs' ? 'wide' : 'normal' }));
+export const defaultLayout: Layout = [
+  { id: 'news', visible: true, width: 'wide' },
+  { id: 'learning', visible: true, width: 'normal' },
+  { id: 'focus', visible: true, width: 'normal' },
+  { id: 'jobs', visible: true, width: 'normal' },
+  { id: 'projects', visible: true, width: 'normal' },
+];
 export const defaultPreferences: Preferences = {
   schemaVersion: 1, focusDefaultMinutes: 25, textSize: 'system', reduceMotion: 'system',
   ai: { enabled: false, providerID: 'openai', modelID: null },

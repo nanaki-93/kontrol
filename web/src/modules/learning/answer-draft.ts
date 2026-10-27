@@ -40,3 +40,27 @@ export async function flushAnswerDraft(draft: AnswerDraft,
     try { await draft.pending; } finally { draft.pending = null; }
   }
 }
+
+/** Extract numbered exercise prompts into a ready-to-fill response outline. */
+export function extractExerciseOutline(exercise: string): string | null {
+  const lines = exercise.split('\n').map(l => l.trim());
+  const numbered = lines.filter(l => /^\d+\.\s+/.test(l));
+  if (!numbered.length) return null;
+  return (
+    numbered
+      .map(line => {
+        const boldHeading = line.match(/^(\d+)\.\s+\*\*([^*]+)\*\*:?/);
+        if (boldHeading) {
+          const cleanTitle = boldHeading[2].replace(/:$/, '').trim();
+          return `${boldHeading[1]}. ${cleanTitle}:\n- `;
+        }
+        const colonHeading = line.match(/^(\d+)\.\s+([^:]{3,60}):/);
+        if (colonHeading) {
+          return `${colonHeading[1]}. ${colonHeading[2].trim()}:\n- `;
+        }
+        return `${line}\n- `;
+      })
+      .join('\n\n') + '\n'
+  );
+}
+
