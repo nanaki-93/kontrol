@@ -1,3 +1,5 @@
+import type { Definition } from '../../../shared/schema';
+
 export const learningViews = ['choices', 'paths', 'reviews', 'history', 'concepts'] as const;
 export type LearningView = typeof learningViews[number];
 export interface LearningRoute {
@@ -6,6 +8,14 @@ export interface LearningRoute {
   lesson: string | null;
   review: string | null;
   explore: string | null;
+}
+
+export function lessonFormatLabel(format: Definition['format']): string {
+  return format === 'question' ? 'case study' : format;
+}
+
+export function formatStudyScenario(exercise: string): string {
+  return exercise.replace(/\*\*What to write in your response:\*\*/gi, '**Key points to analyze in the walkthrough:**');
 }
 
 export function learningRoute(hash: string): LearningRoute {

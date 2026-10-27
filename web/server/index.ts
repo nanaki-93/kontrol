@@ -24,7 +24,7 @@ if (production) {
     next();
   });
   app.use(express.static(resolve(root, 'dist')));
-  app.get('/', (_req, res) => res.sendFile(resolve(root, 'dist/index.html')));
+  app.get('/', (_req, res) => { res.setHeader('Cache-Control', 'no-store'); res.sendFile(resolve(root, 'dist/index.html')); });
 } else {
   const { createServer: createViteServer } = await import('vite');
   const vite = await createViteServer({ root, server: { middlewareMode: true, hmr: { server } }, appType: 'custom' });
@@ -32,6 +32,7 @@ if (production) {
   app.get('/', async (req, res, next) => {
     try {
       const html = await vite.transformIndexHtml(req.originalUrl, readFileSync(resolve(root, 'index.html'), 'utf8'));
+      res.setHeader('Cache-Control', 'no-store');
       res.type('html').send(html);
     } catch (error) { next(error); }
   });

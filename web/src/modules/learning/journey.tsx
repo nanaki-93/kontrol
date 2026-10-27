@@ -14,20 +14,12 @@ import type { Definition, Learning } from '../../../shared/schema';
 import { Badge, Empty, ErrorMessage, Loading, formatDate } from '../../components/ui';
 import { useWorkspace, useWorkspaceCommand } from '../workspace/api';
 import { NoteEditor } from '../workspace/notes';
-import { learningHref } from './navigation';
+import { learningHref, lessonFormatLabel } from './navigation';
 import { z } from 'zod';
 import { usePersistentDraft, DraftStatus } from '../../lib/persistent-draft';
 import { CollectionPicker } from '../workspace/collections';
 
 const recallDraftSchema = z.string().max(20_000);
-
-export function lessonFormatLabel(format: Definition['format']): string {
-  return format === 'question' ? 'case study' : format;
-}
-
-export function formatStudyScenario(exercise: string): string {
-  return exercise.replace(/\*\*What to write in your response:\*\*/gi, '**Key points to analyze in the walkthrough:**');
-}
 
 function renderInlineTokens(text: string) {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);

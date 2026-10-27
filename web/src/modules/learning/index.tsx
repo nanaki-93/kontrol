@@ -9,14 +9,11 @@ import { useWorkspace } from '../workspace/api';
 import {
   SaveLesson,
   LearningPaths,
-  ReviewQueue,
   ExploreLessons,
   TopicMasteryBar,
   LessonProse,
-  lessonFormatLabel,
-  formatStudyScenario,
 } from './journey';
-import { learningHref, learningRoute, type LearningView } from './navigation';
+import { learningHref, learningRoute, lessonFormatLabel, formatStudyScenario, type LearningView } from './navigation';
 import { ContextFocus } from '../focus/context';
 
 const visibleLearningViews: readonly LearningView[] = ['choices', 'paths', 'history', 'concepts'];
@@ -339,7 +336,7 @@ function LessonWorkspace({
 }
 export function LearningPage() {
   const query = useLearning(), workspace = useWorkspace();
-  const route = learningRoute(window.location.hash), tab = route.view;
+  const route = learningRoute(window.location.hash), tab = route.view === 'reviews' ? 'choices' : route.view;
   const [searchQuery, setSearchQuery] = useState('');
   const [formatFilter, setFormatFilter] = useState<'all' | 'learn' | 'code' | 'design' | 'question'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'todo' | 'practiced'>('all');
@@ -349,7 +346,7 @@ export function LearningPage() {
   const state = query.data, suggested = nextLesson(state, workspace.data);
   const currentTopic = state.topics.find(t => t.id === route.topic) ?? state.topics.find(t => t.id === suggested?.topicID) ?? state.topics[0];
   const topicID = currentTopic?.id;
-  const changeView = (view: typeof tab) => navigate(learningHref({ view, topic: topicID, explore: route.explore }));
+  const changeView = (view: LearningView) => navigate(learningHref({ view, topic: topicID, explore: route.explore }));
   const open = (lesson: string, lessonTopic?: string) => navigate(learningHref({ ...route, topic: lessonTopic ?? topicID, lesson }));
   if (route.lesson) return <LessonWorkspace key={route.lesson} lessonID={route.lesson} state={state}
     onSelectLesson={(id, nextTopic) => open(id, nextTopic)}
@@ -471,7 +468,7 @@ export function LearningPage() {
         </>
       )}
 
-      {!['paths', 'reviews'].includes(tab) && (
+      {tab !== 'paths' && (
         <section className="learning-topics" aria-label="Browse a learning topic">
           <div className="section-title">
             <h2>{tab === 'choices' ? `Active study queue · ${currentTopic?.name ?? ''}` : tab === 'history' ? 'Your study history' : 'Concept coverage'}</h2>
@@ -489,7 +486,6 @@ export function LearningPage() {
       )}
 
       {tab === 'paths' && <LearningPaths state={state} />}
-      {tab === 'reviews' && <ReviewQueue state={state} />}
 
       {tab === 'choices' && (
         <>
