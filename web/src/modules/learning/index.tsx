@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, Compass, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, Columns2, Compass, Search, Target } from 'lucide-react';
 import type { Learning, Attempt, Definition } from '../../../shared/schema';
 import { useCommand, navigate } from '../../lib/api';
 import { useLearning } from './api';
@@ -11,9 +11,16 @@ import {
   LearningPaths,
   ExploreLessons,
   TopicMasteryBar,
-  LessonProse,
 } from './journey';
-import { learningHref, learningRoute, lessonFormatLabel, formatStudyScenario, type LearningView } from './navigation';
+import { learningHref, learningRoute, lessonFormatLabel, type LearningView } from './navigation';
+import {
+  StructuredExplanationView,
+  StructuredWorkedExampleView,
+  StructuredScenarioView,
+  StructuredReferenceSolutionView,
+} from './structured-lesson';
+import { LessonArchitectureDiagram } from './diagrams';
+import { parseExplanation } from './lesson-parser';
 import { ContextFocus } from '../focus/context';
 
 const visibleLearningViews: readonly LearningView[] = ['choices', 'paths', 'history', 'concepts'];
@@ -21,6 +28,7 @@ const visibleLearningViews: readonly LearningView[] = ['choices', 'paths', 'hist
 function LessonCard({ lesson, onOpen, status, topicName }: { lesson: Definition; onOpen: () => void; status?: string; topicName?: string }) {
   const tone = status === 'completed' ? 'success' : status === 'started' ? 'info' : '';
   const badgeLabel = status === 'completed' ? 'Studied' : status === 'started' ? 'In progress' : lessonFormatLabel(lesson.format);
+  const parsed = parseExplanation(lesson.explanation);
   return (
     <button
       className={'lesson-card' + (status === 'started' ? ' lesson-started' : '') + (status === 'completed' ? ' lesson-completed' : '')}
@@ -30,16 +38,32 @@ function LessonCard({ lesson, onOpen, status, topicName }: { lesson: Definition;
         <div className="actions">
           <Badge tone={tone}>{badgeLabel}</Badge>
           {topicName && <Badge>{topicName}</Badge>}
+          <Badge>{lesson.difficulty}</Badge>
         </div>
-        <span className="row-meta">{lesson.estimatedMinutes} min</span>
+        <span className="row-meta">{lesson.estimatedMinutes} min read</span>
       </div>
       <h3>{lesson.title}</h3>
       <p>{lesson.objective || lesson.objectiveKey}</p>
+      {parsed.mechanisms.length > 0 && (
+        <div className="lesson-card-pillars">
+          {parsed.mechanisms.slice(0, 3).map(m => (
+            <span key={m.index} className="lesson-card-pillar-chip">
+              {m.title}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="lesson-card-footer">
-        <span>
-          {status === 'completed' ? 'Revisit lesson' : status === 'started' ? 'Continue studying' : 'Study lesson'} · {lesson.difficulty}
+        <span className="lesson-card-features">
+          <span>{parsed.mechanisms.length || 3} principles</span>
+          <span>·</span>
+          <span>Diagram</span>
+          <span>·</span>
+          <span>Code &amp; Case Study</span>
         </span>
-        <ArrowRight size={16} />
+        <span className="lesson-card-cta">
+          {status === 'completed' ? 'Revisit' : status === 'started' ? 'Continue' : 'Study'} <ArrowRight size={15} />
+        </span>
       </div>
     </button>
   );
@@ -104,7 +128,8 @@ function LessonWorkspace({
 }) {
   const command = useCommand<Attempt>(['learning']), action = useCommand(['learning']);
   const workspace = useWorkspace();
-  const [splitLayout, setSplitLayout] = useState(true);
+  const [splitLayout, setSplitLayout] = useState(false);
+  const [checkedCriteria, setCheckedCriteria] = useState<Record<number, boolean>>({});
   const [working, setWorking] = useState(false), performing = useRef(false);
 
   const progress = state.progress.find(p => p.lessonID === lessonID);
@@ -119,6 +144,7 @@ function LessonWorkspace({
   const content = definition ?? attempt?.completedContentSnapshot;
 
   useEffect(() => {
+    setCheckedCriteria({});
     if (!historical) command.mutate({ path: '/learning/' + encodeURIComponent(lessonID) + '/open' });
   }, [lessonID]);
 
@@ -146,6 +172,14 @@ function LessonWorkspace({
     onSelectLesson(target.id, target.topicID);
   }
 
+  function scrollToSection(sectionId: string) {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function toggleCriterion(index: number) {
+    setCheckedCriteria(prev => ({ ...prev, [index]: !prev[index] }));
+  }
+
   async function perform(name: string, goNextAfter = false) {
     if (performing.current) return;
     performing.current = true; setWorking(true);
@@ -170,9 +204,10 @@ function LessonWorkspace({
   </div>;
 
   const topicName = state.topics.find(t => t.id === definition?.topicID)?.name ?? definition?.topicID ?? 'YOUR LEARNING HISTORY';
+  const checkedCount = content.selfCheckCriteria.filter((_, i) => checkedCriteria[i]).length;
 
   return (
-    <div className={'lesson-workspace' + (splitLayout ? ' lesson-workspace-split' : '')}>
+    <div className={'lesson-workspace' + (splitLayout ? ' lesson-workspace-split' : ' lesson-workspace-editorial')}>
       <div className="toolbar">
         <div className="actions">
           <button
@@ -205,7 +240,8 @@ function LessonWorkspace({
             aria-pressed={splitLayout}
             onClick={() => setSplitLayout(v => !v)}
           >
-            {splitLayout ? 'Single column' : 'Two-column study'}
+            <Columns2 size={14} />
+            {splitLayout ? 'Editorial flow' : 'Split view'}
           </button>
           <Badge>{lessonFormatLabel(content.format)}</Badge>
           <Badge>{content.difficulty}</Badge>
@@ -214,11 +250,11 @@ function LessonWorkspace({
         </div>
       </div>
 
-      <div className="panel lesson-header-panel">
+      <header className="panel lesson-header-panel">
         <div className="row-spread">
           <p className="eyebrow">
             {topicName.toUpperCase()}
-            {definition && ` · ${definition.estimatedMinutes} MIN · ${definition.objectiveKey}`}
+            {definition && ` · ${definition.estimatedMinutes} MIN READ · ${definition.objectiveKey}`}
           </p>
           <div className="actions">
             <SaveLesson lessonID={lessonID} />
@@ -226,109 +262,214 @@ function LessonWorkspace({
           </div>
         </div>
         <h1>{content.title}</h1>
-        {definition?.objective && <p className="lesson-objective-lead">{definition.objective}</p>}
-      </div>
+        {definition?.objective && (
+          <div className="lesson-objective-banner">
+            <Target size={17} className="accent-text" />
+            <div>
+              <strong>Learning Objective: </strong>
+              <span>{definition.objective}</span>
+            </div>
+          </div>
+        )}
+        <nav className="lesson-chapter-nav" aria-label="Lesson chapters">
+          <button type="button" onClick={() => scrollToSection('lesson-ch-model')}>
+            <span className="chapter-nav-num">01</span>
+            <span>Core Model</span>
+          </button>
+          <button type="button" onClick={() => scrollToSection('lesson-ch-diagram')}>
+            <span className="chapter-nav-num">02</span>
+            <span>Architecture Diagram</span>
+          </button>
+          <button type="button" onClick={() => scrollToSection('lesson-ch-code')}>
+            <span className="chapter-nav-num">03</span>
+            <span>Code Comparison</span>
+          </button>
+          <button type="button" onClick={() => scrollToSection('lesson-ch-casestudy')}>
+            <span className="chapter-nav-num">04</span>
+            <span>Case Study &amp; Solution</span>
+          </button>
+          <button type="button" onClick={() => scrollToSection('lesson-ch-takeaways')}>
+            <span className="chapter-nav-num">05</span>
+            <span>Takeaways ({content.selfCheckCriteria.length})</span>
+          </button>
+        </nav>
+      </header>
 
-      <div className={splitLayout ? 'lesson-workbench-grid' : 'lesson-single-stack'}>
-        <div className="panel lesson-content lesson-study-column">
-          <section>
-            <div className="eyebrow">PART 1 · CORE ENGINEERING MODEL</div>
-            <h2>The idea</h2>
-            <LessonProse text={content.explanation} />
+      <div className={splitLayout ? 'lesson-workbench-grid' : 'lesson-editorial-stack'}>
+        <div className="lesson-study-column">
+          <section id="lesson-ch-model" className="panel lesson-chapter-card">
+            <div className="lesson-chapter-head">
+              <div className="lesson-chapter-badge">CHAPTER 01</div>
+              <div>
+                <div className="eyebrow">CORE ENGINEERING MODEL</div>
+                <h2>Mental model &amp; production principles</h2>
+              </div>
+            </div>
+            <StructuredExplanationView explanation={content.explanation} />
           </section>
-          <section>
-            <div className="eyebrow">PART 2 · PRODUCTION PATTERN</div>
-            <h2>A worked example</h2>
-            <pre className="lesson-code">{content.workedExample}</pre>
+
+          <section id="lesson-ch-diagram" className="panel lesson-chapter-card">
+            <div className="lesson-chapter-head">
+              <div className="lesson-chapter-badge">CHAPTER 02</div>
+              <div>
+                <div className="eyebrow">SYSTEM TOPOLOGY &amp; DATA FLOW</div>
+                <h2>Visual architecture &amp; failure trace</h2>
+              </div>
+            </div>
+            <LessonArchitectureDiagram
+              objectiveKey={definition?.objectiveKey}
+              title={content.title}
+              topicID={definition?.topicID}
+              explanation={content.explanation}
+            />
+          </section>
+
+          <section id="lesson-ch-code" className="panel lesson-chapter-card">
+            <div className="lesson-chapter-head">
+              <div className="lesson-chapter-badge">CHAPTER 03</div>
+              <div>
+                <div className="eyebrow">PRODUCTION CODE PATTERNS</div>
+                <h2>Worked example &amp; anti-pattern comparison</h2>
+              </div>
+            </div>
+            <StructuredWorkedExampleView
+              workedExample={content.workedExample}
+              topicID={definition?.topicID}
+            />
           </section>
         </div>
 
-        <div className="panel lesson-content lesson-practice-column">
-          <section>
-            <div className="eyebrow">PART 3 · CASE STUDY &amp; WALKTHROUGH</div>
-            <h2>Real-world scenario</h2>
-            <LessonProse text={formatStudyScenario(content.exercise)} className="lesson-exercise-callout" />
+        <div className="lesson-practice-column">
+          <section id="lesson-ch-casestudy" className="panel lesson-chapter-card">
+            <div className="lesson-chapter-head">
+              <div className="lesson-chapter-badge">CHAPTER 04</div>
+              <div>
+                <div className="eyebrow">PRODUCTION CASE STUDY &amp; SOLUTION WALKTHROUGH</div>
+                <h2>Real-world scenario &amp; reference implementation</h2>
+              </div>
+            </div>
+            <StructuredScenarioView exercise={content.exercise} />
+            <div className="case-study-solution-divider">
+              <span>REFERENCE IMPLEMENTATION &amp; ARCHITECTURAL WALKTHROUGH</span>
+            </div>
+            <StructuredReferenceSolutionView
+              referenceAnswer={content.referenceAnswer}
+              topicID={definition?.topicID}
+            />
           </section>
 
-          <section className="solution">
-            <div className="eyebrow">REFERENCE IMPLEMENTATION &amp; WALKTHROUGH</div>
-            <h2>How to solve it in production</h2>
-            <pre className="lesson-code">{content.referenceAnswer}</pre>
-          </section>
-
-          <section>
-            <div className="eyebrow">PART 4 · KEY TAKEAWAYS</div>
-            <h3>Production checklist &amp; invariants</h3>
-            <ul className="self-check-list">
-              {content.selfCheckCriteria.map((criterion, i) => (
-                <li key={i}>
-                  <span>{criterion}</span>
-                </li>
-              ))}
+          <section id="lesson-ch-takeaways" className="panel lesson-chapter-card lesson-takeaways-card">
+            <div className="row-spread">
+              <div className="lesson-chapter-head">
+                <div className="lesson-chapter-badge">CHAPTER 05</div>
+                <div>
+                  <div className="eyebrow">KEY TAKEAWAYS &amp; INVARIANTS</div>
+                  <h2>Production review checklist</h2>
+                </div>
+              </div>
+              <Badge tone={checkedCount === content.selfCheckCriteria.length ? 'success' : ''}>
+                {checkedCount} / {content.selfCheckCriteria.length} reviewed
+              </Badge>
+            </div>
+            <p className="muted lesson-takeaways-intro">
+              Click each production invariant as you verify how it applies in the code and walkthrough above:
+            </p>
+            <ul className="interactive-takeaways-list">
+              {content.selfCheckCriteria.map((criterion, i) => {
+                const isChecked = !!checkedCriteria[i] || progress?.status === 'completed';
+                return (
+                  <li key={i}>
+                    <button
+                      type="button"
+                      className={'takeaway-check-item' + (isChecked ? ' checked' : '')}
+                      aria-pressed={isChecked}
+                      onClick={() => toggleCriterion(i)}
+                    >
+                      <span className="takeaway-check-box">
+                        {isChecked ? <Check size={14} /> : <span>0{i + 1}</span>}
+                      </span>
+                      <span className="takeaway-check-text">{criterion}</span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
-          </section>
 
-          {attempt?.answerDraft?.trim() && (
-            <section>
-              <div className="eyebrow">SAVED NOTES</div>
-              <h3>Your previous response</h3>
-              <pre className="saved-answer">{attempt.answerDraft}</pre>
-            </section>
-          )}
+            {attempt?.answerDraft?.trim() && (
+              <div className="saved-notes-block">
+                <div className="eyebrow">SAVED NOTES</div>
+                <h3>Your previous response</h3>
+                <pre className="saved-answer">{attempt.answerDraft}</pre>
+              </div>
+            )}
 
-          <ErrorMessage error={command.error ?? action.error} />
-          <div className="lesson-bottom">
-            <div className="actions">
-              {!historical && (
-                <>
-                  <button
-                    className="button primary"
-                    disabled={working}
-                    onClick={() => void perform('complete', false)}
-                  >
-                    <Check size={16} />
-                    {working ? 'Saving progress…' : 'Mark as studied'}
-                  </button>
-                  {nextSeqLesson && (
+            <ErrorMessage error={command.error ?? action.error} />
+            <div className="lesson-bottom">
+              <div className="actions">
+                {!historical && (
+                  <>
+                    <button
+                      className="button primary"
+                      disabled={working}
+                      onClick={() => void perform('complete', false)}
+                    >
+                      <Check size={16} />
+                      {working ? 'Saving progress…' : 'Mark as studied'}
+                    </button>
+                    {nextSeqLesson && (
+                      <button
+                        className="button secondary"
+                        disabled={working}
+                        onClick={() => void perform('complete', true)}
+                      >
+                        Mark studied &amp; next lesson <ArrowRight size={15} />
+                      </button>
+                    )}
                     <button
                       className="button secondary"
                       disabled={working}
-                      onClick={() => void perform('complete', true)}
+                      onClick={() => void perform('dismiss')}
                     >
-                      Mark studied &amp; next lesson <ArrowRight size={15} />
+                      Dismiss for now
                     </button>
-                  )}
+                  </>
+                )}
+                {progress?.status === 'completed' && nextSeqLesson && (
                   <button
-                    className="button secondary"
+                    type="button"
+                    className="button primary"
                     disabled={working}
-                    onClick={() => void perform('dismiss')}
+                    onClick={() => jumpToLesson(nextSeqLesson)}
                   >
-                    Dismiss for now
+                    Next lesson: {nextSeqLesson.title} <ArrowRight size={15} />
                   </button>
-                </>
-              )}
-              {progress?.status === 'completed' && nextSeqLesson && (
-                <button
-                  type="button"
-                  className="button primary"
-                  disabled={working}
-                  onClick={() => jumpToLesson(nextSeqLesson)}
-                >
-                  Next lesson: {nextSeqLesson.title} <ArrowRight size={15} />
-                </button>
-              )}
-              {progress?.status === 'dismissed' && (
-                <button className="button primary" disabled={working} onClick={() => void perform('restore')}>
-                  Restore lesson
-                </button>
+                )}
+                {progress?.status === 'dismissed' && (
+                  <button className="button primary" disabled={working} onClick={() => void perform('restore')}>
+                    Restore lesson
+                  </button>
+                )}
+              </div>
+              {nextSeqLesson && (
+                <div className="lesson-next-preview">
+                  <span className="row-meta">Up next in sequence:</span>
+                  <button
+                    type="button"
+                    className="text-link"
+                    disabled={working}
+                    onClick={() => jumpToLesson(nextSeqLesson)}
+                  >
+                    {nextSeqLesson.title} <ArrowRight size={13} />
+                  </button>
+                </div>
               )}
             </div>
-          </div>
-          <p className="footnote">
-            {progress?.status === 'completed' && progress.completedAt
-              ? `Studied on ${formatDate(progress.completedAt)}. Revisit any time to refresh your mental model.`
-              : 'Study the concept, worked example, and production walkthrough above, then mark the lesson as studied.'}
-          </p>
+            <p className="footnote">
+              {progress?.status === 'completed' && progress.completedAt
+                ? `Studied on ${formatDate(progress.completedAt)}. Revisit any time to refresh your mental model.`
+                : 'Study the concept cards, architecture diagram, code comparison, and production walkthrough above, then mark the lesson as studied.'}
+            </p>
+          </section>
         </div>
       </div>
     </div>
