@@ -47,6 +47,10 @@ export interface ParsedReferenceSolution {
 }
 
 export function inferLessonLanguage(topicID?: string, code = ''): string {
+  if (/^\s*(?:apiVersion|startupProbe|readinessProbe|livenessProbe|resources):/m.test(code)) return 'YAML';
+  if (/^\s*(?:resource|module|variable|provider)\s+"|^\s*terraform\s*\{/m.test(code)) return 'HCL';
+  if (/^FROM\s+\S+/m.test(code)) return 'Dockerfile';
+  if (/^\s*(?:terraform\s+(?:plan|init|validate|show)|curl\s|go\s+(?:mod|list|version|build|test|vet|tool)\b)/m.test(code)) return 'Shell';
   if (topicID === 'go' || /\bfunc\s+\w+|\bpackage\s+\w+|context\.Context/.test(code)) return 'Go';
   if (topicID === 'kotlin' || /\bsuspend\s+fun\b|\bcoroutineScope\b|\bval\s+\w+/.test(code)) return 'Kotlin';
   if (topicID === 'java' || /\bthrows\s+IOException|\btry\s*\(var\b|\bpublic\s+class\b/.test(code)) return 'Java';
@@ -56,6 +60,10 @@ export function inferLessonLanguage(topicID?: string, code = ''): string {
   if (topicID === 'perf') return 'Performance';
   if (topicID === 'security') return 'Security';
   if (topicID === 'architecture') return 'Architecture';
+  if (topicID === 'devops') return 'Configuration / scheme';
+  if (topicID === 'engineering') return 'Engineering model';
+  if (topicID === 'cs') return 'CS model / scheme';
+  if (topicID === 'career') return 'Worked example';
   return 'Code';
 }
 
@@ -184,7 +192,7 @@ export function parseWorkedExample(raw: string, topicID?: string): CodeExampleSe
 
   return [
     {
-      title: 'Production Worked Example',
+      title: 'Example',
       tone: 'neutral',
       badge: language,
       code: trimmed,

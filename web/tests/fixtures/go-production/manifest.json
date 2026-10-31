@@ -1,0 +1,53 @@
+[
+  {
+    "objective": "go.design.package-boundaries",
+    "fixture": "packages"
+  },
+  {
+    "objective": "go.memory.slice-ownership",
+    "fixture": "slices"
+  },
+  {
+    "objective": "go.types.nil-interfaces",
+    "fixture": "nilerror"
+  },
+  {
+    "objective": "go.concurrency.bounded-workers",
+    "fixture": "workers"
+  },
+  {
+    "objective": "go.concurrency.memory-model",
+    "fixture": "registry"
+  },
+  {
+    "objective": "go.network.server-shutdown",
+    "fixture": "shutdown"
+  },
+  {
+    "objective": "go.database.transaction-invariants",
+    "fixture": "transaction",
+    "sqlFixture": true
+  },
+  {
+    "objective": "go.api.input-contract",
+    "fixture": "json"
+  },
+  {
+    "objective": "go.messaging.idempotent-consumer",
+    "fixture": "consumer",
+    "sqlFixture": true
+  },
+  {
+    "objective": "go.testing.fuzz-properties",
+    "fixture": "properties",
+    "testSource": true
+  },
+  {
+    "objective": "go.performance.heap-retention",
+    "fixture": "heap"
+  },
+  {
+    "objective": "go.network.deadline-boundaries",
+    "fixture": "deadline"
+  }
+]

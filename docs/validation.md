@@ -5,6 +5,381 @@ originally recorded. They describe the implementation at each checkpoint, not
 current requirements. Follow [AGENTS.md](../AGENTS.md) for validation policy and
 the [web guide](web-app.md) for current behavior.
 
+## Validation evidence — 2026-10-31 · catalog v9, Japan career course and Learning/Today UI
+
+Catalog v9 adds 24 reading-native lessons (124 total, eleven topics) and two
+courses (fourteen total): **Moving to Japan as a Software Engineer** and
+**Backend Deep Dives**. Learning and Today gained goal-course progress, richer
+lesson rows, an all-topics view, an "In this lesson" outline, readable concept-map
+labels, a phone layout for concept maps and code, and italic rendering. See
+[the course-format guide](course-reading.md#catalog-v9-japan-career-course-and-backend-deep-dives).
+
+Baseline before changes (isolated copy, same commands): TypeScript and Vite build
+passed; `npm test` reported **461 tests, 456 passed, 0 failed, 3 cancelled,
+2 skipped**. The three cancellations were in `tests/news-ai.test.ts`: a test that
+awaited only an `AbortSignal.timeout()` deadline let Node's event loop drain
+(that timer is unreferenced), so the runner cancelled it and its two siblings.
+The tests now hold a referenced interval while awaiting such a deadline.
+
+Selected non-GUI validation from `web/` after the changes:
+
+```sh
+npx tsc --noEmit
+npm test
+npm run build
+npm run test:go-lessons
+```
+
+- TypeScript: **passed**. Vite build: **passed**.
+- `npm test`: **exit 0; 462 tests, 460 passed, 0 failed, 0 cancelled, 2 skipped**
+  (the installed-PI fixture skips, as before). Updated assertions cover 124 lessons,
+  eleven topics, catalog version 9, a version-8 → 9 upgrade that preserves saved
+  progress, attempts and discovery choices, reading-native lessons without legacy
+  assessment fields, course membership for every lesson, and the career-topic
+  wording rule.
+- Go lesson harness: **12 packages passed** (unchanged examples).
+- New lesson JSON was checked with an authoring validator (structure, four parsed
+  mechanisms, ≥ 650 words of prose, a code section, a diagram section, concept-map
+  geometry, banned assessment phrasing). Hashes were computed with the canonical
+  function and re-verified for all 124 lessons by the existing test.
+
+Screenshots of an isolated server (`KONTROL_DATA_DIR` in a temporary directory,
+no production data) were used for design review only; they are not a release gate.
+
+## Validation evidence — 2026-10-29 · explanatory course edition
+
+Catalog v8 provides authored reading chapters for all 100 lessons and revised
+introductions, assumed knowledge, and chapter summaries for all twelve courses.
+Every lesson now belongs to at least one syllabus. Reader prose totals 42,865
+words, excluding example code. See [the course-format guide](course-reading.md).
+
+Selected non-GUI validation from `web/`:
+
+```sh
+node --import tsx --test tests/domain.test.ts tests/learning-client.test.ts \
+  tests/workspace-domain.test.ts tests/api.test.ts tests/workspace-api.test.ts \
+  tests/daily-workflow.test.ts tests/jobs-domain.test.ts
+npm run build
+npm run test:go-lessons
+```
+
+- Final selected suite: **107 passed, 0 failed, 0 skipped**. Covers chapter and
+  syllabus coverage, hashes, readable legacy editions, current/saved edition
+  selection, preserved historical pins, explicit restoration, completion without
+  assessment evidence, and chapter-preserving export/import.
+- Final TypeScript/Vite build: **passed**.
+- Go harness: **20 named tests and eight fuzz seeds passed across twelve
+  packages with `-race`**. The harness now extracts the code from the authored
+  reading document, the same example source shown by the reader.
+- Inline Python resource comparison against the pre-edit catalog: **passed**.
+  All 100 IDs, objective keys, concept ownership, prerequisites, format/source,
+  and legacy explanation/example/exercise/reference/checklist fields are
+  unchanged; every content version advances once. Checked reading strings for
+  unexpected control characters and local links in the updated guides.
+- `git diff --check`: **passed**.
+
+Final logs: `/private/tmp/kontrol-course-tests.log` and
+`/private/tmp/kontrol-course-build.log`. Go results are recorded in the tool
+output for `npm run test:go-lessons`.
+
+Initial failures and repairs remain part of the evidence:
+
+- The first build found missing optional section-property types and outdated
+  reading-model test assertions. A subsequent build found an overly narrow
+  inferred Set type in the catalog coverage test. These were corrected; the
+  final build passed.
+- The first four-file test selection reported **42 passed / seven failed**:
+  five daily-workflow API fixtures could not bind temporary loopback sockets
+  under the sandbox, one missing-history assertion exposed a null/undefined
+  mismatch, and one topic-suggestion assertion exposed dependence on old lesson
+  wording. Loopback fixtures subsequently ran under permitted isolated execution.
+- The next seven-file selection reported **105 passed / one failed**. A targeted
+  workspace run then reported **eight passed / one failed** for the remaining
+  Performance-topic ranking case. Suggestions now include stable topic names and
+  objective metadata and prefer matching topics. The targeted rerun passed all
+  nine tests; the final expanded seven-file run passed all 107.
+- An initial `tsx -e` read-only course inventory command was blocked by its IPC
+  socket (`EPERM`). `node --import tsx` performed the same inventory successfully
+  without that CLI socket.
+
+No GUI, presentation, screenshot, native-input, or live-app validation was run
+or deferred. Tests used isolated fixtures and databases; production data was not
+opened or modified. Java/Kotlin examples were source-reviewed, not compiled
+against a dependency matrix. SQL fixtures validate adapter control flow with a
+fake driver; numerical and distributed-system histories remain teaching models,
+not measured benchmarks, database isolation proofs, or executed cloud changes.
+Historical diagram specifications remain current frontend resources rather than
+being embedded in saved content editions. Imported catalogs remain independent.
+
+## Validation evidence — 2026-10-28 · lesson audit and deep CS
+
+Catalog v7 has 100 lessons, ten topics, and twelve courses. Reviewed the 88 prior
+lessons and corrected teaching content in 35 definitions; added twelve reading-only
+CS lessons, their concept maps, a 21-lesson advanced course, and four CS steps in
+the now 30-lesson Japan senior course. See [the audit](lesson-audit.md) and
+[course guide](computer-science-course.md) for scope and model limitations.
+
+Selected non-GUI validation from `web/`:
+
+```sh
+node --import tsx --test tests/domain.test.ts tests/learning-client.test.ts \
+  tests/workspace-domain.test.ts tests/api.test.ts tests/workspace-api.test.ts \
+  tests/daily-workflow.test.ts tests/jobs-domain.test.ts
+npm run build
+npm run test:go-lessons
+```
+
+- Selected domain/resource/API suite: **101 passing, 0 failing, 0 skipped**.
+  Covers the full catalog's reading projection, specific visuals, source parsing,
+  new CS reading-only fields, course order, v5/v6 catalog upgrades, retained
+  historical evidence, existing workspace/API contracts, and job suggestions.
+- TypeScript/Vite production build: **passed**.
+- Isolated Go harness: **20 named tests and eight fuzz seeds passed in twelve
+  packages with `-race`**, using Go 1.27.1. The new GET-adapter fixture checks
+  exactly-at-limit/oversized bodies, parent cancellation, failed reads, and body
+  closure without network sockets. It compiles the current catalog source rather
+  than a separate implementation copy.
+- `python3 /private/tmp/kontrol-cs-resource-check.py`: **passed**. Checked 100 unique
+  IDs/objectives, ten topic counts, stable IDs/concept ownership for all 88 prior
+  lessons, unchanged legacy exercise/check fields, correct version increments
+  for 35 revised definitions, hashes for revised/new content, complete reading
+  fields, primary-link presence, no accidental control characters, and local
+  documentation targets. Report: `/private/tmp/kontrol-cs-resource-audit.json`.
+- `git diff --check`: **passed** at repository root.
+
+Logs: `/private/tmp/kontrol-cs-tests-complete.log`,
+`/private/tmp/kontrol-cs-build-complete.log`, and
+`/private/tmp/kontrol-cs-go-tests.log`.
+
+Initial failures and corrections:
+
+- The first selected five-file command ran in the sandbox and reported **69
+  passing / five failing** because daily-workflow fixtures could not listen on
+  127.0.0.1 (`EPERM`). The permitted temporary-loopback execution subsequently
+  passed the seven explicitly selected files. Initial evidence remains in
+  `/private/tmp/kontrol-cs-domain-tests.log`; it is not relabeled as a pass.
+- The first resource check stopped at `go.testing.case-design.v1` because its
+  attribution had bare official domains rather than clickable HTTP(S) URLs.
+  **43 existing attributions** now expose primary links. API-anchor parsing also
+  preserves balanced parentheses while stripping attribution punctuation; pure
+  parser regression assertions passed in the selected suite.
+- A proposed Microsoft linearizability paper URL returned **404** during source
+  review. The new quorum/CAP lesson uses the successfully retrieved
+  Gilbert/Lynch paper instead. A Brown-hosted paper fetch timed out and was not
+  treated as verified. Link presence/syntax checks do not claim a live HTTP check
+  of every historical external source.
+
+No app was launched or driven. No GUI, AX, keyboard/focus, browser journey,
+screenshot, or component-presentation checks were run or deferred. No production
+store, cloud resource, or real customer data was used. Java/Kotlin snippets were
+source-reviewed, not compiled against a dependency matrix. CS examples are
+worked models rather than executable database isolation/crash or consensus
+proofs. SQL Go fixtures use a fake driver, heap fixtures check ownership, and
+shutdown fixtures do not exercise live connection draining. No exploratory fuzz
+campaign, load/heap benchmark, or live deployment was run.
+
+## Validation evidence — 2026-10-28 · reading-only Learning
+
+Corrected the Learning flow to the user's explicit reading-only requirement.
+Removed response forms, exercise prompts, self-check tasks, solution-reveal
+controls, recall UI, diagram prediction questions, diagram mode/node button rows,
+split layout, and required-project entry points. The reader retains explanations,
+diagrams, code, and completed case-study walkthroughs in one column. Sources,
+secondary actions, and old saved notes are in disclosures. Lessons, Courses, and
+History replace the larger navigation/overview surface; course outlines and phases
+collapse until relevant. Existing content IDs, snapshots, answers, review records,
+and progress remain in storage.
+
+Reading completion now records reading without synthesizing reference-reveal or
+self-check timestamps. The explicit legacy acknowledgment/reveal APIs remain for
+compatibility. Old recall URLs open a lesson reader; old daily review links point
+to reading. A course identifier preserves the course the reader opened, even if
+another track or custom plan is active. The preference is recorded in AGENTS.md
+and the current guides to prevent assessment UI being reintroduced.
+
+Validation used these explicitly selected non-GUI files from `web/`:
+
+```sh
+node --import tsx --test tests/domain.test.ts tests/learning-client.test.ts \
+  tests/workspace-domain.test.ts tests/api.test.ts tests/workspace-api.test.ts \
+  tests/daily-workflow.test.ts
+```
+
+Result: **70 passing, 0 failing, 0 skipped**. Fixtures cover the reading projection
+across all 88 lessons, exclusion of assessment fields, removal of diagram prompt
+metadata, course/return-route preservation, legacy review URL conversion, explicit
+course versus followed/custom plan navigation, completion without a response or
+assessment, retained historical answers, snapshots and exports, and prior domain/
+persistence contracts. These are source/domain/resource/HTTP checks; no React
+render, component-presentation, browser, or screenshot test was run.
+
+`npm --prefix web run build` passed TypeScript and Vite production generation.
+Repository-root `git diff --check` and local Markdown-target checks passed.
+An initial npm invocation ran at the repository root (which has no package.json)
+and did not execute validation. An intermediate typecheck found imports and a
+checkpoint assertion left behind by removed UI; these were repaired before the
+passing build and test runs. These failures are retained as evidence.
+
+Logs: `/private/tmp/kontrol-reading-tests.log` and
+`/private/tmp/kontrol-reading-build-final.log` (an earlier build is retained in
+`/private/tmp/kontrol-reading-build.log`). Production data was not opened or
+modified. No app was launched or driven, and no GUI journey, accessibility,
+keyboard, or screenshot checks were run or required. Go source examples were
+unchanged; their earlier isolated authoring results remain historical evidence.
+
+
+## Validation evidence — 2026-10-28 · production Go and engineering courses
+
+Catalog v6 adds twelve Go and six Engineering Depth lessons, each with an authored
+concept map, primary references, scenario, reference walkthrough, and self-checks.
+The Go course has 32 lessons in seven phases; Engineering Depth has eleven in four.
+Existing path and lesson IDs remain valid. A discovered recommendation bug was
+corrected: followed-course order now takes precedence over discovery-slot order,
+while started work and active custom plans keep their existing priority.
+
+Validation used Node 26.12.1 and Go 1.27.1 on darwin/arm64. Commands ran from `web/`:
+
+```sh
+node --import tsx --test tests/domain.test.ts tests/learning-client.test.ts \
+  tests/workspace-domain.test.ts tests/api.test.ts tests/workspace-api.test.ts \
+  tests/daily-workflow.test.ts tests/jobs-domain.test.ts
+npm run test:go-lessons
+npm run build
+node --check scripts/validate-go-lessons.mjs
+```
+
+- The selected Node regression run passed **96 tests, 0 failures, 0 skips**, using
+  isolated data and approved temporary loopback fixture listeners.
+- The opt-in Go command extracted **eleven catalog worked examples** into temporary
+  packages and passed **17 named contract tests and a fuzz target's eight seeds**
+  with `-race`. Module-network access and automatic toolchain downloads were off.
+  Its declared fixture set uses standard-library code, fake SQL drivers, request
+  recorders, deterministic worker coordination, and in-memory data. No live app,
+  listener, database, broker, or cloud service is driven by these Go fixtures.
+- After the final body-ownership and diagram-label edits, the three selected pure
+  Node files reran with **33 passing, 0 failures, 0 skips**, and the eleven Go
+  example packages reran successfully with `-race`. The JSON helper now also closes
+  the owned body when rejecting its media type; the fixture checks that path.
+- Final `npm run build` and script syntax check passed. Local Markdown targets,
+  catalog/path counts, and repository-root `git diff --check` passed.
+
+The first pure Node run reported **29 passing and 1 failing**: the first Go course
+step was skipped because a later discovery-slot lesson was preferred. The order
+fix and a dedicated out-of-slot regression case address that failure. One test-file
+append used an incorrect relative path and wrote no file; it was corrected before
+the final runs. Failures remain evidence, not successful checks.
+
+Logs: `/private/tmp/kontrol-go-course-regression.log`,
+`/private/tmp/kontrol-go-course-fixtures-final.log`,
+`/private/tmp/kontrol-go-course-unit-final.log`, and
+`/private/tmp/kontrol-go-course-build-final.log`. Earlier Go/build logs remain at
+`/private/tmp/kontrol-go-course-fixtures.log` and
+`/private/tmp/kontrol-go-course-build.log`.
+
+Scope limits: fake SQL tests establish Go control flow, not PostgreSQL isolation,
+SQL/schema correctness, real lock contention, or broker semantics. Shutdown tests
+check ownership/budgets without exercising real connection drain. Heap tests
+establish ownership, not a numeric memory improvement. Fuzz seeds ran; an
+exploratory fuzz campaign, compiler-version matrix, load/heap benchmark,
+vulnerability scan, deployment, GUI journey, screenshot comparison, accessibility,
+and native keyboard validation were not run or required. Production data and
+stored profiles/custom plans were untouched. See the [course guide](go-production-course.md).
+
+
+## Validation evidence — 2026-10-27 · learning review and DevOps curriculum
+
+Follow-up personalization after the learner confirmed Java/Kotlin/Spring and
+English-speaking international teams: the existing Japan path ID now includes
+JVM transaction/task/coroutine boundaries, all ten DevOps lessons, reliable
+writes and safe evolution, and an English RFC/design-defense capstone. Updated
+the learning roadmap and web guide. `node --import tsx --test
+tests/workspace-domain.test.ts` passed **7 tests, 0 failures, 0 skips**;
+`npm run build` passed TypeScript and the production build after these changes.
+Path tests verify that foundations remain the entry point, every referenced
+objective exists, phase order matches the sequence, and the complete DevOps
+track is included. Production profiles and custom study plans were untouched.
+
+
+Reviewed and extended the bundled learning catalog from version 4 / 56 lessons to
+version 5 / 70 lessons across eight topics. Added 14 authored concept maps,
+restored the recall view, added optional solution reveal and a persistent response
+editor, revised learning paths and skill suggestions, and corrected the original
+Go cancellation example to propagate worker errors. See [learning-review.md](learning-review.md).
+
+Validation used Node 26.12.1. Commands ran from `web/` unless stated otherwise.
+The explicitly selected non-GUI regression command was:
+
+```sh
+node --import tsx --test \
+  tests/domain.test.ts tests/learning-client.test.ts \
+  tests/workspace-domain.test.ts tests/api.test.ts \
+  tests/workspace-api.test.ts tests/daily-workflow.test.ts \
+  tests/jobs-domain.test.ts
+```
+
+Final result: **93 passing, 0 failing, 0 skipped**. Coverage includes catalog
+synchronization and stable lesson IDs, preserved completed content and answers,
+new-topic queue capacity, path/objective links and starting order, primary-source
+link parsing, configuration language labels, content fingerprints for the new
+lessons, diagram node/edge references, escaped large-draft recovery, optimistic
+answer revisions, recall scheduling, and backup/import round trips. These are
+domain, resource, persistence, and HTTP fixture tests, not browser/component tests.
+
+`npm run build` passed after final source changes: TypeScript and Vite production
+assets. Repository-root `git diff --check` passed. A Python local-link check
+confirmed that local Markdown targets exist in README.md, docs/web-app.md,
+docs/learning-curriculum.md, and docs/learning-review.md. The check did not assert
+remote availability or compare rendered pages. Primary documentation and the
+employer postings linked in the learning review were opened during authoring.
+
+The revised Go cancellation reference was extracted into an isolated standard
+library fixture at `/private/tmp/kontrol-learning-go-review/`, with a Report type,
+injected fetch implementation, and `httptest` recorder. The following command
+ran from the repository root:
+
+```sh
+GOCACHE=/private/tmp/kontrol-learning-go-cache GOTOOLCHAIN=local \
+  go -C /private/tmp/kontrol-learning-go-review test \
+  -run 'Test(Success|WorkerErrorReturnsPromptly|CancellationReachesWorker)$' \
+  -count=1 -v .
+```
+
+All **3 selected Go tests passed**: success produces its report, a worker error
+returns promptly without exposing the dependency error, and cancellation reaches
+the worker. The fixture has no network listener. This does not validate all Go,
+Java, Kotlin, or configuration examples in the catalog.
+
+Initial failures and repairs are retained as evidence:
+
+- The initial `./node_modules/.bin/tsx --test ...` failed before test execution
+  because the sandbox blocked its IPC socket (`listen EPERM`).
+- The initial `node --import tsx --test ...` run reported 55 passing and 31
+  failing tests. Loopback fixture listeners were blocked by the sandbox, and
+  three assertions still expected the old catalog counts or absent Kubernetes
+  coverage. A Node native assertion also occurred after blocked fixture setup.
+  Counts/coverage expectations were updated and the same non-GUI fixture command
+  reran with approved loopback access, producing 93 passing tests after the new
+  resource/draft tests were added.
+- A focused intermediate pure-test run reported 29 passing and 1 failing test:
+  normalizing CI/CD to the general word delivery also matched notification
+  lessons. The alias now remains specific to the CI/CD lesson.
+- One typecheck failed because new source/CSS writes used repository-relative
+  paths from `web/`; those writes were corrected before subsequent passing
+  typechecks/builds. Two later commands used an absent temporary working
+  directory or root-relative test paths and did not execute their intended
+  validations; the corrected commands and passing results are recorded above.
+
+Final Node/build logs are retained in
+`/private/tmp/kontrol-learning-review-node-final.log` and
+`/private/tmp/kontrol-learning-review-build-final.log`. Earlier failures remain
+in the task transcript; they are not relabelled as successful checks.
+
+Production data was neither opened nor modified. No app or browser was launched,
+and no GUI journey, screenshot comparison, accessibility, or native keyboard
+validation was run or required. The build produces local frontend assets; no
+packaging, signing, notarization, publication, or distribution approval is claimed.
+
+
 ## Validation evidence — 2026-10-08 · daily workflow and local recovery
 
 Implemented guided 10/25/45-minute sessions, contextual Focus, browser draft

@@ -17,7 +17,7 @@ export function dailySteps(learning: Learning, workspace: Workspace, budget: Dai
   return steps;
 }
 export function dailyStepHref(step: DailySession['steps'][number]): string {
-  return step.kind === 'news' ? '#/news' : step.kind === 'review' ? '#/learning?view=reviews&review=' + encodeURIComponent(step.id) : '#/learning?lesson=' + encodeURIComponent(step.id);
+  return step.kind === 'news' ? '#/news' : '#/learning?lesson=' + encodeURIComponent(step.id);
 }
 export function dailyStepDone(step: DailySession['steps'][number], startedAt: string, learning: Learning, workspace: Workspace): boolean {
   if (step.state !== 'ready') return step.state === 'done';

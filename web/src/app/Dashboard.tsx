@@ -19,7 +19,8 @@ import { WeeklyReview } from '../modules/workspace/weekly';
 import { Badge, ErrorMessage, Loading, Empty, ModuleBoundary, PageHeader } from '../components/ui';
 import { modules } from './modules';
 import { DailySession } from './DailySession';
-import { VibeQuickRibbon, VibeStudioPanel } from './vibes';
+import { VibeStudioPanel } from './vibes';
+import { GoalCourseList, goalCourses, difficultyLabel } from '../modules/learning/course-progress';
 
 function PersonalPulse() {
   const learning = useLearning(), workspace = useWorkspace(), news = useNews(), jobs = useJobs();
@@ -61,7 +62,7 @@ function PersonalPulse() {
       tone: 'news',
       eyebrow: 'NEWS & BRIEFING',
       icon: Rss,
-      value: String(stories.length).padStart(2, '0'),
+      value: String(stories.length),
       unit: unread > 0 ? `${unread} unread` : 'all read',
       meta: `${enabledInterests} interests · ${enabledFeeds} feeds`,
       href: '#/news',
@@ -69,21 +70,21 @@ function PersonalPulse() {
     {
       id: 'learning',
       tone: 'learning',
-      eyebrow: 'LEARNING MASTERY',
+      eyebrow: 'LEARNING',
       icon: BookOpen,
       value: `${completedLessons}`,
-      unit: `/ ${totalLessons} lessons`,
+      unit: `of ${totalLessons} read`,
       meta: `${practicedThisWeek} of ${weeklyTarget} weekly goal`,
       href: '#/learning',
     },
     {
       id: 'recall',
       tone: 'recall',
-      eyebrow: 'MASTERY PLANS',
+      eyebrow: 'COURSES',
       icon: Sparkles,
-      value: String(totalTopics).padStart(2, '0'),
-      unit: 'study topics',
-      meta: activeCustomPlan ? activeCustomPlan.title : activeTrack ? activeTrack.title : `${learningPaths.length} structured roadmaps`,
+      value: String(learningPaths.length + (workspace.data?.studyPlans.length ?? 0)),
+      unit: 'courses',
+      meta: activeCustomPlan ? activeCustomPlan.title : activeTrack ? activeTrack.title : `${totalTopics} topics · none followed yet`,
       href: '#/learning?view=paths',
     },
     {
@@ -101,7 +102,7 @@ function PersonalPulse() {
       tone: 'jobs',
       eyebrow: 'CAREER & ROLES',
       icon: BriefcaseBusiness,
-      value: String(matches.length).padStart(2, '0'),
+      value: String(matches.length),
       unit: 'matched offers',
       meta: followups.length ? `${followups.length} follow-ups due` : `${trackedJobs.length} active applications`,
       href: followups.length ? '#/jobs?view=tracker&due=1' : '#/jobs',
@@ -140,6 +141,21 @@ function PersonalPulse() {
   );
 }
 
+/** Reading progress toward the stated goal: the Japan move and deeper backend knowledge. */
+function GoalProgress() {
+  const learning = useLearning(), workspace = useWorkspace();
+  if (!learning.data) return null;
+  const followedID = workspace.data?.studyPlans.find(plan => plan.active)?.id ?? workspace.data?.profile.pathID;
+  const courses = goalCourses(learning.data, workspace.data);
+  return <section className="panel today-goal" aria-labelledby="today-goal-title">
+    <div className="section-title">
+      <div><span className="eyebrow">YOUR GOAL</span><h2 id="today-goal-title">Backend engineer in Japan</h2></div>
+      <a className="text-link" href="#/learning?view=paths">All courses <ArrowUpRight size={14} /></a>
+    </div>
+    <GoalCourseList courses={courses} followedID={followedID} />
+  </section>;
+}
+
 function TodayActions() {
   const learning = useLearning(), workspace = useWorkspace(), news = useNews(), jobs = useJobs();
   const lesson = learning.data ? nextLesson(learning.data, workspace.data) : undefined;
@@ -164,9 +180,9 @@ function TodayActions() {
       tone: 'learning',
       icon: BookOpen,
       title: lesson?.title,
-      detail: lesson ? `${lesson.estimatedMinutes} min · ${lesson.difficulty} · Ready to study` : 'Find a topic or follow a mastery plan',
+      detail: lesson ? `${lesson.estimatedMinutes} min read · ${difficultyLabel(lesson.difficulty)}` : 'Choose a topic or follow a course',
       route: lesson ? 'learning?lesson=' + encodeURIComponent(lesson.id) : 'learning',
-      action: lesson ? 'Study next lesson' : 'Choose a learning step',
+      action: lesson ? 'Read the next lesson' : 'Choose a lesson',
       pending: learning.isPending,
       error: learning.error,
     },
@@ -222,7 +238,7 @@ export function Dashboard() {
   const date = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   const hour = now.getHours();
   const timeGreeting = hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : 'Good evening.';
-  const greeting = workspace.data?.profile.goal || 'Your personal command center for daily news briefings, engineering mastery, deep focus, and career growth.';
+  const greeting = workspace.data?.profile.goal || 'Read the next lesson, keep the move to Japan on track, and catch up on what changed in your field.';
 
   function move(index: number, direction: number) {
     const next = [...layout];
@@ -276,8 +292,9 @@ export function Dashboard() {
       }
     />
 
-    <VibeQuickRibbon onOpenStudio={() => setShowVibeStudio(!showVibeStudio)} />
     {showVibeStudio && <VibeStudioPanel onClose={() => setShowVibeStudio(false)} />}
+
+    <GoalProgress />
 
     <PersonalPulse />
 

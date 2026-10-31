@@ -1,0 +1,86 @@
+import { ArrowRight } from 'lucide-react';
+import type { Definition, Learning } from '../../../shared/schema';
+import { learningPaths, type Workspace } from '../../../shared/workspace';
+import { learningHref } from './navigation';
+
+/** Courses that serve the learner's stated goal: moving to Japan and deepening backend knowledge. */
+export const GOAL_COURSE_IDS = ['japan-career-move', 'backend-deep-dives'] as const;
+
+export interface CourseProgress {
+  id: string;
+  title: string;
+  description: string;
+  lessons: Definition[];
+  read: number;
+  totalMinutes: number;
+  remainingMinutes: number;
+  next: Definition | undefined;
+  started: boolean;
+}
+
+export function courseProgress(state: Learning, course: { id: string; title: string; description?: string; objectives?: readonly string[]; lessonIDs?: readonly string[] }): CourseProgress {
+  const completed = new Set(state.progress.filter(p => p.status === 'completed').map(p => p.lessonID));
+  const lessons = course.lessonIDs
+    ? course.lessonIDs.flatMap(id => state.definitions.find(d => d.id === id) ?? [])
+    : (course.objectives ?? []).flatMap(key => state.definitions.find(d => d.objectiveKey === key) ?? []);
+  const unread = lessons.filter(lesson => !completed.has(lesson.id));
+  const startedIDs = new Set(state.progress.filter(p => p.status === 'started').map(p => p.lessonID));
+  return {
+    id: course.id, title: course.title, description: course.description ?? '', lessons,
+    read: lessons.length - unread.length,
+    totalMinutes: lessons.reduce((sum, lesson) => sum + lesson.estimatedMinutes, 0),
+    remainingMinutes: unread.reduce((sum, lesson) => sum + lesson.estimatedMinutes, 0),
+    next: unread[0],
+    started: lessons.some(lesson => completed.has(lesson.id) || startedIDs.has(lesson.id)),
+  };
+}
+
+/** "45 min", "1 h", "3 h 20 min". */
+export function formatMinutes(minutes: number): string {
+  if (minutes < 60) return minutes + ' min';
+  const hours = Math.floor(minutes / 60), rest = minutes % 60;
+  return hours + ' h' + (rest ? ' ' + rest + ' min' : '');
+}
+
+export function difficultyLabel(difficulty: Definition['difficulty']): string {
+  return difficulty[0].toUpperCase() + difficulty.slice(1);
+}
+
+export function ProgressBar({ value, total, label }: { value: number; total: number; label: string }) {
+  const percent = total ? Math.round(value / total * 100) : 0;
+  return <span className="reading-progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={value}
+    aria-valuetext={`${value} of ${total} lessons read`}>
+    <span className="reading-progress-fill" style={{ width: percent + '%' }} />
+  </span>;
+}
+
+/** The followed course (if any) and the goal courses, each with reading progress and the next lesson. */
+export function goalCourses(state: Learning, workspace: Workspace | undefined): CourseProgress[] {
+  const followed = workspace?.studyPlans.find(plan => plan.active) ?? learningPaths.find(path => path.id === workspace?.profile.pathID);
+  const ids = [...(followed ? [followed.id] : []), ...GOAL_COURSE_IDS.filter(id => id !== followed?.id)];
+  return ids.flatMap(id => {
+    const plan = workspace?.studyPlans.find(p => p.id === id);
+    if (plan) return [courseProgress(state, { id: plan.id, title: plan.title, description: plan.notes, lessonIDs: plan.lessonIDs })];
+    const path = learningPaths.find(p => p.id === id);
+    return path ? [courseProgress(state, path)] : [];
+  });
+}
+
+export function GoalCourseList({ courses, followedID }: { courses: CourseProgress[]; followedID?: string | null }) {
+  return <ul className="goal-course-list">{courses.map(course => {
+    const done = !course.next && course.lessons.length > 0;
+    return <li key={course.id} className="goal-course">
+      <div className="goal-course-heading">
+        <a href={learningHref({ view: 'paths', course: course.id })}><strong>{course.title}</strong></a>
+        <span className="row-meta">{course.id === followedID ? 'Following · ' : ''}{course.read} of {course.lessons.length} read
+          {course.remainingMinutes > 0 && ` · ${formatMinutes(course.remainingMinutes)} left`}</span>
+      </div>
+      <ProgressBar value={course.read} total={course.lessons.length} label={course.title + ' reading progress'} />
+      {course.next ? <a className="goal-course-next" href={learningHref({ lesson: course.next.id, topic: course.next.topicID, course: course.id })}>
+        <span className="row-meta">{course.started ? 'Next' : 'Start with'}</span>
+        <span>{course.next.title}</span>
+        <ArrowRight size={15} aria-hidden="true" />
+      </a> : <span className="row-meta">{done ? 'Every lesson in this course is read.' : 'No lessons available in this catalog.'}</span>}
+    </li>;
+  })}</ul>;
+}

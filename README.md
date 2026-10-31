@@ -1,7 +1,7 @@
 # Kontrol
 
 A local workspace centered on **Learning and News**, brought together in **Today**.
-Continue a lesson, practice recall, and read a short briefing. Jobs, a saved
+Read a lesson, follow a course, and catch up with a short briefing. Jobs, a saved
 library, notes, clocks, Focus and Projects support those activities. React and
 TypeScript provide the interface; a Node/Express server stores your data in
 SQLite on this computer.
@@ -31,12 +31,14 @@ and `npm start`.
 ## What is included
 
 - Guided 10/25/45-minute Today sessions, layout presets, shared goals and weekly reviews.
-- Forty offline lessons, three learning paths, saved answers, recall reviews and mini-project prompts.
+- 124 explanatory chapters and fourteen courses, with foundations, diagrams, explained examples and reading progress. They include a
+  [Japan career course](docs/course-reading.md#catalog-v9-japan-career-course-and-backend-deep-dives) (residence eligibility without a degree, hiring, offers, arrival)
+  and sixteen deep dives on runtimes, the JVM, data correctness and Kubernetes. Today shows reading progress toward that goal.
 - A daily briefing with direct refresh, unread filtering, reversible story dismissal and publisher muting.
 - CV-based job matching, persistent applications, comparisons, follow-up dates and relevant lesson suggestions.
 - A searchable saved library, goal collections, quick notes, pinned links and configurable world clocks.
 - Focus sessions linked to lessons or applications, with return links and persistent history.
-- Recoverable browser drafts for notes, recall answers and application edits.
+- Recoverable browser drafts for notes and application edits.
 - Local `.kontrol` project inspection, next-feature suggestions, completion and Undo.
 - News interests, cross-publisher search, temporary [Explore topics and previews](docs/web-app.md#news-explore-try-a-direction-before-following),
   and optional RSS/Atom subscriptions.
@@ -90,5 +92,5 @@ validation records remain in the [native archive](docs/archive/native/README.md)
 
 - [Architecture and extension points](docs/web-app.md#architecture-and-extension)
 - [Local project format](docs/project-format.md) and [example project](docs/examples/.kontrol/project.yaml)
-- [Learning curriculum](docs/learning-curriculum.md)
+- [Course format and inventory](docs/course-reading.md), [learning curriculum](docs/learning-curriculum.md), and [Go production and engineering courses](docs/go-production-course.md)
 - [Third-party notices](docs/third-party-notices.md)

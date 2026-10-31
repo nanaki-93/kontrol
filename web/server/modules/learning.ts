@@ -77,7 +77,8 @@ export function syncCatalog(state: Learning, at = new Date().toISOString()): boo
     if (existingIdx >= 0) state.definitions[existingIdx] = def;
     else state.definitions.push(def);
     for (const attempt of state.attempts) {
-      if (attempt.lessonID === def.id && !attempt.completedAt && attempt.pinnedContent) {
+      const historical = state.progress.some(p => p.lessonID === attempt.lessonID && ['completed', 'dismissed'].includes(p.status));
+      if (attempt.lessonID === def.id && !attempt.completedAt && !historical && attempt.pinnedContent) {
         attempt.contentVersion = def.contentVersion;
         attempt.pinnedContent = { envelopeVersion: 1, definition: def };
       }
@@ -142,6 +143,14 @@ export function learningModule(store: Store): Router {
       if (action === 'restore') {
         if (progress?.status !== 'dismissed') throw new HttpError(409, 'Only dismissed lessons can be restored.');
         progress.status = progress.startedAt ? 'started' : 'available'; progress.dismissedAt = null;
+        // Explicitly resuming reading uses the current edition. Catalog upgrades
+        // leave the skipped record untouched until this user action occurs.
+        const definition = state.definitions.find(d => d.id === lessonID);
+        const attempt = state.attempts.find(a => a.lessonID === lessonID && !a.completedAt);
+        if (definition?.reading && attempt?.pinnedContent) {
+          attempt.contentVersion = definition.contentVersion;
+          attempt.pinnedContent = { envelopeVersion: 1, definition };
+        }
         state.terminalRecords = state.terminalRecords.filter(t => t.lessonID !== lessonID);
       } else if (action === 'complete' && progress?.status === 'completed') {
         return state; // Retrying completion never records a second attempt.
@@ -152,8 +161,9 @@ export function learningModule(store: Store): Router {
         if (action === 'complete') {
           const input = z.object({ acknowledged: z.literal(true).optional() }).parse(req.body ?? {});
           if (!attempt.pinnedContent) throw new HttpError(409, 'This legacy attempt has no saved lesson content. Its response is retained, but a new completion cannot be recorded.');
-          attempt.solutionRevealedAt ??= at;
-          attempt.selfCheckAcknowledgedAt = input.acknowledged ? at : (attempt.selfCheckAcknowledgedAt ?? at);
+          // Reading completion does not manufacture assessment/reveal evidence.
+          // Keep the explicit legacy acknowledgment contract for older clients.
+          if (input.acknowledged) attempt.selfCheckAcknowledgedAt ??= at;
           attempt.completedAt = at;
           attempt.completedContentSnapshot = completedContentSchema.parse(attempt.pinnedContent.definition);
           progress.status = 'completed'; progress.completedAt = at;

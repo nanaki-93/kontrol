@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, GitCompare, Network } from 'lucide-react';
+import { useId } from 'react';
 import { getLessonDiagramSpec } from './diagram-specs';
 import { parseExplanation } from './lesson-parser';
+import { LESSON_VISUALS } from './lesson-visuals';
+import { LessonConceptVisual } from './lesson-concept-visual';
 
 function truncateSvgText(text: string, max: number): string {
   return text.length > max ? text.slice(0, max - 1) + '…' : text;
@@ -18,53 +19,18 @@ export function LessonArchitectureDiagram({
   topicID?: string;
   explanation: string;
 }) {
-  const [mode, setMode] = useState<'both' | 'production' | 'failure'>('both');
-  const [activeNode, setActiveNode] = useState<number | null>(null);
+  const markerID = useId().replace(/:/g, '');
 
   const parsedExp = parseExplanation(explanation);
   const spec = getLessonDiagramSpec(objectiveKey, title, topicID, parsedExp.mechanisms);
+  const visual = objectiveKey ? LESSON_VISUALS[objectiveKey] : undefined;
+  if (visual) return <LessonConceptVisual visual={visual} />;
 
-  const showFailure = mode === 'both' || mode === 'failure';
-  const showProduction = mode === 'both' || mode === 'production';
-  const svgHeight = mode === 'both' ? 306 : mode === 'production' ? 190 : 145;
-  const prodYOffset = mode === 'both' ? 132 : 18;
+  const svgHeight = 306, prodYOffset = 132;
 
   return (
     <div className="lesson-diagram-card">
-      <div className="lesson-diagram-header">
-        <div className="lesson-diagram-title-group">
-          <div className="eyebrow">
-            <Network size={13} /> VISUAL ARCHITECTURE &amp; CONTROL FLOW
-          </div>
-          <h3>{spec.title}</h3>
-        </div>
-        <div className="lesson-diagram-controls" role="group" aria-label="Diagram view mode">
-          <button
-            type="button"
-            className={mode === 'both' ? 'selected' : ''}
-            aria-pressed={mode === 'both'}
-            onClick={() => setMode('both')}
-          >
-            <GitCompare size={13} /> Compare Paths
-          </button>
-          <button
-            type="button"
-            className={mode === 'production' ? 'selected' : ''}
-            aria-pressed={mode === 'production'}
-            onClick={() => setMode('production')}
-          >
-            <CheckCircle2 size={13} /> Production Flow
-          </button>
-          <button
-            type="button"
-            className={mode === 'failure' ? 'selected' : ''}
-            aria-pressed={mode === 'failure'}
-            onClick={() => setMode('failure')}
-          >
-            <AlertTriangle size={13} /> Failure Trace
-          </button>
-        </div>
-      </div>
+      <h2>{spec.title}</h2>
 
       <p className="lesson-diagram-caption">{spec.caption}</p>
 
@@ -75,9 +41,11 @@ export function LessonArchitectureDiagram({
           role="img"
           aria-label={spec.title}
         >
+          <title>{spec.title}</title>
+          <desc>{spec.caption} {spec.failureFlow.summary}. {spec.productionFlow.nodes.map(node => node.title + ': ' + node.subtitle).join('. ')}</desc>
           <defs>
             <marker
-              id="arrow-danger"
+              id={markerID + '-danger'}
               viewBox="0 0 10 10"
               refX="8"
               refY="5"
@@ -88,7 +56,7 @@ export function LessonArchitectureDiagram({
               <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--red)" />
             </marker>
             <marker
-              id="arrow-success"
+              id={markerID + '-success'}
               viewBox="0 0 10 10"
               refX="8"
               refY="5"
@@ -100,8 +68,7 @@ export function LessonArchitectureDiagram({
             </marker>
           </defs>
 
-          {showFailure && (
-            <g transform="translate(0, 12)">
+          <g transform="translate(0, 12)">
               <rect
                 x="16"
                 y="0"
@@ -114,7 +81,7 @@ export function LessonArchitectureDiagram({
                 strokeDasharray="5 4"
               />
               <text x="32" y="22" className="svg-lane-label svg-lane-danger">
-                ✗ FAILURE PATH — {spec.failureFlow.summary.toUpperCase()}
+                ✗ FAILURE PATH
               </text>
 
               {spec.failureFlow.nodes.map((nodeText, idx) => {
@@ -156,17 +123,15 @@ export function LessonArchitectureDiagram({
                         stroke="var(--red)"
                         strokeWidth="1.75"
                         strokeDasharray="4 3"
-                        markerEnd="url(#arrow-danger)"
+                        markerEnd={`url(#${markerID}-danger)`}
                       />
                     )}
                   </g>
                 );
               })}
-            </g>
-          )}
+          </g>
 
-          {showProduction && (
-            <g transform={`translate(0, ${prodYOffset})`}>
+          <g transform={`translate(0, ${prodYOffset})`}>
               <rect
                 x="16"
                 y="0"
@@ -178,27 +143,22 @@ export function LessonArchitectureDiagram({
                 strokeWidth="1.25"
               />
               <text x="32" y="24" className="svg-lane-label svg-lane-success">
-                ✓ PRODUCTION ARCHITECTURE — {spec.productionFlow.summary.toUpperCase()}
+                ✓ PRODUCTION FLOW
               </text>
 
               {spec.productionFlow.nodes.map((node, idx) => {
                 const x = 28 + idx * 230;
-                const selected = activeNode === idx;
                 return (
-                  <g
-                    key={idx}
-                    className="svg-interactive-node"
-                    onClick={() => setActiveNode(selected ? null : idx)}
-                  >
+                  <g key={idx}>
                     <rect
                       x={x}
                       y="38"
                       width="196"
                       height="104"
                       rx="7"
-                      fill={selected ? 'var(--accent-soft)' : 'var(--surface)'}
-                      stroke={selected ? 'var(--accent)' : idx === 3 ? 'var(--green)' : 'var(--line-strong)'}
-                      strokeWidth={selected || idx === 3 ? '1.75' : '1.1'}
+                      fill="var(--surface)"
+                      stroke={idx === 3 ? 'var(--green)' : 'var(--line-strong)'}
+                      strokeWidth={idx === 3 ? '1.75' : '1.1'}
                     />
                     <rect
                       x={x + 12}
@@ -245,7 +205,7 @@ export function LessonArchitectureDiagram({
                           y2="90"
                           stroke="var(--accent)"
                           strokeWidth="1.75"
-                          markerEnd="url(#arrow-success)"
+                          markerEnd={`url(#${markerID}-success)`}
                         />
                         <text
                           x={x + 212}
@@ -260,28 +220,16 @@ export function LessonArchitectureDiagram({
                   </g>
                 );
               })}
-            </g>
-          )}
+          </g>
         </svg>
       </div>
 
-      {activeNode !== null && parsedExp.mechanisms[activeNode] && (
-        <div className="diagram-node-inspector">
-          <div className="row-spread">
-            <strong>
-              Stage 0{activeNode + 1}: {parsedExp.mechanisms[activeNode].title}
-            </strong>
-            <button
-              type="button"
-              className="text-link"
-              onClick={() => setActiveNode(null)}
-            >
-              Close detail
-            </button>
-          </div>
-          <p className="muted">{parsedExp.mechanisms[activeNode].body}</p>
-        </div>
-      )}
+      <details className="diagram-text-outline"><summary>Diagram explanation</summary>
+        <p><strong>Failure:</strong> {spec.failureFlow.summary}</p>
+        <ol>{spec.failureFlow.nodes.map((node, index) => <li key={index}>{node}</li>)}</ol>
+        <p><strong>Production:</strong> {spec.productionFlow.summary}</p>
+        <ol>{spec.productionFlow.nodes.map((node, index) => <li key={index}><strong>{node.title}:</strong> {node.subtitle} · {node.tag}{index < 3 && <>. Next: {spec.productionFlow.edges[index]}</>}</li>)}</ol>
+      </details>
     </div>
   );
 }

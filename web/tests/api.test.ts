@@ -137,11 +137,27 @@ test('learning saves exact answers, rejects stale writes, completes directly in 
     const after = store.get<Learning>('learning');
     assert.equal(after.attempts.length, 1);
     assert.equal(after.attempts[0].answerDraft, answer);
+    assert.equal(after.attempts[0].solutionRevealedAt, null, 'Reading must not invent a reveal');
+    assert.equal(after.attempts[0].selfCheckAcknowledgedAt, null, 'Reading must not invent a self-check');
     assert.ok(after.attempts[0].completedContentSnapshot);
     assert.deepEqual(after.slots.filter(s => s.key !== slot.key), before.slots.filter(s => s.key !== slot.key));
     assert.equal(after.slots.some(s => s.lessonID === slot.lessonID), false);
   });
 });
+test('reading completion accepts an empty response and preserves the lesson without an assessment gate', async () => {
+  await withAPI(async ({ request, store }) => {
+    const lesson = store.get<Learning>('learning').definitions.find(d => d.objectiveKey === 'design.foundations.requirements-capacity')!;
+    assert.equal((await request('/learning/' + lesson.id + '/complete', 'POST', {})).status, 200);
+    const state = store.get<Learning>('learning'), attempt = state.attempts.find(a => a.lessonID === lesson.id)!;
+    assert.equal(attempt.answerDraft, '');
+    assert.equal(attempt.solutionRevealedAt, null);
+    assert.equal(attempt.selfCheckAcknowledgedAt, null);
+    assert.ok(attempt.completedAt);
+    assert.deepEqual(attempt.pinnedContent?.definition, lesson);
+    assert.equal(state.progress.find(p => p.lessonID === lesson.id)?.status, 'completed');
+  });
+});
+
 test('dismissal is separate from completion and can be explicitly restored', async () => {
   await withAPI(async ({ request, store }) => {
     const state = store.get<Learning>('learning'), lesson = state.slots[0].lessonID;
@@ -266,4 +282,44 @@ test('feed refresh keeps cached content on individual failures and does not dupl
     if (url.includes('inside.java')) throw new Error('Fixture failure');
     return '<rss><channel><item><title>Fixture news</title><link>https://go.dev/example</link></item></channel></rss>';
   } });
+});
+
+test('authored course chapters survive completion, export, and import without assessment evidence', async () => {
+  await withAPI(async ({ request, store }) => {
+    const lesson = store.get<Learning>('learning').definitions[0];
+    assert.ok(lesson.reading);
+    assert.equal((await request('/learning/' + lesson.id + '/complete', 'POST', {})).status, 200);
+    const saved = store.get<Learning>('learning').attempts[0];
+    assert.deepEqual(saved.completedContentSnapshot?.reading, lesson.reading);
+    assert.equal(saved.answerDraft, '');
+    assert.equal(saved.solutionRevealedAt, null);
+    assert.equal(saved.selfCheckAcknowledgedAt, null);
+    const backup = await (await request('/settings/export')).json();
+    await withAPI(async ({ request: restore, store: restored }) => {
+      assert.equal((await restore('/settings/import', 'POST', backup)).status, 200);
+      const roundTrip = restored.get<Learning>('learning');
+      assert.deepEqual(roundTrip.definitions[0].reading, lesson.reading);
+      assert.deepEqual(roundTrip.attempts[0], saved);
+    });
+  });
+});
+
+test('restoring a skipped older edition resumes the current chapter while retaining the saved answer', async () => {
+  await withAPI(async ({ request, store }) => {
+    const lesson = store.get<Learning>('learning').definitions[0];
+    assert.equal((await request('/learning/' + lesson.id + '/dismiss', 'POST', {})).status, 200);
+    const state = store.get<Learning>('learning'), attempt = state.attempts[0];
+    const { reading: _article, ...older } = lesson;
+    attempt.contentVersion = lesson.contentVersion - 1;
+    attempt.pinnedContent = { envelopeVersion: 1, definition: { ...older, contentVersion: attempt.contentVersion } };
+    attempt.answerDraft = 'Retained historical draft';
+    store.set('learning', state);
+    assert.equal((await request('/learning/' + lesson.id + '/restore', 'POST', {})).status, 200);
+    assert.equal((await request('/learning/' + lesson.id + '/complete', 'POST', {})).status, 200);
+    const saved = store.get<Learning>('learning').attempts[0];
+    assert.deepEqual(saved.completedContentSnapshot?.reading, lesson.reading);
+    assert.equal(saved.answerDraft, 'Retained historical draft');
+    assert.equal(saved.solutionRevealedAt, null);
+    assert.equal(saved.selfCheckAcknowledgedAt, null);
+  });
 });

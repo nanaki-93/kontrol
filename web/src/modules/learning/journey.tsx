@@ -1,31 +1,29 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Bookmark, Check, Compass, Edit2, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { ArrowDown, ArrowRight, ArrowUp, Bookmark, Check, Sparkles, Target, Trash2 } from 'lucide-react';
 import {
-  dueReviews,
   learningPaths,
-  lessonDefinition,
   relatedLessons,
-  topicMasterySummary,
   type StudyPlan,
   type StudyPlanDraft,
   type WorkspaceProfile,
 } from '../../../shared/workspace';
 import type { Definition, Learning } from '../../../shared/schema';
-import { Badge, Empty, ErrorMessage, Loading, formatDate } from '../../components/ui';
+import { Badge, Empty, ErrorMessage } from '../../components/ui';
 import { useWorkspace, useWorkspaceCommand } from '../workspace/api';
-import { NoteEditor } from '../workspace/notes';
 import { learningHref, lessonFormatLabel } from './navigation';
-import { z } from 'zod';
-import { usePersistentDraft, DraftStatus } from '../../lib/persistent-draft';
+import { ProgressBar, formatMinutes } from './course-progress';
 import { CollectionPicker } from '../workspace/collections';
 
-const recallDraftSchema = z.string().max(20_000);
 
 function renderInlineTokens(text: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  // **bold**, `code`, and *emphasis* (single asterisks that hug a word, so "a * b" stays literal).
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|(?<![*\w])\*(?![\s*])[^*\n]+?(?<![\s*])\*(?![*\w]))/g);
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.length > 2 && part.startsWith('*') && part.endsWith('*') && !part.startsWith('**')) {
+      return <em key={idx}>{part.slice(1, -1)}</em>;
     }
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       return <code key={idx} className="lesson-inline-code">{part.slice(1, -1)}</code>;
@@ -105,69 +103,6 @@ export function SaveLesson({ lessonID }: { lessonID: string }) {
   );
 }
 
-export function TopicMasteryBar({
-  state,
-  selectedTopicID,
-  onSelectTopic,
-}: {
-  state: Learning;
-  selectedTopicID?: string;
-  onSelectTopic: (topicID: string) => void;
-}) {
-  const workspace = useWorkspace();
-  const summaries = topicMasterySummary(state, workspace.data);
-  const totalLessons = summaries.reduce((sum, s) => sum + s.totalLessons, 0);
-  const totalCompleted = summaries.reduce((sum, s) => sum + s.completedLessons, 0);
-
-  return (
-    <section className="panel mastery-matrix-panel" aria-label="Topic mastery overview">
-      <div className="section-title">
-        <div>
-          <p className="eyebrow">ENGINEERING CURRICULUM · 7 TOPICS</p>
-          <h2>Topic mastery matrix</h2>
-        </div>
-        <div className="actions">
-          <Badge tone={totalCompleted > 0 ? 'success' : ''}>
-            {totalCompleted} / {totalLessons} lessons studied
-          </Badge>
-        </div>
-      </div>
-      <div className="mastery-topic-grid">
-        {summaries.map(summary => {
-          const isSelected = summary.topicID === selectedTopicID;
-          const pct = summary.totalLessons ? Math.round((summary.completedLessons / summary.totalLessons) * 100) : 0;
-          return (
-            <button
-              key={summary.topicID}
-              type="button"
-              className={'mastery-topic-card' + (isSelected ? ' selected' : '')}
-              aria-pressed={isSelected}
-              onClick={() => onSelectTopic(summary.topicID)}
-            >
-              <div className="row-spread">
-                <strong>{summary.name}</strong>
-                <Badge tone={summary.completedLessons === summary.totalLessons && summary.totalLessons > 0 ? 'success' : summary.startedLessons > 0 || summary.completedLessons > 0 ? 'info' : ''}>
-                  {summary.completedLessons}/{summary.totalLessons}
-                </Badge>
-              </div>
-              <progress
-                className="weekly-progress"
-                value={summary.completedLessons}
-                max={summary.totalLessons || 1}
-                aria-label={`${summary.name} mastery progress`}
-              />
-              <div className="mastery-topic-meta">
-                <span>{summary.practicedConcepts}/{summary.totalConcepts} concepts · {pct}%</span>
-                <span>{summary.remainingMinutes > 0 ? `${summary.remainingMinutes}m left` : 'Complete'}</span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 interface PlanEditorProps {
   state: Learning;
   initialPlan?: StudyPlan | null;
@@ -189,16 +124,13 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
         active: initialPlan.active,
       }
     : initialDraft ?? {
-        title: 'Japan Senior Backend & System Design Plan',
-        targetRole: 'Senior Backend Engineer — Japan (7+ YoE)',
+        title: 'Custom reading plan',
+        targetRole: '',
         targetDate: null,
         weeklyTarget: 4,
-        topicIDs: ['kotlin', 'architecture', 'design'],
-        lessonIDs: state.definitions
-          .filter(d => ['kotlin', 'architecture', 'design'].includes(d.topicID))
-          .slice(0, 9)
-          .map(d => d.id),
-        notes: 'Focus on structured concurrency, RFC/Ringi alignment, zero-downtime migrations, and quantitative system design defense.',
+        topicIDs: [],
+        lessonIDs: [],
+        notes: '',
         active: true,
       };
 
@@ -214,42 +146,29 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
   const completed = new Set(state.progress.filter(p => p.status === 'completed').map(p => p.lessonID));
   const byID = new Map(state.definitions.map(d => [d.id, d]));
 
-  function applyBlueprint(preset: 'japan-kotlin-senior' | 'japan-go-senior' | 'full-topic') {
-    if (preset === 'japan-kotlin-senior') {
-      const ids = state.definitions
-        .filter(d => ['kotlin', 'architecture', 'design'].includes(d.topicID))
-        .map(d => d.id);
-      setTitle('Japan Senior Kotlin & Architecture Mastery (7+ YoE)');
-      setTargetRole('Senior / Staff Backend Engineer — Tokyo');
-      setWeeklyTarget(5);
-      setLessonIDs(ids);
-      setNotes('Master Kotlin coroutines/Flow, Japan RFC/Ringi consensus, JST/JPY ledger boundaries, and distributed system design.');
-    } else if (preset === 'japan-go-senior') {
-      const ids = state.definitions
-        .filter(d => ['go', 'design', 'architecture', 'perf'].includes(d.topicID))
-        .map(d => d.id);
-      setTitle('Japan Senior Go & Distributed Systems Mastery (7+ YoE)');
-      setTargetRole('Senior Go / Platform Engineer — Tokyo');
-      setWeeklyTarget(5);
-      setLessonIDs(ids);
-      setNotes('Master Go concurrency & leak diagnosis, tail-latency budgets, idempotent APIs, and Tokyo production architecture.');
-    } else {
+  function applyBlueprint(preset: 'kotlin-services' | 'go-services' | 'full-topic') {
+    if (preset === 'full-topic') {
       const topic = state.topics.find(t => t.id === filterTopic);
-      const ids = state.definitions.filter(d => d.topicID === filterTopic).map(d => d.id);
-      setTitle(`Master ${topic?.name ?? filterTopic} — Complete Track`);
-      setTargetRole('Senior Software Engineer');
-      setWeeklyTarget(4);
-      setLessonIDs(ids);
+      setTitle(`${topic?.name ?? filterTopic} reading plan`);
+      setLessonIDs(state.definitions.filter(d => d.topicID === filterTopic).map(d => d.id));
+      setNotes('');
+    } else {
+      const path = learningPaths.find(path => path.id === (preset === 'kotlin-services' ? 'kotlin-mastery' : 'go-production'))!;
+      setTitle(path.title);
+      setLessonIDs(path.objectives.flatMap(key => state.definitions.find(d => d.objectiveKey === key)?.id ?? []));
+      setNotes(path.description);
     }
+    setTargetRole('');
+    setWeeklyTarget(4);
   }
 
   function toggleLesson(id: string) {
     setLessonIDs(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
   }
 
-  function addTopicLessons(topicID: string, onlyUnpracticed: boolean) {
+  function addTopicLessons(topicID: string, onlyUnread: boolean) {
     const matching = state.definitions
-      .filter(d => d.topicID === topicID && (!onlyUnpracticed || !completed.has(d.id)))
+      .filter(d => d.topicID === topicID && (!onlyUnread || !completed.has(d.id)))
       .map(d => d.id);
     setLessonIDs(current => Array.from(new Set([...current, ...matching])));
   }
@@ -309,8 +228,8 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
     <form className="panel editor study-plan-builder" onSubmit={event => void submit(event)}>
       <div className="section-title">
         <div>
-          <p className="eyebrow">{initialPlan ? 'EDIT STUDY PLAN' : 'CREATE CUSTOM MASTERY PLAN'}</p>
-          <h2>{initialPlan ? `Editing: ${initialPlan.title}` : 'Design your engineering study plan'}</h2>
+          <p className="eyebrow">{initialPlan ? 'EDIT STUDY PLAN' : 'CREATE READING PLAN'}</p>
+          <h2>{initialPlan ? `Editing: ${initialPlan.title}` : 'Choose your reading sequence'}</h2>
         </div>
         <button type="button" className="button secondary" onClick={onClose}>
           Cancel
@@ -318,15 +237,15 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
       </div>
 
       <div className="plan-blueprint-bar">
-        <span className="row-meta">Quick 1-click blueprints:</span>
-        <button type="button" className="button secondary" onClick={() => applyBlueprint('japan-kotlin-senior')}>
-          <Sparkles size={14} /> Japan Senior: Kotlin + Arch + Design (24 lessons)
+        <span className="row-meta">Start from a course:</span>
+        <button type="button" className="button secondary" onClick={() => applyBlueprint('kotlin-services')}>
+          <Sparkles size={14} /> Kotlin services
         </button>
-        <button type="button" className="button secondary" onClick={() => applyBlueprint('japan-go-senior')}>
-          <Sparkles size={14} /> Japan Senior: Go + Systems + Perf (32 lessons)
+        <button type="button" className="button secondary" onClick={() => applyBlueprint('go-services')}>
+          <Sparkles size={14} /> Go production engineering
         </button>
         <button type="button" className="button secondary" onClick={() => applyBlueprint('full-topic')}>
-          <Target size={14} /> All 8 in current topic ({state.topics.find(t => t.id === filterTopic)?.name})
+          <Target size={14} /> All lessons in current topic ({state.topics.find(t => t.id === filterTopic)?.name})
         </button>
       </div>
 
@@ -338,16 +257,16 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
             maxLength={160}
             value={title}
             onChange={e => setTitle(e.target.value)}
-            placeholder="e.g., Japan Senior Kotlin & Distributed Systems Plan"
+            placeholder="e.g., Understanding backend services"
           />
         </label>
         <label>
-          Target role / career goal
+          Learning interest (optional)
           <input
             maxLength={160}
             value={targetRole}
             onChange={e => setTargetRole(e.target.value)}
-            placeholder="e.g., Senior Backend Engineer — Tokyo (7+ YoE)"
+            placeholder="e.g., How reliable services manage concurrent work"
           />
         </label>
       </div>
@@ -383,7 +302,7 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
                 + Add all {topicLessons.length} in topic
               </button>
               <button type="button" className="text-link" onClick={() => addTopicLessons(filterTopic, true)}>
-                + Add unpracticed
+                + Add unread
               </button>
             </div>
           </div>
@@ -412,7 +331,7 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
                       <strong>{lesson.title}</strong>
                       <div className="row-meta">
                         {lessonFormatLabel(lesson.format)} · {lesson.difficulty} · {lesson.estimatedMinutes} min
-                        {isDone ? ' · Studied' : ''}
+                        {isDone ? ' · Read' : ''}
                       </div>
                     </div>
                   </label>
@@ -432,7 +351,7 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
             )}
           </div>
           <p className="row-meta">
-            {totalMinutes} total min · {remainingCount} unpracticed · ~{estWeeks} {estWeeks === 1 ? 'week' : 'weeks'} at {weeklyTarget}/wk
+            {totalMinutes} total min · {remainingCount} unread · ~{estWeeks} {estWeeks === 1 ? 'week' : 'weeks'} at {weeklyTarget}/wk
           </p>
           {selectedDefinitions.length ? (
             <ol className="plan-sequence-list">
@@ -482,19 +401,19 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
       </div>
 
       <label>
-        Study notes, interview targets & focus reminders
+        Reading notes (optional)
         <textarea
           rows={3}
           maxLength={4000}
           value={notes}
           onChange={e => setNotes(e.target.value)}
-          placeholder="e.g., Prepare concrete 7-YoE production examples for each architecture trade-off and practice verbalizing capacity math."
+          placeholder="e.g., Start with data ownership, then follow the request through the database."
         />
       </label>
 
       <label className="checkbox-label">
         <input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} />
-        Set as my active study plan (prioritizes the next unpracticed lesson on Learning & Today)
+        Set as my active study plan (prioritizes the next unread lesson on Learning & Today)
       </label>
 
       <ErrorMessage error={command.error} />
@@ -511,443 +430,109 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
   );
 }
 
-export function LearningPaths({ state }: { state: Learning }) {
+export function LearningPaths({ state, courseID }: { state: Learning; courseID?: string | null }) {
   const query = useWorkspace(), command = useWorkspaceCommand();
-  const [project, setProject] = useState<string | null>(null);
-  const [filter, setFilter] = useState<'all' | 'japan-career' | 'topic-mastery' | 'custom'>('all');
+  const [filter, setFilter] = useState<'all' | 'career-move' | 'japan-career' | 'topic-mastery' | 'custom'>('all');
   const [creating, setCreating] = useState(false);
   const [editingPlan, setEditingPlan] = useState<StudyPlan | null>(null);
   const [clonedDraft, setClonedDraft] = useState<StudyPlanDraft | null>(null);
-
   const completed = new Set(state.progress.filter(p => p.status === 'completed').map(p => p.lessonID));
-  const started = new Set(state.progress.filter(p => p.status === 'started').map(p => p.lessonID));
-  const byID = new Map(state.definitions.map(d => [d.id, d]));
+  const studyPlans = query.data?.studyPlans ?? [];
+  const profile = query.data?.profile;
 
   function choose(pathID: WorkspaceProfile['pathID']) {
-    if (query.data) {
-      command.mutate({
-        path: '/profile',
-        method: 'PUT',
-        body: { profile: { ...query.data.profile, pathID }, expectedProfile: query.data.profile },
-      });
-    }
+    if (profile) command.mutate({ path: '/profile', method: 'PUT', body: { profile: { ...profile, pathID }, expectedProfile: profile } });
   }
-
   function customizeTrack(path: typeof learningPaths[number]) {
-    const lessons = path.objectives.flatMap(objective => state.definitions.find(d => d.objectiveKey === objective) ?? []);
     setEditingPlan(null);
-    setClonedDraft({
-      title: `${path.title} (Custom)`,
-      targetRole: path.level.includes('Senior') ? 'Senior Backend Engineer — Japan (7+ YoE)' : 'Software Engineer',
-      targetDate: null,
-      weeklyTarget: query.data?.profile.weeklyTarget ?? 4,
-      topicIDs: [...path.focusTopics],
-      lessonIDs: lessons.map(d => d.id),
-      notes: path.japanNote,
-      active: true,
-    });
+    setClonedDraft({ title: path.title + ' (Custom)', targetRole: '', targetDate: null,
+      weeklyTarget: profile?.weeklyTarget ?? 4, topicIDs: [...path.focusTopics],
+      lessonIDs: path.objectives.flatMap(key => state.definitions.find(d => d.objectiveKey === key)?.id ?? []), notes: '', active: true });
     setCreating(true);
   }
-
   function togglePlanActive(plan: StudyPlan) {
-    command.mutate({
-      path: '/study-plans/' + encodeURIComponent(plan.id),
-      method: 'PUT',
-      body: {
-        title: plan.title,
-        targetRole: plan.targetRole,
-        targetDate: plan.targetDate,
-        weeklyTarget: plan.weeklyTarget,
-        topicIDs: plan.topicIDs,
-        lessonIDs: plan.lessonIDs,
-        notes: plan.notes,
-        active: !plan.active,
-        expectedRecordRevision: plan.revision,
-      },
-    });
+    command.mutate({ path: '/study-plans/' + encodeURIComponent(plan.id), method: 'PUT', body: {
+      title: plan.title, targetRole: plan.targetRole, targetDate: plan.targetDate, weeklyTarget: plan.weeklyTarget,
+      topicIDs: plan.topicIDs, lessonIDs: plan.lessonIDs, notes: plan.notes, active: !plan.active, expectedRecordRevision: plan.revision,
+    } });
   }
+  const paths = learningPaths.filter(path => filter !== 'custom' && (filter === 'all' || path.category === filter))
+    .sort((a, b) => Number(b.id === profile?.pathID) - Number(a.id === profile?.pathID));
+  const lessonList = (lessons: readonly Definition[], id: string) => <ol className="reading-course-lessons">{lessons.map(lesson => <li key={lesson.id}>
+    <a href={learningHref({ view: 'paths', course: id, lesson: lesson.id, topic: lesson.topicID })}>
+      <span>{lesson.title}</span><span className="row-meta">{completed.has(lesson.id) ? 'Read' : lesson.estimatedMinutes + ' min'}</span>
+    </a>
+  </li>)}</ol>;
 
-  function deletePlan(plan: StudyPlan) {
-    command.mutate({
-      path: '/study-plans/' + encodeURIComponent(plan.id),
-      method: 'DELETE',
-      body: { expectedRecordRevision: plan.revision },
-    });
-  }
-
-  const studyPlans = query.data?.studyPlans ?? [];
-  const filteredPaths = learningPaths.filter(path => {
-    if (filter === 'japan-career') return path.category === 'japan-career';
-    if (filter === 'topic-mastery') return path.category === 'topic-mastery';
-    if (filter === 'custom') return false;
-    return true;
-  });
-
-  return (
-    <>
-      <ErrorMessage error={query.error ?? command.error} />
-
-      <div className="panel mastery-planner-header">
-        <div className="row-spread">
-          <div>
-            <p className="eyebrow">STRUCTURED MASTERY ROADMAPS · 7+ YOE JAPAN PREP</p>
-            <h2>Mastery tracks & custom study planner</h2>
-            <p className="muted">
-              Follow a phased mastery roadmap for Kotlin, Go, System Design, or Japan Senior Backend loops — or assemble your own multi-topic study plan with weekly pacing.
-            </p>
-          </div>
-          <div className="actions">
-            <button
-              type="button"
-              className="button primary"
-              onClick={() => {
-                setEditingPlan(null);
-                setClonedDraft(null);
-                setCreating(true);
-              }}
-            >
-              <Plus size={16} /> Create custom study plan
-            </button>
-          </div>
-        </div>
-
-        <div className="topic-chips">
-          <button type="button" className={filter === 'all' ? 'selected' : ''} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
-            All plans ({learningPaths.length + studyPlans.length})
-          </button>
-          <button
-            type="button"
-            className={filter === 'japan-career' ? 'selected' : ''}
-            aria-pressed={filter === 'japan-career'}
-            onClick={() => setFilter('japan-career')}
-          >
-            Japan Senior Career · 7+ YoE ({learningPaths.filter(p => p.category === 'japan-career').length})
-          </button>
-          <button
-            type="button"
-            className={filter === 'topic-mastery' ? 'selected' : ''}
-            aria-pressed={filter === 'topic-mastery'}
-            onClick={() => setFilter('topic-mastery')}
-          >
-            Topic Mastery ({learningPaths.filter(p => p.category === 'topic-mastery').length})
-          </button>
-          <button
-            type="button"
-            className={filter === 'custom' ? 'selected' : ''}
-            aria-pressed={filter === 'custom'}
-            onClick={() => setFilter('custom')}
-          >
-            My Custom Plans ({studyPlans.length})
-          </button>
-        </div>
-      </div>
-
-      {(creating || editingPlan) && (
-        <StudyPlanBuilder
-          state={state}
-          initialPlan={editingPlan}
-          initialDraft={clonedDraft}
-          onClose={() => {
-            setCreating(false);
-            setEditingPlan(null);
-            setClonedDraft(null);
-          }}
-        />
-      )}
-
-      {(filter === 'all' || filter === 'custom') && studyPlans.length > 0 && (
-        <div className="custom-plans-section">
-          <div className="section-title">
-            <h2>My custom study plans</h2>
-            <Badge tone="info">{studyPlans.length} saved</Badge>
-          </div>
-          <div className="path-grid">
-            {studyPlans.map(plan => {
-              const lessons = plan.lessonIDs.map(id => byID.get(id)).filter((d): d is Definition => !!d);
-              const doneCount = lessons.filter(d => completed.has(d.id)).length;
-              const nextInPlan = lessons.find(d => !completed.has(d.id));
-              const remainingMin = lessons.filter(d => !completed.has(d.id)).reduce((sum, d) => sum + d.estimatedMinutes, 0);
-              const weeksLeft = Math.max(1, Math.ceil((lessons.length - doneCount) / Math.max(1, plan.weeklyTarget)));
-
-              return (
-                <section className={'panel learning-path' + (plan.active ? ' selected-path' : '')} key={plan.id}>
-                  <div className="section-title">
-                    <div>
-                      <div className="actions">
-                        <Badge tone={plan.active ? 'info' : ''}>{plan.active ? 'Active study plan' : 'Custom study plan'}</Badge>
-                        {plan.targetRole && <Badge>{plan.targetRole}</Badge>}
-                      </div>
-                      <h2>{plan.title}</h2>
-                    </div>
-                    <Badge tone={doneCount === lessons.length && lessons.length > 0 ? 'success' : ''}>
-                      {doneCount} / {lessons.length} practiced
-                    </Badge>
-                  </div>
-
-                  {plan.notes && <p className="muted">{plan.notes}</p>}
-
-                  <div className="plan-pacing-bar">
-                    <span>Pace: <strong>{plan.weeklyTarget} lessons/wk</strong></span>
-                    <span>Remaining: <strong>{remainingMin} min</strong> (~{weeksLeft} {weeksLeft === 1 ? 'wk' : 'wks'})</span>
-                    {plan.targetDate && <span>Target: <strong>{plan.targetDate}</strong></span>}
-                  </div>
-
-                  <progress
-                    className="weekly-progress"
-                    value={doneCount}
-                    max={lessons.length || 1}
-                    aria-label={plan.title + ' progress'}
-                  />
-
-                  <ol className="path-lessons">
-                    {lessons.map(lesson => {
-                      const isDone = completed.has(lesson.id);
-                      const isStarted = started.has(lesson.id);
-                      return (
-                        <li key={lesson.id}>
-                          <a href={learningHref({ view: 'paths', lesson: lesson.id, topic: lesson.topicID })}>
-                            <span>
-                              <strong>{lesson.title}</strong>
-                              <span className="row-meta"> · {state.topics.find(t => t.id === lesson.topicID)?.name} · {lessonFormatLabel(lesson.format)}</span>
-                            </span>
-                            <span className="row-meta">
-                              {isDone ? 'Studied · revisit' : isStarted ? 'In progress · continue' : `${lesson.estimatedMinutes} min`}
-                            </span>
-                          </a>
-                        </li>
-                      );
-                    })}
-                  </ol>
-
-                  <div className="actions">
-                    {nextInPlan && (
-                      <a
-                        className="button primary"
-                        href={learningHref({ view: 'paths', lesson: nextInPlan.id, topic: nextInPlan.topicID })}
-                      >
-                        Continue: {nextInPlan.title} <ArrowRight size={15} />
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      className="button secondary"
-                      aria-pressed={plan.active}
-                      disabled={command.isPending}
-                      onClick={() => togglePlanActive(plan)}
-                    >
-                      {plan.active ? 'Active · pause plan' : 'Set as active plan'}
-                    </button>
-                    <button
-                      type="button"
-                      className="button secondary"
-                      onClick={() => {
-                        setCreating(false);
-                        setClonedDraft(null);
-                        setEditingPlan(plan);
-                      }}
-                    >
-                      <Edit2 size={14} /> Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="text-link"
-                      disabled={command.isPending}
-                      onClick={() => deletePlan(plan)}
-                    >
-                      <Trash2 size={14} /> Delete
-                    </button>
-                  </div>
-                </section>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {filter === 'custom' && studyPlans.length === 0 && !creating && (
-        <div className="panel">
-          <Empty
-            title="You haven’t created a custom study plan yet."
-            action={
-              <button type="button" className="button primary" onClick={() => setCreating(true)}>
-                <Plus size={16} /> Create custom study plan
-              </button>
-            }
-          >
-            Combine Kotlin, Go, System Design, Architecture & Japan interview topics into a personalized schedule with weekly targets.
-          </Empty>
-        </div>
-      )}
-
-      {filteredPaths.length > 0 && (
-        <div className="path-grid">
-          {filteredPaths.map(path => {
-            const lessons = path.objectives.flatMap(objective => state.definitions.find(d => d.objectiveKey === objective) ?? []);
-            const active = query.data?.profile.pathID === path.id;
-            const doneCount = lessons.filter(d => completed.has(d.id)).length;
-            const remainingMinutes = lessons.filter(d => !completed.has(d.id)).reduce((sum, d) => sum + d.estimatedMinutes, 0);
-            const nextInTrack = lessons.find(d => !completed.has(d.id));
-
-            return (
-              <section className={'panel learning-path' + (active ? ' selected-path' : '')} key={path.id}>
-                <div className="section-title">
-                  <div>
-                    <div className="actions">
-                      <Badge tone={path.category === 'japan-career' ? 'info' : ''}>
-                        {path.category === 'japan-career' ? 'Japan Career Track' : 'Topic Mastery'}
-                      </Badge>
-                      <Badge>{path.level}</Badge>
-                    </div>
-                    <h2>{path.title}</h2>
-                  </div>
-                  <Badge tone={doneCount === lessons.length && lessons.length > 0 ? 'success' : ''}>
-                    {doneCount} / {lessons.length} practiced
-                  </Badge>
-                </div>
-
-                <p className="muted">{path.description}</p>
-                {path.japanNote && (
-                  <p className="japan-career-note">
-                    <Compass size={15} /> <span>{path.japanNote}</span>
-                  </p>
-                )}
-
-                <div className="plan-pacing-bar">
-                  <span>Topics: <strong>{path.focusTopics.map(id => state.topics.find(t => t.id === id)?.name ?? id).join(', ')}</strong></span>
-                  <span>Remaining: <strong>{remainingMinutes} min</strong></span>
-                </div>
-
-                <progress
-                  className="weekly-progress"
-                  value={doneCount}
-                  max={lessons.length || 1}
-                  aria-label={path.title + ' progress'}
-                />
-
-                <div className="path-phases">
-                  {path.phases.map(phase => {
-                    const phaseLessons = phase.objectives.flatMap(
-                      objective => state.definitions.find(d => d.objectiveKey === objective) ?? [],
-                    );
-                    const phaseDone = phaseLessons.filter(d => completed.has(d.id)).length;
-                    return (
-                      <div className="path-phase-block" key={phase.title}>
-                        <div className="row-spread">
-                          <h3>{phase.title}</h3>
-                          <span className="row-meta">{phaseDone}/{phaseLessons.length} practiced</span>
-                        </div>
-                        <p className="row-meta">{phase.summary}</p>
-                        <ol className="path-lessons">
-                          {phaseLessons.map(lesson => (
-                            <li key={lesson.id}>
-                              <a href={learningHref({ view: 'paths', lesson: lesson.id, topic: lesson.topicID })}>
-                                <span>
-                                  {lesson.title}
-                                  <span className="row-meta"> · {lessonFormatLabel(lesson.format)} · {lesson.difficulty}</span>
-                                </span>
-                                <span className="row-meta">
-                                  {completed.has(lesson.id)
-                                    ? 'Studied · revisit lesson'
-                                    : started.has(lesson.id)
-                                      ? 'In progress · continue'
-                                      : lesson.estimatedMinutes + ' min'}
-                                </span>
-                              </a>
-                            </li>
-                          ))}
-                        </ol>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {lessons.length < path.objectives.length && (
-                  <p className="footnote">Some steps are unavailable in this imported catalog.</p>
-                )}
-
-                <div className="actions">
-                  {nextInTrack && (
-                    <a
-                      className="button primary"
-                      href={learningHref({ view: 'paths', lesson: nextInTrack.id, topic: nextInTrack.topicID })}
-                    >
-                      {doneCount > 0 ? 'Continue track' : 'Start first lesson'} <ArrowRight size={15} />
-                    </a>
-                  )}
-                  <button
-                    className={'button ' + (active ? 'secondary' : nextInTrack ? 'secondary' : 'primary')}
-                    aria-pressed={active}
-                    disabled={!query.data || command.isPending}
-                    onClick={() => choose(active ? null : path.id)}
-                  >
-                    {active ? 'Following · stop following' : 'Follow this path'}
-                  </button>
-                  <button
-                    type="button"
-                    className="button secondary"
-                    onClick={() => customizeTrack(path)}
-                  >
-                    <Sparkles size={14} /> Customize as my plan
-                  </button>
-                  <button
-                    className="text-link"
-                    aria-expanded={project === path.id}
-                    onClick={() => setProject(project === path.id ? null : path.id)}
-                  >
-                    Apply it in a capstone project
-                  </button>
-                </div>
-
-                {project === path.id && (
-                  <div className="practice-project">
-                    <h3>Put it into practice</h3>
-                    <NoteEditor
-                      project={{ title: path.title + ' — capstone project', body: path.project }}
-                      onClose={() => setProject(null)}
-                    />
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
-      )}
-    </>
-  );
-}
-
-export function ReviewQueue({ state }: { state: Learning }) {
-  const query = useWorkspace(), command = useWorkspaceCommand();
-  const [selected, setSelected] = useState<string | null>(new URLSearchParams(window.location.hash.split('?')[1]).get('review'));
-  const [revealed, setRevealed] = useState(false), [message, setMessage] = useState('');
-  const draft = usePersistentDraft('recall.' + (selected ?? 'none'), '', 'recall', recallDraftSchema);
-  const response = draft.value;
-  // Pin the exercise while writing, even if another tab changes the due queue.
-  useEffect(() => {
-    if (!selected && query.data) setSelected(dueReviews(state, query.data)[0]?.lessonID ?? null);
-  }, [selected, query.data, state]);
-  if (query.isPending) return <Loading />;
-  if (!query.data) return <ErrorMessage error={query.error} />;
-  const due = dueReviews(state, query.data), id = selected;
-  const lesson = id && state.progress.some(p => p.lessonID === id && p.status === 'completed') ? lessonDefinition(state, id) : undefined;
-  async function review(rating: 'again' | 'okay' | 'confident') {
-    if (!lesson || !draft.ready || command.isPending) return;
-    try {
-      const result = await command.mutateAsync({ path: '/reviews/' + encodeURIComponent(lesson.id), body: { rating, response } });
-      setMessage('Review saved. Next review: ' + formatDate(result.reviews.find(r => r.lessonID === lesson.id)!.nextAt) + '.');
-      draft.accept('', 'recall'); setSelected(null); setRevealed(false);
-    } catch { /* Keep recall answer until the review is saved. */ }
-  }
-  return <><div className="panel"><div className="section-title"><h2>Practice remembering</h2><Badge>{due.length} reviews due</Badge></div>
-    <p className="muted">Recall the idea in your own words, compare with the reference, then choose when to revisit it. Your original answer and completion stay unchanged.</p>
-    {message && <p className="success-text" role="status">{message}</p>}
+  return <section className="reading-courses">
     <ErrorMessage error={query.error ?? command.error} />
-    {lesson ? <div className="review-exercise"><h3>{lesson.title}</h3><LessonProse text={lesson.exercise} className="lesson-exercise-callout" />
-      <label>Your recall response<textarea rows={5} maxLength={20_000} disabled={command.isPending || !draft.ready} value={response} onChange={e => draft.edit(e.target.value)} placeholder="Explain the idea as if you were teaching it to someone." /></label><DraftStatus draft={draft} pending={command.isPending} />
-      {!revealed ? <button className="button secondary" disabled={!draft.ready || !response.trim()} onClick={() => setRevealed(true)}>Compare with reference</button> : <><pre className="lesson-code">{lesson.referenceAnswer}</pre><ul>{lesson.selfCheckCriteria.map(item => <li key={item}>{item}</li>)}</ul>
-        <p className="footnote">How did recall feel? This is your self-assessment, not a score.</p><div className="actions">{(['again', 'okay', 'confident'] as const).map(rating => <button className="button secondary" key={rating} disabled={!draft.ready || !response.trim() || command.isPending} onClick={() => void review(rating)}>{({ again: 'Review tomorrow', okay: 'Review in 3 days', confident: 'Confident · space it out' })[rating]}</button>)}</div></>}
-    </div> : !selected && due.length ? <Loading /> : <Empty title={selected ? 'This lesson is not available for recall.' : 'You’re up to date.'} action={<a className="button secondary" href={learningHref({ view: selected ? 'reviews' : 'choices' })}>{selected ? 'Return to the review queue' : 'Explore your next lesson'} →</a>}>{selected ? 'Recall needs a completed lesson with its original content saved. Your historical work is still in History.' : 'Completed lessons enter the review queue after one day. You can revisit any completed lesson from History.'}</Empty>}
-  </div>{due.length > 1 && <div className="panel"><h3>Coming up</h3><ul className="simple-list">{due.filter(r => r.lessonID !== id).map(r => <li key={r.lessonID}><span>{lessonDefinition(state, r.lessonID)?.title}</span><span className="row-meta">Due {formatDate(r.dueAt)}</span></li>)}</ul></div>}</>;
+    <div className="reading-courses-toolbar">
+      <label>Show<select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}>
+        <option value="all">All courses</option><option value="career-move">Moving to Japan</option><option value="japan-career">Backend foundations</option>
+        <option value="topic-mastery">By topic</option><option value="custom">My plans</option>
+      </select></label>
+      <button className="button secondary" onClick={() => { setEditingPlan(null); setClonedDraft(null); setCreating(true); }}>New plan</button>
+    </div>
+    {(creating || editingPlan) && <StudyPlanBuilder state={state} initialPlan={editingPlan} initialDraft={clonedDraft}
+      onClose={() => { setCreating(false); setEditingPlan(null); setClonedDraft(null); }} />}
+
+    {(filter === 'all' || filter === 'custom') && studyPlans.map(plan => {
+      const lessons = plan.lessonIDs.flatMap(id => state.definitions.find(d => d.id === id) ?? []);
+      const next = lessons.find(lesson => !completed.has(lesson.id));
+      return <details key={plan.id} className="reading-course" open={plan.id === courseID || (!courseID && plan.active)}>
+        <summary><span><strong>{plan.title}</strong><span className="row-meta">{plan.active ? 'Active plan · ' : ''}{lessons.filter(d => completed.has(d.id)).length} of {lessons.length} read</span></span></summary>
+        <div className="reading-course-body">
+          {next && <a className="button primary" href={learningHref({ view: 'paths', course: plan.id, lesson: next.id, topic: next.topicID })}>Continue reading <ArrowRight size={15} /></a>}
+          {lessonList(lessons, plan.id)}
+          <details className="lesson-reader-details"><summary>Plan options</summary>
+            {plan.notes && <LessonProse text={plan.notes} />}
+            <div className="actions">
+              <button className="button secondary" disabled={command.isPending} onClick={() => togglePlanActive(plan)}>{plan.active ? 'Stop following' : 'Follow this plan'}</button>
+              <button className="button secondary" onClick={() => { setCreating(false); setClonedDraft(null); setEditingPlan(plan); }}>Edit plan</button>
+              <button className="text-link" disabled={command.isPending} onClick={() => command.mutate({ path: '/study-plans/' + encodeURIComponent(plan.id), method: 'DELETE', body: { expectedRecordRevision: plan.revision } })}>Delete plan</button>
+            </div>
+          </details>
+        </div>
+      </details>;
+    })}
+    {filter === 'custom' && !studyPlans.length && <Empty title="No custom plans yet.">Use New plan to choose your own lesson sequence.</Empty>}
+
+    {paths.map(path => {
+      const lessons = path.objectives.flatMap(key => state.definitions.find(d => d.objectiveKey === key) ?? []);
+      const next = lessons.find(lesson => !completed.has(lesson.id));
+      const active = profile?.pathID === path.id;
+      const readCount = lessons.filter(d => completed.has(d.id)).length;
+      const remaining = lessons.filter(d => !completed.has(d.id)).reduce((sum, d) => sum + d.estimatedMinutes, 0);
+      return <details key={path.id} className="reading-course" open={path.id === courseID || (!courseID && active)}>
+        <summary><span><strong>{path.title}</strong><span className="reading-course-description">{path.description}</span>
+          <span className="row-meta">{active ? 'Following · ' : ''}{readCount} of {lessons.length} read{remaining ? ` · ${formatMinutes(remaining)} of reading left` : ''}</span>
+          <ProgressBar value={readCount} total={lessons.length} label={path.title + ' reading progress'} /></span></summary>
+        <div className="reading-course-body">
+          <p>{path.introduction}</p>
+          <details className="lesson-reader-details"><summary>Before you begin</summary><p>{path.assumedKnowledge}</p></details>
+          <div className="actions">
+            {next && <a className="button primary" href={learningHref({ view: 'paths', course: path.id, lesson: next.id, topic: next.topicID })}>{readCount ? 'Continue reading' : 'Start reading'} <ArrowRight size={15} /></a>}
+            {!active && <button className="button secondary" disabled={command.isPending} onClick={() => choose(path.id)}>Follow course</button>}
+          </div>
+          {path.phases.map(phase => {
+            const phaseLessons = phase.objectives.flatMap(key => state.definitions.find(d => d.objectiveKey === key) ?? []);
+            return <details className="reading-course-phase" key={phase.title} open={!!next && phaseLessons.some(d => d.id === next.id)}>
+              <summary>{phase.title}<span className="row-meta">{phaseLessons.filter(d => completed.has(d.id)).length} / {phaseLessons.length}</span></summary>
+              <p className="muted">{phase.summary}</p>
+              {lessonList(phaseLessons, path.id)}
+            </details>;
+          })}
+          {lessons.length < path.objectives.length && <p className="footnote">Some lessons are unavailable in this imported catalog.</p>}
+          <details className="lesson-reader-details"><summary>Course options</summary>
+            <p className="muted">{path.japanNote}</p>
+            <div className="actions"><button className="button secondary" onClick={() => customizeTrack(path)}>Customize sequence</button>
+              {active && <button className="text-link" disabled={command.isPending} onClick={() => choose(null)}>Stop following</button>}
+            </div>
+          </details>
+        </div>
+      </details>;
+    })}
+  </section>;
 }
 
 export function ExploreLessons({ state, query }: { state: Learning; query: string }) {

@@ -70,17 +70,25 @@ const provenanceSchema = z.object({
     operationID: z.uuid(), requestSchemaVersion: z.number().int(), objectiveRegistryVersion: z.number().int(),
   }).nullable(),
 });
+// Authored chapters are independent of legacy assessment fields. Optional so older
+// imports and historical snapshots retain their original shape and content.
+export const lessonReadingSchema = z.object({
+  introduction: text,
+  sections: z.array(z.object({
+    heading: title, body: text, code: text.optional(), diagram: z.boolean().optional(),
+  })).min(1).max(40),
+});
 export const definitionSchema = z.object({
   id, objectiveKey: id, objective: text, title, topicID: id, subtopicID: id,
   conceptIDs: stringList.min(1), difficulty: z.enum(['basic', 'intermediate', 'advanced']),
   format: z.enum(['learn', 'code', 'question', 'design']), estimatedMinutes: z.number().int().positive(),
   prerequisiteConceptIDs: stringList, explanation: text, workedExample: text, exercise: text,
-  referenceAnswer: text, selfCheckCriteria: z.array(text), contentVersion: z.number().int().positive(),
+  referenceAnswer: text, selfCheckCriteria: z.array(text), reading: lessonReadingSchema.optional(), contentVersion: z.number().int().positive(),
   normalizedContentHash: z.string().regex(/^sha256:[a-f0-9]{64}$/), source: z.enum(['seed', 'generated']), provenance: provenanceSchema.nullable(),
 });
 export const completedContentSchema = definitionSchema.pick({
   title: true, objectiveKey: true, conceptIDs: true, difficulty: true, format: true,
-  explanation: true, workedExample: true, exercise: true, referenceAnswer: true, selfCheckCriteria: true,
+  explanation: true, workedExample: true, exercise: true, referenceAnswer: true, selfCheckCriteria: true, reading: true,
 });
 export const attemptSchema = z.object({
   id: z.uuid(), lessonID: id, contentVersion: z.number().int().positive(), answerDraft: text,

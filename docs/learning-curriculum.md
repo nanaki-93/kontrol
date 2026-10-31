@@ -1,8 +1,8 @@
-# Initial learning curriculum
+# Learning curriculum and historical authoring records
 
 [Bundled catalog](../web/resources/starter-catalog.json) · [Learning guide](web-app.md#dashboard-and-modules)
 
-The bundled catalog contains 8 complete lessons per topic, 56 total, in catalog version 4. The table is the canonical authoring brief; all seven topics are authored and reviewed. Every lesson needs stable id/objectiveKey, canonical concept IDs, difficulty, time estimate, structured multi-paragraph explanation (why it matters, step-by-step mental model, boundary/caveat), multi-line worked example, scenario-plus-deliverables exercise, multi-line reference answer, and self-check criteria. Begin at intermediate level with optional basics; do not infer mastery from the user's experience.
+Catalog version 9 contains 124 lessons across eleven topics: fifteen in Computer Science; twenty-two in Go; eleven in Java; nine in Kotlin; eight each in Performance, Security, Architecture & Japan, and Japan Career; fifteen in System Design; fourteen in DevOps & Cloud; and six in Engineering Depth. The 24 version-9 additions are listed in [the course-format guide](course-reading.md#catalog-v9-japan-career-course-and-backend-deep-dives). The table below preserves the original 56-lesson authoring brief; the version-5 additions are documented in [the learning review](learning-review.md), the version-6 Go/engineering expansion and learning order in [the Go course guide](go-production-course.md), and the version-7 additions in [the CS course guide](computer-science-course.md). The [28 October audit](lesson-audit.md) records the review of all 88 prior lessons, including 35 revised definitions. Historical per-topic reviews below describe their original scope. Current lessons need stable IDs/objective keys, canonical concept IDs, a time estimate, clear explanations, useful diagrams, worked examples, and completed walkthroughs with references. Learning is a reading experience: no quizzes, exercises to complete, response editors, self-check tasks, prediction prompts, recall drills, or required projects. Legacy exercise/reference/self-check fields remain in the catalog for data compatibility; they are not used to construct the current chapters. Every lesson now has an authored explanatory reading document, and all twelve courses have introductions, chapter summaries, and stated assumed knowledge; see [the course-format guide](course-reading.md). Historical authoring briefs below describe earlier content formats, not requirements to expose assessments. Do not infer mastery from experience or credentials.
 
 | Topic | Lesson brief | Format | Objective / concept |
 | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ The bundled catalog contains 8 complete lessons per topic, 56 total, in catalog 
 | Architecture & Japan | Backward-compatible API evolution | Design | arch.api.contract-evolution |
 | Architecture & Japan | Senior trade-off & capacity defense | Question | arch.interview.tradeoff-defense |
 
-Authoring rules: use original examples, show one principal objective per lesson, distinguish language/library-version assumptions, and verify technical examples against primary documentation at authoring time. Never import snippets solely because the AI produced them. The 56 titles may evolve; stable IDs and objective keys must not change with a cosmetic rename.
+Authoring rules: use original examples, show one principal objective per lesson, distinguish language/library-version assumptions, and verify technical examples against primary documentation at authoring time. Never import snippets solely because the AI produced them. Lesson titles may evolve; stable IDs and objective keys must not change with a cosmetic rename.
 
 ## Go content review (catalog version 2)
 
@@ -149,3 +149,41 @@ Assumptions: the JWT scenario uses a configured issuer, key set and API audience
 | `security.observability.safe-audit.v1` / `security.observability.safe-audit` | [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html), [NIST SP 800-92 log management](https://csrc.nist.gov/pubs/sp/800/92/final) | Checked decision-boundary correlation, finite outcome codes, access control and retention while excluding token values, session IDs and raw payloads; logging does not substitute for authorization. |
 
 Security review scope is API/specification and example-contract review against the cited primary standards and project guidance; no live identity service, database, advisory feed or browser session was exercised. All examples remain inert strings in the offline catalog.
+
+## Version 5 review scope (27 October 2026)
+
+Added four System Design foundations and ten DevOps & Cloud lessons, all with
+authored concept maps, scenarios, reference answers, self-checks, and linked
+primary documentation. See [the learning review](learning-review.md) for the
+lesson inventory, study order, and remaining coverage gaps. The existing Go
+cancellation lesson keeps its ID and objective while moving to content version
+4: result delivery now includes worker errors. Its reference handler was compiled
+and checked in isolated non-GUI success, failure, and cancellation fixtures.
+Other language examples were not compiled in this review.
+
+New and revised content fingerprints normalize whitespace in explanation, worked
+example, exercise, reference answer, and ordered self-check strings, then join
+those fields with newlines before SHA-256. Existing fingerprints remain intact
+for unchanged lessons. Diagram specifications are currently frontend resources,
+not part of those content fingerprints or historical lesson pins.
+
+## Version 6 review scope (28 October 2026)
+
+Added twelve Go and six Engineering Depth lessons with explicit concept maps,
+production scenarios, assumptions, references, and self-checks. The new
+32-lesson Go Production Engineering path combines all twenty Go lessons with
+engineering, security, performance, and operational reasoning; the separate
+Engineering Depth path has eleven lessons. The original Go essentials path
+retains its eight lessons and stable ID.
+
+The course assumes professional backend experience and an ITPEC FE foundation,
+with optional theory refreshers and no degree prerequisite. It emphasizes
+implementation evidence and English design explanations rather than inferring
+mastery from years or credentials.
+
+Eleven new Go worked examples are extracted directly from the catalog by the
+opt-in `npm run test:go-lessons` command and checked with standard-library
+fixtures and the race detector. The remaining new Go lesson is a reviewed
+module/release command scheme. See [the course guide](go-production-course.md)
+for the reading sequence, example inventory, fixture scope, and exclusions, and
+[validation evidence](validation.md) for actual results.

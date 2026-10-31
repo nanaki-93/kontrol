@@ -52,11 +52,11 @@ server first and copy the whole data directory.
 ## Dashboard and modules
 
 Today starts with **How much time do you have?** Choose 10, 25 or 45 minutes,
-preview a sequence of due recall, lesson practice and available briefing stories,
+preview a sequence of lesson reading and available briefing stories,
 then start. The time windows stay within the selected budget. A short window can
 begin a longer lesson; checking off a step never completes the lesson itself.
 The current day’s session persists in SQLite. Complete or skip a step, undo a
-check-off, or preview a replacement session. Lesson and recall completions after
+check-off, or preview a replacement session. Lesson completions after
 the session started also count toward that step. A **My daily session** link
 returns from other pages. Dates follow the browser’s local day.
 
@@ -85,7 +85,7 @@ silently alter a reviewed CV profile or run a new search.
 
 Today includes quick notes and links, configured world clocks and a weekly review. The
 review uses the current browser time zone and a Monday week boundary, showing
-completed lessons, recall reviews, saved stories and application stage changes.
+read lessons, saved stories and application stage changes.
 Due application follow-ups are surfaced on Today; they do not schedule background
 notifications or send messages. Weekly totals stay visible, with the activity
 list under **Activity**. The interface uses dark slate surfaces, coral actions
@@ -105,40 +105,51 @@ explanations, exercises, source excerpts and personal notes remain available.
 | Module | Implemented web behavior |
 | --- | --- |
 | Focus | Custom duration and presets, one active session, pause/resume/end, bounded completion, history, restart reconciliation and backward-clock recovery. |
-| Learning | Fifty-six offline lessons across seven engineering topics (Go, Kotlin, Java, System Design, Architecture & Japan, Performance, Security), four persistent queue slots per topic plus full syllabus browsing, split-workbench practice with answer templates and interactive self-checks, multi-phase mastery tracks, custom study plans, saved lessons and recall reviews. |
+| Learning | 124 offline lessons across eleven topics (Go, Kotlin, Java, System Design, Architecture & Japan, Performance, Security, DevOps & Cloud, Engineering Depth, Computer Science, Japan Career), a focused reading view with diagrams, worked examples and an "In this lesson" outline, a searchable catalog with an all-topics view, course outlines with reading progress, custom reading plans, bookmarks and reading history. |
 | Projects | Explicit absolute-path connection to local .kontrol folders, manifests, roadmap/context/rules, deterministic next-three feature selection, validated frontmatter completion and revision-checked Undo, reference-only disconnection. |
 | News | A finite briefing, related coverage, read status, persistent bookmarks and notes, specific interests, cross-publisher search, temporary Explore topics/previews, optional AI selection and RSS/Atom subscriptions. |
 | Jobs | CV analysis and matching plus saved applications, manual job links, stages, notes, follow-up dates, comparisons and optional learning suggestions. |
 | Settings | Focus/text/motion defaults, data export, web backup restore and legacy macOS export import. |
 
-### Learning paths, custom study plans and recall
+### Lessons, courses and reading history
 
-Learning opens with a suggested next lesson (prioritizing started work, active
-custom study plans, followed mastery tracks, and preferred topics), a recall-practice
-card, an interactive seven-topic mastery matrix, active slot choices, and a
-complete filterable syllabus across all fifty-six lessons. Tabs and topic selections are
-stored in the URL; opening a lesson and returning preserves that destination,
-including Mastery plans. Inside a lesson, a split workbench places the explanation,
-worked example and prompt alongside the response editor, senior engineering
-outline templates, and an interactive self-check checklist with previous/next
-sequence navigation.
+Learning has three views: **Lessons**, **Courses**, and **History**. Lessons shows
+one continuation link and a single catalog, with topic, search, and read-status
+selectors. It does not repeat discovery cards, topic dashboards, format badges,
+and a full syllabus in the same view. Counts come from the current catalog.
 
-Mastery plans include structured multi-phase roadmaps for Japan Senior & Staff
-Engineering (7+ YoE), Kotlin Mastery, Go Mastery, System Design Mastery,
-Performance & Security Mastery, and backend interview tracks. Users can also
-create, reorder and activate custom multi-topic study plans with target roles,
-target dates and weekly lesson pacing, or clone any built-in track into a custom
-study plan. Each track has a capstone project brief that can be saved as a practice
-project in the library, with notes and an optional implementation link. No code is
-run or graded.
+The lesson reader uses one column with a concept introduction, foundational
+explanation, mechanisms and diagram, an example with a visible walkthrough,
+assumptions, and connections to related ideas. These are authored chapters,
+independent of the retained legacy question and answer fields. Sources, saved
+notes, bookmarking, and edition options live in disclosures. There are no
+exercise prompts, quizzes, answer forms, self-checks, recall drills, or required
+projects. Back, Previous, and read/continue provide the primary navigation.
 
-Completed lessons with their full original content pinned become due for recall
-after one day. Reviews save separate responses and self-assessments: Again sets
-one day, Okay three days, and Confident spaces reviews from seven up to thirty
-days. Original answers and completion records are untouched. Historical records
-without full pinned content remain viewable but are not replaced by current
-catalog content to manufacture a review. Neither completion nor recall is a
-mastery score. Lesson bookmarks are searchable in Saved library.
+Courses open to an introduction explaining their progression, assumed knowledge,
+and chapter summaries with ordered lessons. The followed course and its next
+chapter open first. Custom plans can be created, edited, reordered, followed, or
+deleted. Opening a lesson from a course preserves that sequence even when another
+course is followed. Started work and active custom plans retain their priority
+in recommendations.
+
+**Mark as read** records reading progress without a response, reveal, checklist,
+or score. Completed snapshots, saved answers, and review records remain in
+storage and backups. When a revised course edition is available, the reader
+shows it with a notice that the earlier reading record is retained. **Read saved
+edition** in Lesson options opens the original saved text when available;
+missing historical text is never manufactured. Displaying the newer edition
+does not create a new completion. Imported catalogs remain independent.
+
+Catalog v9 contains 124 explanatory chapters across eleven topics and fourteen
+courses. Every lesson belongs to at least one syllabus. Moving to Japan as a
+Software Engineer has eight lessons and Backend Deep Dives has sixteen; the
+combined Java/Kotlin/Spring course has 40, Go Production Engineering has 34,
+Computer Science has 24, and Engineering Models has eleven. Today and the
+Lessons view show reading progress for the followed course and these two goal
+courses, each with its next lesson. See
+[the course-format guide](course-reading.md) for the complete inventory,
+authoring rules, and compatibility behavior.
 
 ### Briefing and saved reading
 
@@ -221,7 +232,7 @@ projects. Create one in Saved library or directly in an item’s **Collections**
 control; use the collection chips to filter the library. An item can belong to
 multiple goals. Removing a collection leaves its saved items intact. Deleting a
 note removes its collection references. Limits are 100 collections with 200 items
-each. Weekly review reports each collection’s lessons, recall reviews, stories
+each. Weekly review reports each collection’s lessons, stories
 read, application changes, updated notes and Focus time for the current week,
 using current membership rather than claiming historical attribution or mastery.
 
@@ -238,16 +249,12 @@ Only unbookmarked article records without notes may be evicted when space is
 needed; explicit bookmarks and authored content are never silently discarded.
 Other capacity violations reject the entire write.
 
-Learning responses autosave after a short delay and on module navigation. Pending drafts
-are also retained in browser storage, namespaced by the database instance.
-Revision conflicts preserve the local draft and offer review of the currently
-saved response before choosing a version. Export includes server-saved answers,
-not an unsaved browser draft; wait for **Saved** before exporting.
-Completion waits for edits made during a pending save, and malformed browser
-drafts cannot replace the server response. The current recall exercise stays
-selected when background updates change the due queue.
+Legacy lesson responses and recall history remain in server exports and historical
+records. The current reader has no response editor, autosave, or assessment
+workflow. Previously saved notes remain readable under Lesson options. Browser
+storage is not purged by removing the editor.
 
-Reading notes, quick notes, practice-project notes, recall answers and application
+Reading notes, quick notes, practice-project notes, application
 forms retain validated drafts in browser storage, namespaced by database instance
 and record. **Draft restored** and **Draft kept in this browser** distinguish local
 recovery from an explicit server save. Storage failures remain visible; in that
@@ -258,7 +265,7 @@ actions cannot remove the edited card from a filtered list. Preference drafts
 also survive background updates and offer conflict resolution.
 
 The shared slate/coral styling uses prominent headlines and quieter secondary
-controls. Lesson cards surface titles, difficulty and duration;
+controls. Lesson lists show titles, reading status and duration;
 job cards pair estimated fit with expandable **Match details**. Shared text sizes keep nested badges and metadata
 readable; **Text size → Large** scales those sizes along with body copy. Reading text
 has a bounded line length, and the layout adapts to narrow windows. Controls retain

@@ -2,9 +2,9 @@ import { useDraft } from './draft';
 import { useSettings } from '../modules/settings/api';
 import { ErrorMessage } from '../components/ui';
 
-export function usePersistentDraft<T>(name: string, saved: T, revision: string, schema: { safeParse: (value: unknown) => { success: boolean } }) {
+export function usePersistentDraft<T>(name: string, saved: T, revision: string, schema: { safeParse: (value: unknown) => { success: boolean } }, maxStoredLength?: number) {
   const settings = useSettings();
-  const draft = useDraft(saved, revision, { key: settings.data ? 'kontrol.draft.' + settings.data.instanceID + '.' + name : null, valid: value => schema.safeParse(value).success });
+  const draft = useDraft(saved, revision, { key: settings.data ? 'kontrol.draft.' + settings.data.instanceID + '.' + name : null, valid: value => schema.safeParse(value).success, maxStoredLength });
   return { ...draft, storageError: draft.storageError ?? settings.error };
 }
 export function DraftStatus({ draft, pending = false, saved = false }: {

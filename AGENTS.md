@@ -10,3 +10,12 @@
 - Preserve historical failures, skips, and logs as evidence, not current instructions. Do not relabel excluded or unexecuted checks as passing. Record actual commands and results; non-GUI failures still need investigation.
 - Keep production data untouched; use isolated fixtures. Retain non-interactive signing, entitlement, packaging, checksum, and notarization requirements for distribution.
 - This policy governs all plans, task checklists, and documentation, including archived `.pi/workflows` plans. Do not reinstate obsolete GUI gates from historical reports.
+
+## Learning experience
+
+- Every course teaches through progressive explanations. Define concepts before using them, explain the reasoning and behavior of examples, and connect chapters in a stated sequence. Do not frame lessons, diagrams, course descriptions, or plan templates as interview preparation, answer keys, design defenses, or demonstrations of seniority.
+- The Japan Career topic (`career`) explains residence status, the job market, documents, hiring stages, offers, workplace Japanese, and relocation as factual reading. Its chapters may describe interviews as a stage of the hiring process, but contain no practice questions, scripts, or model answers. Cite official sources (ISA/MOJ, IPA, NTA, MHLW, JLPT) with a checked date, and state that immigration and tax decisions are individual.
+- Lessons are for reading: explanations, diagrams, code examples, and completed case-study walkthroughs. Do not add quizzes, exercises, answer editors, self-check tasks, prediction questions, recall drills, or required projects to the Learning flow.
+- Keep lesson pages focused on one reading column with minimal navigation. Put secondary actions and extra detail in disclosures; avoid repeated badges, toolbars, progress dashboards, and layout controls around the lesson.
+- Reading completion records reading progress, not assessment or mastery. It must not require a response, reveal, or checklist acknowledgment.
+- Preserve existing answers, review records, content snapshots, and legacy fields for history and backup compatibility. Do not purge production data when removing assessment UI or manufacture assessment evidence when marking a lesson read.

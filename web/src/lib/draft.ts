@@ -9,8 +9,8 @@ export function refreshDraft<T>(draft: Draft<T>, saved: T, revision: string): Dr
   if (equal(draft.baseline, saved)) return { ...draft, revision };
   return draft;
 }
-export function restoreDraft<T>(raw: string | null, saved: T, revision: string, valid: (value: unknown) => boolean): Draft<T> {
-  if (raw && raw.length <= 250_000) try {
+export function restoreDraft<T>(raw: string | null, saved: T, revision: string, valid: (value: unknown) => boolean, maxStoredLength = 250_000): Draft<T> {
+  if (raw && raw.length <= maxStoredLength) try {
     const value = JSON.parse(raw);
     if (value && typeof value.revision === 'string' && value.revision.length <= 50_000 && valid(value.value) && valid(value.baseline)) {
       return refreshDraft(value as Draft<T>, saved, revision);
@@ -18,7 +18,7 @@ export function restoreDraft<T>(raw: string | null, saved: T, revision: string, 
   } catch { /* Ignore malformed local storage; retain the saved record. */ }
   return createDraft(saved, revision);
 }
-export function useDraft<T>(saved: T, revision: string, persistence?: { key: string | null; valid: (value: unknown) => boolean }) {
+export function useDraft<T>(saved: T, revision: string, persistence?: { key: string | null; valid: (value: unknown) => boolean; maxStoredLength?: number }) {
   const [draft, setDraft] = useState(() => createDraft(saved, revision));
   const loaded = useRef<string | null>(null);
   const [restored, setRestored] = useState(false), [storageError, setStorageError] = useState<Error | null>(null);
@@ -28,7 +28,7 @@ export function useDraft<T>(saved: T, revision: string, persistence?: { key: str
     if (persistence?.key && loaded.current !== persistence.key) {
       let raw: string | null = null;
       try { raw = localStorage.getItem(persistence.key); } catch { setStorageError(new Error('Browser draft recovery is unavailable. Save before leaving this page.')); }
-      const next = restoreDraft(raw, saved, revision, persistence.valid);
+      const next = restoreDraft(raw, saved, revision, persistence.valid, persistence.maxStoredLength);
       loaded.current = persistence.key; setDraft(next); setRestored(!equal(next.value, saved));
     } else setDraft(current => refreshDraft(current, saved, revision));
   }, [savedKey, revision, persistence?.key]);

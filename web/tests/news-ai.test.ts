@@ -6,6 +6,13 @@ import { aiRequest, webSearchRequest, parseAIResponse, aiDiscovery, aiSources, w
 import { parseSourcePage } from '../server/news/pages';
 import { NewsFetchError, pageRequestOptions, type FetchOptions } from '../server/news/transport';
 
+// AbortSignal.timeout() uses an unreferenced timer. When a test awaits only that deadline, Node's
+// event loop can drain first and the runner cancels the test. Hold a referenced handle meanwhile.
+async function withEventLoopHeld<T>(work: () => Promise<T>): Promise<T> {
+  const hold = setInterval(() => {}, 1_000);
+  try { return await work(); } finally { clearInterval(hold); }
+}
+
 const now = Date.parse('2026-10-02T12:00:00Z');
 const interest: NewsInterest = { ...interestPresets[1], id: randomUUID(), revision: randomUUID() };
 const source = (overrides: Partial<AISource> = {}): AISource => ({ title: 'New AI model release', url: 'https://example.com/model',
@@ -417,11 +424,11 @@ test('an empty, failing or timed-out news-index fallback reports the retrieval f
   ];
   for (const options of failing) await assert.rejects(aiDiscovery({ webSearch: citedSearch(), fetcher: blocked, ...options })(interest), fallbackError);
   let started = false;
-  await assert.rejects(aiDiscovery({ deadlineMs: 150, webSearch: citedSearch(), fetcher: blocked, sources: async () => [indexSource()],
+  await withEventLoopHeld(() => assert.rejects(aiDiscovery({ deadlineMs: 150, webSearch: citedSearch(), fetcher: blocked, sources: async () => [indexSource()],
     run: (_prompt, _options, signal) => new Promise<string>((_resolve, reject) => {
       started = true;
       signal!.addEventListener('abort', () => reject(signal!.reason), { once: true });
-    }) })(interest), error => !isGeneric(error) && fallbackError(error));
+    }) })(interest), error => !isGeneric(error) && fallbackError(error)));
   assert.equal(started, true);
 });
 
@@ -442,9 +449,9 @@ test('provider failures, missing evidence, unreadable answers, validation reject
     return page;
   } })(interest)).length, 1);
   assert.deepEqual(await aiDiscovery({ ...fallback, webSearch: async () => ({ text: response([]), urls: [] }) })(interest), []);
-  await assert.rejects(aiDiscovery({ ...fallback, deadlineMs: 50, webSearch: (_prompt, _options, signal) => new Promise((_resolve, reject) => {
+  await withEventLoopHeld(() => assert.rejects(aiDiscovery({ ...fallback, deadlineMs: 50, webSearch: (_prompt, _options, signal) => new Promise((_resolve, reject) => {
     signal!.addEventListener('abort', () => reject(signal!.reason), { once: true });
-  }) })(interest), isGeneric);
+  }) })(interest), isGeneric));
   assert.equal(fallbackCalls, 0);
 });
 

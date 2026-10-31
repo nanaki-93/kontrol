@@ -52,6 +52,7 @@ test('daily progress keeps deliberate skips separate from completions and ignore
   assert.equal(dailyStepDone(step, '2026-10-09T03:00:00.000Z', learning, workspace), false);
   assert.equal(dailyStepDone({ ...step, kind: 'news' }, at, learning, workspace), false);
   assert.equal(dailyStepDone({ ...step, kind: 'news', state: 'done' }, at, learning, workspace), true);
+  assert.equal(dailyStepHref({ ...step, kind: 'review' }), '#/learning?lesson=' + encodeURIComponent(lesson.id), 'Legacy review steps open the reader');
 });
 test('daily session updates reject replaced sessions even in the same millisecond; check-offs do not complete lessons', async () => {
   await withAPI(async ({ request, store }) => {

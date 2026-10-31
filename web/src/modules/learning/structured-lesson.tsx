@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { AlertTriangle, Check, CheckCircle2, Code2, Copy, Flame, Layers, ShieldAlert, Sparkles } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { LessonProse } from './journey';
 import {
   parseExplanation,
   parseWorkedExample,
-  parseExerciseScenario,
   parseReferenceSolution,
 } from './lesson-parser';
 
@@ -74,6 +73,8 @@ export function CodeSnippetCard({
 }) {
   const [copied, setCopied] = useState(false);
   const lines = code.trim().split('\n');
+  // Worked examples are structured text (walkthroughs, timelines, calculations), not source code.
+  const plain = badge === 'Worked example';
 
   async function handleCopy() {
     try {
@@ -89,13 +90,6 @@ export function CodeSnippetCard({
     <div className={`code-snippet-card code-tone-${tone}`}>
       <div className="code-snippet-header">
         <div className="code-snippet-title">
-          {tone === 'danger' ? (
-            <AlertTriangle size={15} className="code-icon-danger" />
-          ) : tone === 'success' ? (
-            <CheckCircle2 size={15} className="code-icon-success" />
-          ) : (
-            <Code2 size={15} className="accent-text" />
-          )}
           <strong>{title}</strong>
         </div>
         <div className="code-snippet-actions">
@@ -104,16 +98,17 @@ export function CodeSnippetCard({
             type="button"
             className="code-copy-btn"
             onClick={() => void handleCopy()}
-            aria-label="Copy code snippet"
+            aria-label={copied ? 'Copied code' : 'Copy code'}
+            title={copied ? 'Copied' : 'Copy code'}
           >
             {copied ? <Check size={13} /> : <Copy size={13} />}
-            <span>{copied ? 'Copied' : 'Copy'}</span>
+
           </button>
         </div>
       </div>
-      <pre className="code-snippet-pre">
+      <pre className={'code-snippet-pre' + (plain ? ' code-snippet-plain' : '')}>
         <code>
-          {lines.map((line, idx) => (
+          {plain ? code.trim() : lines.map((line, idx) => (
             <div
               key={idx}
               className={
@@ -137,61 +132,14 @@ export function CodeSnippetCard({
   );
 }
 
-export function StructuredExplanationView({ explanation }: { explanation: string }) {
+export function StructuredExplanationView({ explanation, includeIntroduction = true }: { explanation: string; includeIntroduction?: boolean }) {
   const parsed = parseExplanation(explanation);
-
-  return (
-    <div className="structured-explanation">
-      {parsed.whyBody && (
-        <div className="lesson-impact-callout">
-          <div className="lesson-impact-icon">
-            <Flame size={18} />
-          </div>
-          <div className="lesson-impact-body">
-            <div className="eyebrow">{parsed.whyLabel.toUpperCase()}</div>
-            <LessonProse text={parsed.whyBody} />
-          </div>
-        </div>
-      )}
-
-      {parsed.mechanisms.length > 0 && (
-        <div className="lesson-mechanisms-block">
-          <div className="lesson-subhead">
-            <Layers size={16} className="accent-text" />
-            <h3>{parsed.mechanismsHeading}</h3>
-            <span className="row-meta">{parsed.mechanisms.length} core principles</span>
-          </div>
-          <div className="mechanism-pillars-grid">
-            {parsed.mechanisms.map(pillar => (
-              <article key={pillar.index} className="mechanism-pillar-card">
-                <div className="mechanism-pillar-top">
-                  <span className="mechanism-pillar-num">0{pillar.index}</span>
-                  <h4>{pillar.title}</h4>
-                </div>
-                <LessonProse text={pillar.body} className="mechanism-pillar-prose" />
-              </article>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {parsed.extraParagraphs.map((para, i) => (
-        <LessonProse key={i} text={para} />
-      ))}
-
-      {parsed.boundaryBody && (
-        <div className="lesson-boundary-callout">
-          <div className="lesson-boundary-icon">
-            <ShieldAlert size={17} />
-          </div>
-          <div className="lesson-boundary-body">
-            <div className="eyebrow">{(parsed.boundaryLabel ?? 'Boundary & caveat').toUpperCase()}</div>
-            <LessonProse text={parsed.boundaryBody} />
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  return <div className="reading-explanation">
+    {includeIntroduction && parsed.whyBody && <LessonProse text={parsed.whyBody} />}
+    {parsed.mechanisms.map(pillar => <section key={pillar.index}><h3>{pillar.title}</h3><LessonProse text={pillar.body} /></section>)}
+    {parsed.extraParagraphs.map((paragraph, index) => <LessonProse key={index} text={paragraph} />)}
+    {parsed.boundaryBody && <aside className="reading-boundary"><h3>Assumptions and limits</h3><LessonProse text={parsed.boundaryBody} /></aside>}
+  </div>;
 }
 
 export function StructuredWorkedExampleView({
@@ -209,41 +157,11 @@ export function StructuredWorkedExampleView({
         <CodeSnippetCard
           key={idx}
           title={sec.title}
-          badge={sec.badge}
+          badge={sec.language}
           code={sec.code}
           tone={sec.tone}
         />
       ))}
-    </div>
-  );
-}
-
-export function StructuredScenarioView({ exercise }: { exercise: string }) {
-  const parsed = parseExerciseScenario(exercise);
-
-  return (
-    <div className="structured-scenario">
-      <div className="scenario-brief-card">
-        <div className="eyebrow">PRODUCTION CASE STUDY BRIEF</div>
-        <LessonProse text={parsed.scenario} className="scenario-brief-prose" />
-      </div>
-
-      {parsed.questions.length > 0 && (
-        <div className="scenario-questions-block">
-          <div className="eyebrow">KEY DIMENSIONS ANALYZED IN THE WALKTHROUGH BELOW</div>
-          <div className="scenario-questions-grid">
-            {parsed.questions.map(q => (
-              <div key={q.index} className="scenario-question-card">
-                <div className="scenario-question-header">
-                  <span className="scenario-question-num">{q.index}</span>
-                  <strong>{q.title}</strong>
-                </div>
-                <LessonProse text={q.body} className="scenario-question-prose" />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -261,7 +179,7 @@ export function StructuredReferenceSolutionView({
     <div className="structured-reference-solution">
       {parsed.leadCode && (
         <CodeSnippetCard
-          title="Reference Production Implementation"
+          title="Worked implementation"
           badge={parsed.language}
           code={parsed.leadCode}
           tone="success"
@@ -273,9 +191,6 @@ export function StructuredReferenceSolutionView({
           {parsed.steps.map(step => (
             <div key={step.index} className="walkthrough-step-card">
               <div className="walkthrough-step-header">
-                <span className="walkthrough-step-badge">
-                  <Sparkles size={12} /> Part {step.index}
-                </span>
                 <h3>{step.title}</h3>
               </div>
               <div className="walkthrough-step-body">
