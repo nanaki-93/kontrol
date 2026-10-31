@@ -69,18 +69,21 @@ export function goalCourses(state: Learning, workspace: Workspace | undefined): 
 export function GoalCourseList({ courses, followedID }: { courses: CourseProgress[]; followedID?: string | null }) {
   return <ul className="goal-course-list">{courses.map(course => {
     const done = !course.next && course.lessons.length > 0;
-    return <li key={course.id} className="goal-course">
+    const percent = course.lessons.length ? Math.round(course.read / course.lessons.length * 100) : 0;
+    return <li key={course.id} className={'goal-course' + (course.id === followedID ? ' is-followed' : '')}>
       <div className="goal-course-heading">
         <a href={learningHref({ view: 'paths', course: course.id })}><strong>{course.title}</strong></a>
-        <span className="row-meta">{course.id === followedID ? 'Following · ' : ''}{course.read} of {course.lessons.length} read
-          {course.remainingMinutes > 0 && ` · ${formatMinutes(course.remainingMinutes)} left`}</span>
+        {course.id === followedID && <span className="badge info">Following</span>}
       </div>
-      <ProgressBar value={course.read} total={course.lessons.length} label={course.title + ' reading progress'} />
+      <div className="goal-course-progress">
+        <ProgressBar value={course.read} total={course.lessons.length} label={course.title + ' reading progress'} />
+        <span className="row-meta">{percent}% · {course.read} of {course.lessons.length} read{course.remainingMinutes > 0 && ` · ${formatMinutes(course.remainingMinutes)} left`}</span>
+      </div>
       {course.next ? <a className="goal-course-next" href={learningHref({ lesson: course.next.id, topic: course.next.topicID, course: course.id })}>
-        <span className="row-meta">{course.started ? 'Next' : 'Start with'}</span>
-        <span>{course.next.title}</span>
+        <span className="goal-course-next-label">{course.started ? 'Next' : 'Start with'}</span>
+        <span className="goal-course-next-title">{course.next.title}</span>
         <ArrowRight size={15} aria-hidden="true" />
-      </a> : <span className="row-meta">{done ? 'Every lesson in this course is read.' : 'No lessons available in this catalog.'}</span>}
+      </a> : <span className="row-meta goal-course-done">{done ? 'Every lesson in this course is read.' : 'No lessons available in this catalog.'}</span>}
     </li>;
   })}</ul>;
 }

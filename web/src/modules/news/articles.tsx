@@ -110,7 +110,7 @@ export function ReadingNotes({
       }}
     >
       <div className="reading-prompts-bar">
-        <span className="eyebrow">QUICK REFLECTION PROMPTS:</span>
+        <span className="eyebrow">Start a note</span>
         <div className="reading-prompt-chips">
           {REFLECTION_PROMPTS.map(prompt => {
             const Icon = prompt.icon;
@@ -261,7 +261,7 @@ export function InterestMatchDetails({ article, interests }: { article: Readable
   if (matches.length === 0) return null;
   return (
     <div className="interest-match-callout">
-      <span className="eyebrow"><Sparkles size={11} /> WHY THIS MATCHES YOUR INTERESTS</span>
+      <span className="eyebrow"><Sparkles size={11} /> Why it matches your interests</span>
       {matches.map(match => (
         <p className="match-reason" key={match.interestID}>
           <strong>{interests.find(i => i.id === match.interestID)?.name ?? 'Your interest'}: </strong>
@@ -287,7 +287,7 @@ export function ArticleExcerpt({ article, ai, detailed = false }: { article: Rea
       <p className="brief-summary">{detailed && takeaways.length > 0 ? lead : article.summary}</p>
       {detailed && takeaways.length > 0 && (
         <div className="story-takeaways-box">
-          <span className="eyebrow">KEY POINTS &amp; SIGNALS</span>
+          <span className="eyebrow">Key points</span>
           <ul className="story-takeaways-list">
             {takeaways.map((point, idx) => (
               <li key={idx}>{point}</li>

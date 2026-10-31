@@ -1,9 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Compass, RefreshCw, Rss, Sparkles, Bookmark, Check, Clock,
-  ChevronLeft, ChevronRight, ExternalLink, BookOpen, Layers,
-} from 'lucide-react';
+import { RefreshCw, Sparkles, Check, Clock, ExternalLink, Layers } from 'lucide-react';
 import { canonicalURL } from '../../../shared/workspace';
 import { Badge, Empty, ErrorMessage, Loading, formatDate } from '../../components/ui';
 import { api } from '../../lib/api';
@@ -62,7 +59,6 @@ export function Briefing({ compact = false }: { compact?: boolean }) {
   const visibleGroups = (unreadOnly ? groups.filter(g => isUnread(g.lead.url)) : groups).slice(0, EDITION_PREVIEW_LIMIT);
   const enabledInterests = newsData.discovery.preferences.interests.filter(i => i.enabled).length;
   const enabledFeeds = newsData.preferences.feeds.filter(f => f.isEnabled).length;
-  const savedArticlesCount = workspace.data?.articles.filter(a => a.savedAt).length ?? 0;
   const busy = refresh.isPending || newsData.activity.discovering || newsData.activity.refreshingFeeds;
 
   const safeIdx = visibleGroups.length > 0 ? Math.min(activeIdx, visibleGroups.length - 1) : 0;
@@ -88,13 +84,7 @@ export function Briefing({ compact = false }: { compact?: boolean }) {
     <>
       <ErrorMessage error={query.error ?? workspace.error ?? refresh.error} />
       <div className="news-widget-toolbar">
-        <div className="news-widget-stats">
-          <Badge tone={unreadCount > 0 ? 'info' : 'success'}>
-            {unreadCount} unread of {groups.length}
-          </Badge>
-          <Badge>{enabledInterests} interests</Badge>
-          <Badge>{enabledFeeds} feeds</Badge>
-        </div>
+        <span className="row-meta">{groups.length ? `${unreadCount} of ${groups.length} unread` : 'No stories yet'} · {enabledInterests} interests · {enabledFeeds} feeds</span>
         <div className="actions">
           {groups.length > 0 && (
             <label className="checkbox-label compact-check">
@@ -104,78 +94,19 @@ export function Briefing({ compact = false }: { compact?: boolean }) {
           )}
           <button
             type="button"
-            className="button secondary compact-btn"
+            className="icon-button"
+            aria-label={busy ? 'Refreshing news' : 'Refresh news'}
+            title="Refresh news"
             disabled={busy || (!enabledFeeds && !enabledInterests)}
             onClick={() => refresh.mutate()}
           >
-            <RefreshCw size={14} className={busy ? 'spin' : ''} />
-            {busy ? 'Refreshing…' : 'Refresh news'}
+            <RefreshCw size={15} className={busy ? 'spin' : ''} />
           </button>
         </div>
       </div>
 
-      <nav className="news-quick-nav" aria-label="News sections">
-        <a href="#/news" className="news-nav-pill">
-          <BookOpen size={13} /> Split Reader ({groups.length})
-        </a>
-        <a href="#/news?view=discover" className="news-nav-pill">
-          <Compass size={13} /> Discover ({newsData.discovery.articles.length})
-        </a>
-        <a href="#/news?view=explore" className="news-nav-pill">
-          <Sparkles size={13} /> AI Explore
-        </a>
-        <a href="#/news?view=saved" className="news-nav-pill">
-          <Bookmark size={13} /> Saved ({savedArticlesCount})
-        </a>
-        <a href="#/news?view=feeds" className="news-nav-pill">
-          <Rss size={13} /> RSS Feeds ({enabledFeeds})
-        </a>
-      </nav>
-
       {visibleGroups.length && spotlight ? (
         <div className="dashboard-newsroom-mini">
-          <div className="mini-reader-stepper" role="tablist" aria-label="Edition stories">
-            <div className="mini-stepper-pills">
-              {visibleGroups.map((g, idx) => {
-                const unread = isUnread(g.lead.url);
-                return (
-                  <button
-                    key={canonicalURL(g.lead.url)}
-                    type="button"
-                    role="tab"
-                    aria-selected={idx === safeIdx}
-                    className={'mini-story-tab ' + (idx === safeIdx ? 'active ' : '') + (!unread ? 'is-read' : '')}
-                    onClick={() => setActiveIdx(idx)}
-                  >
-                    <span className="story-number">{String(idx + 1).padStart(2, '0')}</span>
-                    <span className="mini-tab-source">{g.lead.source}</span>
-                    {!unread && <Check size={11} />}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mini-stepper-arrows">
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Previous story"
-                disabled={safeIdx <= 0}
-                onClick={() => setActiveIdx(Math.max(0, safeIdx - 1))}
-              >
-                <ChevronLeft size={15} />
-              </button>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Next story"
-                disabled={safeIdx >= visibleGroups.length - 1}
-                onClick={() => setActiveIdx(Math.min(visibleGroups.length - 1, safeIdx + 1))}
-              >
-                <ChevronRight size={15} />
-              </button>
-            </div>
-          </div>
-
           {(() => {
             const lead = spotlight.lead;
             const domain = extractDomain(lead.url);
@@ -197,7 +128,6 @@ export function Briefing({ compact = false }: { compact?: boolean }) {
                       <span className="reading-time-pill"><Clock size={11} /> {estimateReadingTime(lead)}</span>
                     </div>
                     <div className="mini-meta-badges">
-                      <Badge tone="info">Story {safeIdx + 1} of {visibleGroups.length}</Badge>
                       {spotlight.context.kind !== 'recent' && (
                         <Badge tone="info">{spotlight.context.label}</Badge>
                       )}
@@ -247,7 +177,7 @@ export function Briefing({ compact = false }: { compact?: boolean }) {
                       onClick={() => void markSpotlightReadAndNext()}
                     >
                       <Check size={13} />
-                      <span>{unread ? 'Mark read & next →' : 'Next story →'}</span>
+                      <span>{unread ? 'Mark read & next' : 'Next story'}</span>
                     </button>
                     <a
                       href={lead.url}
@@ -256,11 +186,7 @@ export function Briefing({ compact = false }: { compact?: boolean }) {
                       className="button secondary compact-btn"
                     >
                       <ExternalLink size={13} />
-                      <span>Read source</span>
-                    </a>
-                    <a href="#/news" className="button secondary compact-btn">
-                      <BookOpen size={13} />
-                      <span>Full reader &amp; notes</span>
+                      <span>Open source</span>
                     </a>
                   </div>
                   <ArticleActions article={lead} compact />
@@ -328,9 +254,9 @@ export function Briefing({ compact = false }: { compact?: boolean }) {
         </Empty>
       )}
       <div className="widget-footer-row">
-        <span className="footnote">Based on your latest refresh. Click any story tab to read its digest.</span>
+        <span className="footnote">From your latest refresh.</span>
         <a className="text-link" href="#/news">
-          {groups.length ? 'Open interactive Split Reader & Newsroom' : 'Set up your briefing'} →
+          {groups.length ? 'Open the full briefing' : 'Set up your briefing'} →
         </a>
       </div>
     </>

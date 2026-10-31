@@ -54,7 +54,7 @@ export function FocusPage() {
   }, [status.data?.active?.id, client]);
   const history = [...(query.data?.sessions ?? [])].filter(s => s.endedAt).sort((a, b) => b.endedAt!.localeCompare(a.endedAt!));
   const todayMinutes = Math.floor(history.filter(s => dayKey(new Date(s.endedAt!)) === dayKey()).reduce((sum, s) => sum + s.accumulatedActiveSeconds, 0) / 60);
-  return <><PageHeader eyebrow="PROTECT YOUR ATTENTION" title="Focus" description="Less switching. More finishing. Take it one session at a time." />
+  return <><PageHeader title="Focus" description="Less switching. More finishing. Take it one session at a time." />
     <div className="split-grid"><div className="panel"><FocusTimer /></div><div className="panel">
       <SectionTitle meta={<Badge>{todayMinutes} min today</Badge>}>Session history</SectionTitle>
       <p className="muted">A record of the time you’ve given your attention.</p>

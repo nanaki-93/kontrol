@@ -52,8 +52,7 @@ export function QuickCapture() {
   return <section className="panel quick-capture-panel">
     <div className="section-title">
       <div>
-        <p className="eyebrow">SCRATCHPAD &amp; BOOKMARKS</p>
-        <h2>Quick notes &amp; pinned links</h2>
+        <h2>Notes &amp; links</h2>
       </div>
       <button className="button secondary compact-btn" onClick={() => setOpen(!open)}>
         <Plus size={14} />{open ? 'Close editor' : 'Capture note'}
@@ -62,7 +61,7 @@ export function QuickCapture() {
     {open && <NoteEditor onClose={() => setOpen(false)} />}
     {pinnedLinks.length > 0 && (
       <div className="quick-capture-group">
-        <span className="eyebrow">PINNED LINKS ({pinnedLinks.length})</span>
+        <span className="eyebrow">Pinned links · {pinnedLinks.length}</span>
         <div className="pinned-links">
           {pinnedLinks.slice(0, 8).map(n => (
             <a className="button secondary compact-btn" href={n.url!} target="_blank" rel="noreferrer" key={n.id}>{n.title} ↗</a>
@@ -72,7 +71,7 @@ export function QuickCapture() {
     )}
     {recentNotes.length > 0 && (
       <div className="quick-capture-group">
-        <span className="eyebrow">RECENT NOTES ({allNotes.length - pinnedLinks.length})</span>
+        <span className="eyebrow">Recent notes · {allNotes.length - pinnedLinks.length}</span>
         <ul className="dashboard-note-list">
           {recentNotes.map(n => (
             <li key={n.id}>

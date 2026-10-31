@@ -1,0 +1,36 @@
+/* Page-level tuning that sits on top of the module details. */
+
+/* Settings */
+.settings-page { max-width: 960px; margin: 0 auto; }
+.settings-group { margin-bottom: 36px; }
+.settings-group-title { margin: 0 0 12px; font-size: var(--font-small); font-weight: 650; color: var(--subtle); text-transform: uppercase; letter-spacing: .06em; }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; margin-bottom: 16px; }
+.settings-grid > .panel { height: auto; margin-bottom: 0; }
+.settings-note h3 { margin: 10px 0 6px; }
+.settings-note .button, .settings-note .badge { margin-top: 6px; }
+.appearance-settings .section-title { margin-bottom: 18px; }
+.about-details > summary { padding: 2px 0; }
+.about-details[open] > summary { margin-bottom: 12px; }
+.topic-selector { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 16px; }
+.topic-selector > legend { margin-bottom: 4px; }
+
+/* Jobs inside a half-width Today module */
+.widget:not(.widget-wide) .job-results-grid { grid-template-columns: 1fr; }
+
+@media (max-width: 760px) {
+  .settings-grid { grid-template-columns: 1fr; }
+}
+
+/* Fixes for legacy rules that assumed the old card-heavy settings layout. */
+.settings-grid h2 { margin-top: 0; }
+.editor > .footnote { margin: -8px 0 16px; }
+.backup-health { display: flex; align-items: center; gap: 12px; }
+.backup-health .row-meta { margin: 2px 0 0; }
+
+/* Jobs: filters read as labelled groups, not nested boxes. */
+.job-preferences fieldset { border: 0; padding: 0; margin: 0 0 18px; }
+.job-preferences legend { padding: 0; margin-bottom: 8px; font-size: var(--font-small); font-weight: 600; color: var(--text); }
+.job-option { border-radius: var(--radius-sm); border-color: var(--line-strong); background: var(--surface); }
+
+/* Library */
+.library-tabs button { text-transform: capitalize; }

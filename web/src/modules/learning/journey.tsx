@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Bookmark, Check, Sparkles, Target, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Bookmark, Check, CheckCircle2, ChevronDown, Circle, CircleDot, GraduationCap, ListChecks, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
 import {
   learningPaths,
   relatedLessons,
@@ -11,7 +11,7 @@ import type { Definition, Learning } from '../../../shared/schema';
 import { Badge, Empty, ErrorMessage } from '../../components/ui';
 import { useWorkspace, useWorkspaceCommand } from '../workspace/api';
 import { learningHref, lessonFormatLabel } from './navigation';
-import { ProgressBar, formatMinutes } from './course-progress';
+import { formatMinutes } from './course-progress';
 import { CollectionPicker } from '../workspace/collections';
 
 
@@ -430,13 +430,35 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
   );
 }
 
+/** "Chapter 2 · Title" → { number: 2, title: "Title" }; other titles keep their text. */
+function chapterParts(title: string, index: number) {
+  const match = title.match(/^(?:chapter|phase)\s*(\d+)\s*[·:.\-–]\s*(.+)$/i);
+  return match ? { number: Number(match[1]), title: match[2] } : { number: index + 1, title };
+}
+
+function CourseRing({ read, total }: { read: number; total: number }) {
+  const percent = total ? Math.round(read / total * 100) : 0;
+  return <span className={'course-ring' + (total && read === total ? ' is-complete' : '')} style={{ '--p': percent } as React.CSSProperties} aria-hidden="true">
+    {total && read === total ? <Check size={15} /> : <span>{percent}<small>%</small></span>}
+  </span>;
+}
+
+const courseFilters = [
+  { id: 'all', label: 'All' },
+  { id: 'career-move', label: 'Moving to Japan' },
+  { id: 'japan-career', label: 'Backend foundations' },
+  { id: 'topic-mastery', label: 'By topic' },
+  { id: 'custom', label: 'My plans' },
+] as const;
+
 export function LearningPaths({ state, courseID }: { state: Learning; courseID?: string | null }) {
   const query = useWorkspace(), command = useWorkspaceCommand();
-  const [filter, setFilter] = useState<'all' | 'career-move' | 'japan-career' | 'topic-mastery' | 'custom'>('all');
+  const [filter, setFilter] = useState<typeof courseFilters[number]['id']>('all');
   const [creating, setCreating] = useState(false);
   const [editingPlan, setEditingPlan] = useState<StudyPlan | null>(null);
   const [clonedDraft, setClonedDraft] = useState<StudyPlanDraft | null>(null);
   const completed = new Set(state.progress.filter(p => p.status === 'completed').map(p => p.lessonID));
+  const started = new Set(state.progress.filter(p => p.status === 'started').map(p => p.lessonID));
   const studyPlans = query.data?.studyPlans ?? [];
   const profile = query.data?.profile;
 
@@ -458,81 +480,123 @@ export function LearningPaths({ state, courseID }: { state: Learning; courseID?:
   }
   const paths = learningPaths.filter(path => filter !== 'custom' && (filter === 'all' || path.category === filter))
     .sort((a, b) => Number(b.id === profile?.pathID) - Number(a.id === profile?.pathID));
-  const lessonList = (lessons: readonly Definition[], id: string) => <ol className="reading-course-lessons">{lessons.map(lesson => <li key={lesson.id}>
-    <a href={learningHref({ view: 'paths', course: id, lesson: lesson.id, topic: lesson.topicID })}>
-      <span>{lesson.title}</span><span className="row-meta">{completed.has(lesson.id) ? 'Read' : lesson.estimatedMinutes + ' min'}</span>
-    </a>
-  </li>)}</ol>;
+  const lessonList = (lessons: readonly Definition[], id: string) => <ol className="course-lessons">{lessons.map(lesson => {
+    const status = completed.has(lesson.id) ? 'is-read' : started.has(lesson.id) ? 'is-started' : '';
+    return <li key={lesson.id} className={status}>
+      <a href={learningHref({ view: 'paths', course: id, lesson: lesson.id, topic: lesson.topicID })}>
+        {completed.has(lesson.id) ? <CheckCircle2 size={16} className="lesson-status is-read" aria-label="Read" />
+          : started.has(lesson.id) ? <CircleDot size={16} className="lesson-status is-started" aria-label="In progress" />
+            : <Circle size={16} className="lesson-status is-unread" aria-label="Unread" />}
+        <span className="course-lesson-title">{lesson.title}</span>
+        <span className="course-lesson-meta">{lesson.estimatedMinutes} min</span>
+      </a>
+    </li>;
+  })}</ol>;
+  const showPlans = filter === 'all' || filter === 'custom';
 
-  return <section className="reading-courses">
+  return <div className="courses-view">
     <ErrorMessage error={query.error ?? command.error} />
-    <div className="reading-courses-toolbar">
-      <label>Show<select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}>
-        <option value="all">All courses</option><option value="career-move">Moving to Japan</option><option value="japan-career">Backend foundations</option>
-        <option value="topic-mastery">By topic</option><option value="custom">My plans</option>
-      </select></label>
-      <button className="button secondary" onClick={() => { setEditingPlan(null); setClonedDraft(null); setCreating(true); }}>New plan</button>
+    <div className="courses-toolbar">
+      <div className="segmented" role="group" aria-label="Show courses">
+        {courseFilters.map(option => <button key={option.id} type="button" aria-pressed={filter === option.id} className={filter === option.id ? 'active' : ''}
+          onClick={() => setFilter(option.id)}>{option.label}</button>)}
+      </div>
+      <button className="button secondary" onClick={() => { setEditingPlan(null); setClonedDraft(null); setCreating(true); }}><Plus size={15} /> New reading plan</button>
     </div>
     {(creating || editingPlan) && <StudyPlanBuilder state={state} initialPlan={editingPlan} initialDraft={clonedDraft}
       onClose={() => { setCreating(false); setEditingPlan(null); setClonedDraft(null); }} />}
 
-    {(filter === 'all' || filter === 'custom') && studyPlans.map(plan => {
-      const lessons = plan.lessonIDs.flatMap(id => state.definitions.find(d => d.id === id) ?? []);
-      const next = lessons.find(lesson => !completed.has(lesson.id));
-      return <details key={plan.id} className="reading-course" open={plan.id === courseID || (!courseID && plan.active)}>
-        <summary><span><strong>{plan.title}</strong><span className="row-meta">{plan.active ? 'Active plan · ' : ''}{lessons.filter(d => completed.has(d.id)).length} of {lessons.length} read</span></span></summary>
-        <div className="reading-course-body">
-          {next && <a className="button primary" href={learningHref({ view: 'paths', course: plan.id, lesson: next.id, topic: next.topicID })}>Continue reading <ArrowRight size={15} /></a>}
-          {lessonList(lessons, plan.id)}
-          <details className="lesson-reader-details"><summary>Plan options</summary>
-            {plan.notes && <LessonProse text={plan.notes} />}
-            <div className="actions">
-              <button className="button secondary" disabled={command.isPending} onClick={() => togglePlanActive(plan)}>{plan.active ? 'Stop following' : 'Follow this plan'}</button>
-              <button className="button secondary" onClick={() => { setCreating(false); setClonedDraft(null); setEditingPlan(plan); }}>Edit plan</button>
-              <button className="text-link" disabled={command.isPending} onClick={() => command.mutate({ path: '/study-plans/' + encodeURIComponent(plan.id), method: 'DELETE', body: { expectedRecordRevision: plan.revision } })}>Delete plan</button>
-            </div>
-          </details>
-        </div>
-      </details>;
-    })}
-    {filter === 'custom' && !studyPlans.length && <Empty title="No custom plans yet.">Use New plan to choose your own lesson sequence.</Empty>}
-
-    {paths.map(path => {
-      const lessons = path.objectives.flatMap(key => state.definitions.find(d => d.objectiveKey === key) ?? []);
-      const next = lessons.find(lesson => !completed.has(lesson.id));
-      const active = profile?.pathID === path.id;
-      const readCount = lessons.filter(d => completed.has(d.id)).length;
-      const remaining = lessons.filter(d => !completed.has(d.id)).reduce((sum, d) => sum + d.estimatedMinutes, 0);
-      return <details key={path.id} className="reading-course" open={path.id === courseID || (!courseID && active)}>
-        <summary><span><strong>{path.title}</strong><span className="reading-course-description">{path.description}</span>
-          <span className="row-meta">{active ? 'Following · ' : ''}{readCount} of {lessons.length} read{remaining ? ` · ${formatMinutes(remaining)} of reading left` : ''}</span>
-          <ProgressBar value={readCount} total={lessons.length} label={path.title + ' reading progress'} /></span></summary>
-        <div className="reading-course-body">
-          <p>{path.introduction}</p>
-          <details className="lesson-reader-details"><summary>Before you begin</summary><p>{path.assumedKnowledge}</p></details>
-          <div className="actions">
-            {next && <a className="button primary" href={learningHref({ view: 'paths', course: path.id, lesson: next.id, topic: next.topicID })}>{readCount ? 'Continue reading' : 'Start reading'} <ArrowRight size={15} /></a>}
-            {!active && <button className="button secondary" disabled={command.isPending} onClick={() => choose(path.id)}>Follow course</button>}
+    {showPlans && (studyPlans.length > 0 || filter === 'custom') && <section className="learn-section" aria-labelledby="my-plans-title">
+      <header className="learn-section-head">
+        <span className="learn-section-icon" aria-hidden="true"><ListChecks size={16} /></span>
+        <div className="learn-section-title"><h2 id="my-plans-title">My reading plans</h2><p>Sequences you assembled yourself.</p></div>
+      </header>
+      {studyPlans.length ? <div className="course-list">{studyPlans.map(plan => {
+        const lessons = plan.lessonIDs.flatMap(id => state.definitions.find(d => d.id === id) ?? []);
+        const next = lessons.find(lesson => !completed.has(lesson.id));
+        const readCount = lessons.filter(d => completed.has(d.id)).length;
+        return <details key={plan.id} className={'course-card' + (plan.active ? ' is-followed' : '')} open={plan.id === courseID || (!courseID && plan.active)}>
+          <summary className="course-card-summary">
+            <CourseRing read={readCount} total={lessons.length} />
+            <span className="course-card-main">
+              <span className="course-card-title-row"><strong>{plan.title}</strong>{plan.active && <span className="badge info">Active plan</span>}<span className="badge">Custom</span></span>
+              <span className="row-meta">{lessons.length} lessons · {readCount} read{plan.weeklyTarget ? ` · ${plan.weeklyTarget} per week` : ''}</span>
+            </span>
+            <ChevronDown size={18} className="course-card-chevron" aria-hidden="true" />
+          </summary>
+          <div className="course-card-body">
+            {next && <div className="actions"><a className="button primary" href={learningHref({ view: 'paths', course: plan.id, lesson: next.id, topic: next.topicID })}>{readCount ? 'Continue reading' : 'Start reading'} <ArrowRight size={15} /></a></div>}
+            {lessonList(lessons, plan.id)}
+            <details className="reader-disclosure"><summary>Plan options</summary>
+              {plan.notes && <LessonProse text={plan.notes} />}
+              <div className="actions">
+                <button className="button secondary" disabled={command.isPending} onClick={() => togglePlanActive(plan)}>{plan.active ? 'Stop following' : 'Follow this plan'}</button>
+                <button className="button secondary" onClick={() => { setCreating(false); setClonedDraft(null); setEditingPlan(plan); }}>Edit plan</button>
+                <button className="text-link" disabled={command.isPending} onClick={() => command.mutate({ path: '/study-plans/' + encodeURIComponent(plan.id), method: 'DELETE', body: { expectedRecordRevision: plan.revision } })}>Delete plan</button>
+              </div>
+            </details>
           </div>
-          {path.phases.map(phase => {
-            const phaseLessons = phase.objectives.flatMap(key => state.definitions.find(d => d.objectiveKey === key) ?? []);
-            return <details className="reading-course-phase" key={phase.title} open={!!next && phaseLessons.some(d => d.id === next.id)}>
-              <summary>{phase.title}<span className="row-meta">{phaseLessons.filter(d => completed.has(d.id)).length} / {phaseLessons.length}</span></summary>
-              <p className="muted">{phase.summary}</p>
-              {lessonList(phaseLessons, path.id)}
-            </details>;
-          })}
-          {lessons.length < path.objectives.length && <p className="footnote">Some lessons are unavailable in this imported catalog.</p>}
-          <details className="lesson-reader-details"><summary>Course options</summary>
-            <p className="muted">{path.japanNote}</p>
-            <div className="actions"><button className="button secondary" onClick={() => customizeTrack(path)}>Customize sequence</button>
-              {active && <button className="text-link" disabled={command.isPending} onClick={() => choose(null)}>Stop following</button>}
+        </details>;
+      })}</div> : <Empty title="No custom plans yet.">Use New reading plan to choose your own lesson sequence.</Empty>}
+    </section>}
+
+    {paths.length > 0 && <section className="learn-section" aria-labelledby="courses-title">
+      <header className="learn-section-head">
+        <span className="learn-section-icon" aria-hidden="true"><GraduationCap size={16} /></span>
+        <div className="learn-section-title"><h2 id="courses-title">Courses</h2><p>Authored sequences, in chapters, from first principles to production.</p></div>
+      </header>
+      <div className="course-list">{paths.map(path => {
+        const lessons = path.objectives.flatMap(key => state.definitions.find(d => d.objectiveKey === key) ?? []);
+        const next = lessons.find(lesson => !completed.has(lesson.id));
+        const active = profile?.pathID === path.id;
+        const readCount = lessons.filter(d => completed.has(d.id)).length;
+        const remaining = lessons.filter(d => !completed.has(d.id)).reduce((sum, d) => sum + d.estimatedMinutes, 0);
+        return <details key={path.id} className={'course-card' + (active ? ' is-followed' : '')} open={path.id === courseID || (!courseID && active)}>
+          <summary className="course-card-summary">
+            <CourseRing read={readCount} total={lessons.length} />
+            <span className="course-card-main">
+              <span className="course-card-title-row"><strong>{path.title}</strong>{active && <span className="badge info">Following</span>}</span>
+              <span className="course-card-description">{path.description}</span>
+              <span className="row-meta">{lessons.length} lessons · {path.phases.length} chapters · {readCount} read{remaining ? ` · ${formatMinutes(remaining)} left` : ''}</span>
+            </span>
+            <ChevronDown size={18} className="course-card-chevron" aria-hidden="true" />
+          </summary>
+          <div className="course-card-body">
+            <p className="course-card-intro">{path.introduction}</p>
+            <div className="actions">
+              {next && <a className="button primary" href={learningHref({ view: 'paths', course: path.id, lesson: next.id, topic: next.topicID })}>{readCount ? 'Continue reading' : 'Start reading'} <ArrowRight size={15} /></a>}
+              {!active && <button className="button secondary" disabled={command.isPending} onClick={() => choose(path.id)}>Follow course</button>}
             </div>
-          </details>
-        </div>
-      </details>;
-    })}
-  </section>;
+            <details className="reader-disclosure"><summary>Before you begin</summary><p>{path.assumedKnowledge}</p></details>
+            <ol className="course-chapters">{path.phases.map((phase, phaseIndex) => {
+              const phaseLessons = phase.objectives.flatMap(key => state.definitions.find(d => d.objectiveKey === key) ?? []);
+              const phaseRead = phaseLessons.filter(d => completed.has(d.id)).length;
+              const chapter = chapterParts(phase.title, phaseIndex);
+              const complete = phaseLessons.length > 0 && phaseRead === phaseLessons.length;
+              return <li key={phase.title} className={'course-chapter' + (complete ? ' is-complete' : '')}>
+                <details open={!!next && phaseLessons.some(d => d.id === next.id)}>
+                  <summary>
+                    <span className="course-chapter-num">{complete ? <Check size={13} /> : chapter.number}</span>
+                    <span className="course-chapter-title"><span className="course-chapter-label">Chapter {chapter.number}</span>{chapter.title}</span>
+                    <span className="course-chapter-count">{phaseRead} / {phaseLessons.length}</span>
+                  </summary>
+                  <p className="course-chapter-summary">{phase.summary}</p>
+                  {lessonList(phaseLessons, path.id)}
+                </details>
+              </li>;
+            })}</ol>
+            {lessons.length < path.objectives.length && <p className="footnote">Some lessons are unavailable in this imported catalog.</p>}
+            <details className="reader-disclosure"><summary>Course options</summary>
+              <p className="muted">{path.japanNote}</p>
+              <div className="actions"><button className="button secondary" onClick={() => customizeTrack(path)}>Customize sequence</button>
+                {active && <button className="text-link" disabled={command.isPending} onClick={() => choose(null)}>Stop following</button>}
+              </div>
+            </details>
+          </div>
+        </details>;
+      })}</div>
+    </section>}
+  </div>;
 }
 
 export function ExploreLessons({ state, query }: { state: Learning; query: string }) {

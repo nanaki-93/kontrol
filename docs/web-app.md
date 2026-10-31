@@ -57,15 +57,19 @@ then start. The time windows stay within the selected budget. A short window can
 begin a longer lesson; checking off a step never completes the lesson itself.
 The current day’s session persists in SQLite. Complete or skip a step, undo a
 check-off, or preview a replacement session. Lesson completions after
-the session started also count toward that step. A **My daily session** link
-returns from other pages. Dates follow the browser’s local day.
+the session started also count toward that step. A **Daily session** button in
+the top bar returns from other pages. Dates follow the browser’s local day.
 
-The **Browse Learning, News & opportunities** disclosure contains the broader
-module shortcuts and job follow-ups. Loading and unavailable states do not claim
-that there is no work to do. The widgets below provide more detail.
-It seeds no personal activity. **Customize** lets you show/hide,
-move earlier/later, and select half/full width for each widget. Layout changes
-save in SQLite. Hiding a widget leaves its full page and data available.
+Above the session, a four-number strip shows lessons read this week against the
+weekly target, unread briefing stories, minutes focused today and active
+applications (or follow-ups due). Beside the session, **Up next** lists the next
+lesson, the lead briefing story and the most urgent job step. **Courses for your
+goal** follows, then **Modules** with the widgets. Loading and unavailable states
+do not claim that there is no work to do. It seeds no personal activity.
+**Modules → Customize** lets you show/hide, move earlier/later, and select
+half/full width for each widget; hidden widgets stay hidden until you choose
+**Show hidden**. Layout changes save in SQLite. Hiding a widget leaves its full
+page and data available.
 
 The primary navigation is **Today, Learning, News**. Jobs, Library, Focus
 and Projects remain available as utilities; a compact Focus timer can be opened
@@ -88,10 +92,14 @@ review uses the current browser time zone and a Monday week boundary, showing
 read lessons, saved stories and application stage changes.
 Due application follow-ups are surfaced on Today; they do not schedule background
 notifications or send messages. Weekly totals stay visible, with the activity
-list under **Activity**. The interface uses dark slate surfaces, coral actions
-and accents, rounded panels and local system fonts. Green indicates success and
-amber indicates warnings; text and symbols also identify states. Explore reuses
-this palette rather than introducing another theme.
+list under **Activity**. The interface has one calm design system with a light
+and a dark mode: **Settings → Appearance** chooses System, Light or Dark, and the
+top-bar button switches between light and dark. The choice is stored in this
+browser; an earlier “vibe” choice carries over as its light or dark mode. Neutral
+surfaces, one indigo accent and local system fonts keep pages quiet; module
+colours (News blue, Learning indigo, Focus green, Jobs amber) only mark small
+icons and progress. Green indicates success, amber warnings and red errors; text
+and symbols also identify states. Explore uses the same palette.
 
 Pages use titles, short descriptions and relevant actions. Today displays a
 saved personal goal as user content. Empty states use a brief status and an
@@ -113,21 +121,30 @@ explanations, exercises, source excerpts and personal notes remain available.
 
 ### Lessons, courses and reading history
 
-Learning has three views: **Lessons**, **Courses**, and **History**. Lessons shows
-one continuation link and a single catalog, with topic, search, and read-status
-selectors. It does not repeat discovery cards, topic dashboards, format badges,
-and a full syllabus in the same view. Counts come from the current catalog.
+Learning has three views: **Lessons**, **Courses**, and **History**. Lessons has
+three visually distinct blocks: a highlighted **Continue reading / Up next** card
+with the single next action, **Courses for your goal**, and the **Lesson catalog**.
+Each section opens with an icon, a title and a one-line description. The catalog
+uses topic chips with counts, a search field and an All / Unread / Read switch;
+lessons are grouped by subject (or by topic across all topics) in one list, and
+every row shows the same read / in progress / unread icon. It does not repeat
+discovery cards, topic dashboards, format badges, and a full syllabus in the same
+view. Counts come from the current catalog.
 
 The lesson reader uses one column with a concept introduction, foundational
 explanation, mechanisms and diagram, an example with a visible walkthrough,
-assumptions, and connections to related ideas. These are authored chapters,
+assumptions, and connections to related ideas. Sections are numbered and each
+opens with a rule, so they never run together; an **In this lesson** list links
+to them, and the footer names the next lesson beside **Mark as read & continue**. These are authored chapters,
 independent of the retained legacy question and answer fields. Sources, saved
 notes, bookmarking, and edition options live in disclosures. There are no
 exercise prompts, quizzes, answer forms, self-checks, recall drills, or required
 projects. Back, Previous, and read/continue provide the primary navigation.
 
-Courses open to an introduction explaining their progression, assumed knowledge,
-and chapter summaries with ordered lessons. The followed course and its next
+Courses are cards with a reading-progress ring; **My reading plans** and
+authored **Courses** are separate sections. A course opens to an introduction
+explaining its progression, assumed knowledge, and numbered chapters with
+summaries and ordered lessons. The followed course and its next
 chapter open first. Custom plans can be created, edited, reordered, followed, or
 deleted. Opening a lesson from a course preserves that sequence even when another
 course is followed. Started work and active custom plans retain their priority
@@ -264,7 +281,7 @@ and read-state changes are disabled while notes have unsaved edits so those
 actions cannot remove the edited card from a filtered list. Preference drafts
 also survive background updates and offer conflict resolution.
 
-The shared slate/coral styling uses prominent headlines and quieter secondary
+The shared styling uses prominent headlines and quieter secondary
 controls. Lesson lists show titles, reading status and duration;
 job cards pair estimated fit with expandable **Match details**. Shared text sizes keep nested badges and metadata
 readable; **Text size → Large** scales those sizes along with body copy. Reading text
@@ -814,6 +831,7 @@ and [Mammoth raw text extraction](https://github.com/mwilliamson/mammoth.js#extr
       src/app/                  shell, dashboard, module manifest
       src/modules/<feature>/    page/widget components and module query hook
       src/components/           small shared display and control components
+      src/styles/               design tokens, base, shell, shared components and page styles
       src/lib/                  same-origin API client and query invalidation
       shared/                   schemas, DTOs, date/interval helpers
       server/modules/           independently registered feature APIs
@@ -831,6 +849,14 @@ The shared workspace API owns durable bookmarks, applications, notes, goals and
 reviews. The library and Today use the same query cache as feature pages.
 Schemas and deterministic recommendation/grouping helpers live in
 shared/workspace.ts; routes live in server/modules/workspace.ts.
+
+Styles are split by layer and imported in order from src/styles.css:
+tokens.css (light/dark colour tokens), base.css (reset, type, form controls),
+shell.css (sidebar and top bar), components.css (page header, panels, buttons,
+badges, tabs, segmented controls, feedback states), then page files
+(learning.css, today.css, news.css, modules.css) and pages.css for page-level
+tuning. Use the tokens rather than literal colours so both modes stay correct;
+module colours are for small identifiers only.
 
 To add a module:
 

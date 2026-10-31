@@ -5,6 +5,36 @@ originally recorded. They describe the implementation at each checkpoint, not
 current requirements. Follow [AGENTS.md](../AGENTS.md) for validation policy and
 the [web guide](web-app.md) for current behavior.
 
+## Validation evidence — 2026-10-31 · UI refresh: light/dark design system and Learning hierarchy
+
+The stylesheet was rebuilt as layered files under `web/src/styles/` with one
+light/dark token set (System, Light or Dark in Settings; a top-bar toggle). The
+eight "vibes", surface styles, backdrops and the Vibe Studio were removed; an
+earlier vibe choice maps to its light or dark mode. Learning gained distinct
+sections (Continue, Courses for your goal, Lesson catalog), status icons in every
+list, grouped catalog rows, course cards with progress rings and numbered
+chapters, and a reader with numbered, ruled sections. Today was reduced to a
+glance strip, the daily session, **Up next**, goal courses and modules; hidden
+modules now stay hidden until **Show hidden** is chosen. News, Jobs, Settings
+and the other pages adopt the same components; unused legacy CSS was dropped.
+
+Selected non-GUI validation from `web/` after the changes (isolated copy):
+
+```sh
+npx tsc --noEmit
+npm test
+npm run build
+npm run test:go-lessons
+```
+
+Results: TypeScript passed; `npm test` reported **462 tests, 460 passed,
+0 failed, 0 cancelled, 2 skipped** (the two optional installed-PI fixture tests,
+skipped without `KONTROL_TEST_PI_COMMAND`); the Vite production build passed;
+the Go lesson fixtures passed. At the user's request, page screenshots were
+reviewed from a disposable copy running against a throwaway database with
+fake feeds; no production data was used. That visual review is design evidence,
+not a validation gate.
+
 ## Validation evidence — 2026-10-31 · catalog v9, Japan career course and Learning/Today UI
 
 Catalog v9 adds 24 reading-native lessons (124 total, eleven topics) and two

@@ -29,7 +29,7 @@ export function LibraryPage() {
   }) : [];
   const notes = state.notes.filter(n => contains('note', n.id) && (kind === 'all' || kind === 'notes' || n.kind === kind) && match(n.title + ' ' + n.body + ' ' + (n.url ?? '')));
   const count = articles.length + jobs.length + lessons.length + notes.length;
-  return <><PageHeader eyebrow="KEEP WHAT MATTERS" title="Saved library" description="Reading, lessons, opportunities, and your own notes in one searchable place."
+  return <><PageHeader title="Saved library" description="Reading, lessons, opportunities, and your own notes in one searchable place."
     action={<button className="button secondary" onClick={() => setAdding(!adding)}>{adding ? 'Close editor' : 'Add note or link'}</button>} />
     <CollectionManager selected={collectionID} onSelect={selectCollection} />
     {adding && <div className="panel"><NoteEditor onClose={() => setAdding(false)} /></div>}

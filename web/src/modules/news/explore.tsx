@@ -142,7 +142,7 @@ export function ExplorePage() {
   return <section className="news-explore" aria-labelledby="explore-title">
     <div className="panel">
       <header className="explore-intro">
-        <div><p className="eyebrow">A LITTLE BEYOND YOUR USUAL READING</p>
+        <div>
           <h2 id="explore-title">Follow your curiosity.</h2>
           <p className="muted">New directions connected to what you already care about. Explore first. Follow only what stays interesting.</p>
         </div>

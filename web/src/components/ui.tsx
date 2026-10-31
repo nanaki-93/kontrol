@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react';
-import { AlertCircle, ArrowUpRight, LoaderCircle } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, Inbox, LoaderCircle } from 'lucide-react';
 
 export function ErrorMessage({ error }: { error: unknown }) {
   if (!error) return null;
@@ -13,9 +13,9 @@ export function DraftConflict({ children, onReload, onKeep }: { children: ReactN
       <button type="button" className="button secondary" onClick={onKeep}>Keep my edits</button></div>
   </div>;
 }
-export function Loading() { return <div className="loading" role="status"><LoaderCircle size={18} className="spin" /> Loading your workspace…</div>; }
+export function Loading() { return <div className="loading" role="status"><LoaderCircle size={18} className="spin" /> Loading…</div>; }
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
-  return <div className="empty"><div className="empty-mark" aria-hidden="true">⌁</div><h3>{title}</h3>{children && <p>{children}</p>}{action}</div>;
+  return <div className="empty"><div className="empty-mark" aria-hidden="true"><Inbox size={18} /></div><h3>{title}</h3>{children && <p>{children}</p>}{action}</div>;
 }
 export function PageHeader({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description: string; action?: ReactNode }) {
   return <header className="page-header"><div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1>{title}</h1><p>{description}</p></div>{action && <div className="header-actions">{action}</div>}</header>;

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { learningPaths, type WorkspaceProfile } from '../../../shared/workspace';
 import { useLearning } from '../learning/api';
-import { Badge, ErrorMessage, Loading } from '../../components/ui';
+import { ErrorMessage, Loading } from '../../components/ui';
 import { useWorkspace, useWorkspaceCommand } from './api';
 
 function ProfileForm({ profile }: { profile: WorkspaceProfile }) {
@@ -22,7 +22,7 @@ function ProfileForm({ profile }: { profile: WorkspaceProfile }) {
     } catch { /* Keep every field available for correction. */ }
   }
   return <form className="panel editor" onSubmit={event => void submit(event)} onChange={() => setSaved(false)}>
-    <div className="section-title"><h2>Your goals and interests</h2><Badge>Shared across your workspace</Badge></div>
+    <div className="section-title"><div><h2>Your goal</h2><p className="muted">Shared across Today, Learning, News and Jobs.</p></div></div>
     <label>What are you working toward?<input maxLength={500} value={draft.goal} onChange={e => setDraft({ ...draft, goal: e.target.value })} placeholder="Build confidence for my next backend role" /></label>
     <div className="form-grid"><label>Target roles · up to five, one per line<textarea rows={3} value={roles} onChange={e => setRoles(e.target.value)} placeholder="Backend engineer" /></label>
       <label>Interests · up to twelve, one per line<textarea rows={3} value={interests} onChange={e => setInterests(e.target.value)} placeholder="Go\nDistributed systems" /></label></div>

@@ -1,0 +1,166 @@
+/*
+ * Design tokens. One calm system with a light and a dark mode.
+ * `data-theme` on <html> pins a mode; without it the OS preference applies.
+ * Module colours are reserved for small identifiers (icons, dots, progress),
+ * never for large surfaces, so sections stay distinguishable without noise.
+ */
+:root {
+  color-scheme: light;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --heading-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --serif: "New York", "Iowan Old Style", "Charter", Georgia, "Times New Roman", serif;
+
+  --bg: #f7f8fa;
+  --bg-glow: none;
+  --sidebar: #f1f2f5;
+  --surface: #ffffff;
+  --raised: #f4f5f7;
+  --hover: #eceef2;
+  --inset: #f6f7f9;
+  --line: #e4e6eb;
+  --line-strong: #d0d4dc;
+  --text: #16181d;
+  --muted: #555c68;
+  --subtle: #7b8290;
+
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef0ff;
+  --accent-line: #c7cbfb;
+  --accent-solid: #4f46e5;
+  --on-accent: #ffffff;
+
+  --green: #15803d;
+  --green-soft: #ecfbf1;
+  --green-line: #b4e6c5;
+  --warning: #b45309;
+  --warning-soft: #fff7e8;
+  --warning-line: #f6d697;
+  --red: #c62828;
+  --red-soft: #fdf0f0;
+  --red-line: #f3c2c2;
+
+  --news-accent: #0369a1;
+  --news-soft: #e9f5fc;
+  --news-line: #b7dcf0;
+  --learning-accent: #4f46e5;
+  --learning-soft: #eef0ff;
+  --learning-line: #c7cbfb;
+  --focus-accent: #047857;
+  --focus-soft: #e8f8f1;
+  --focus-line: #ade3cb;
+  --jobs-accent: #b45309;
+  --jobs-soft: #fff6e6;
+  --jobs-line: #f4d49a;
+  --projects-accent: #be123c;
+  --projects-soft: #fdeef2;
+  --projects-line: #f5bfcd;
+
+  --radius-lg: 12px;
+  --radius-md: 10px;
+  --radius-sm: 8px;
+  --card-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --card-shadow-hover: 0 2px 8px rgba(16, 24, 40, 0.07);
+  --shadow-sm: var(--card-shadow);
+  --shadow-card: var(--card-shadow-hover);
+  --shadow-lg: 0 16px 40px rgba(16, 24, 40, 0.14), 0 2px 6px rgba(16, 24, 40, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1114;
+    --sidebar: #131519;
+    --surface: #171a1f;
+    --raised: #1d2026;
+    --hover: #242830;
+    --inset: #13151a;
+    --line: #262a31;
+    --line-strong: #363b45;
+    --text: #e8eaee;
+    --muted: #a3a9b4;
+    --subtle: #79808c;
+    --accent: #9599fb;
+    --accent-hover: #b0b3fc;
+    --accent-soft: rgba(129, 134, 248, 0.14);
+    --accent-line: rgba(149, 153, 251, 0.4);
+    --accent-solid: #5b5ef0;
+    --on-accent: #ffffff;
+    --green: #4ade80;
+    --green-soft: rgba(74, 222, 128, 0.11);
+    --green-line: rgba(74, 222, 128, 0.32);
+    --warning: #fbbf24;
+    --warning-soft: rgba(251, 191, 36, 0.11);
+    --warning-line: rgba(251, 191, 36, 0.32);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.11);
+    --red-line: rgba(248, 113, 113, 0.34);
+    --news-accent: #5cc4f5;
+    --news-soft: rgba(92, 196, 245, 0.11);
+    --news-line: rgba(92, 196, 245, 0.32);
+    --learning-accent: #9599fb;
+    --learning-soft: rgba(149, 153, 251, 0.12);
+    --learning-line: rgba(149, 153, 251, 0.34);
+    --focus-accent: #4ade9b;
+    --focus-soft: rgba(74, 222, 155, 0.11);
+    --focus-line: rgba(74, 222, 155, 0.32);
+    --jobs-accent: #fbbf24;
+    --jobs-soft: rgba(251, 191, 36, 0.11);
+    --jobs-line: rgba(251, 191, 36, 0.32);
+    --projects-accent: #fb7f98;
+    --projects-soft: rgba(251, 127, 152, 0.11);
+    --projects-line: rgba(251, 127, 152, 0.32);
+    --card-shadow: none;
+    --card-shadow-hover: none;
+    --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1114;
+  --sidebar: #131519;
+  --surface: #171a1f;
+  --raised: #1d2026;
+  --hover: #242830;
+  --inset: #13151a;
+  --line: #262a31;
+  --line-strong: #363b45;
+  --text: #e8eaee;
+  --muted: #a3a9b4;
+  --subtle: #79808c;
+  --accent: #9599fb;
+  --accent-hover: #b0b3fc;
+  --accent-soft: rgba(129, 134, 248, 0.14);
+  --accent-line: rgba(149, 153, 251, 0.4);
+  --accent-solid: #5b5ef0;
+  --on-accent: #ffffff;
+  --green: #4ade80;
+  --green-soft: rgba(74, 222, 128, 0.11);
+  --green-line: rgba(74, 222, 128, 0.32);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.11);
+  --warning-line: rgba(251, 191, 36, 0.32);
+  --red: #f87171;
+  --red-soft: rgba(248, 113, 113, 0.11);
+  --red-line: rgba(248, 113, 113, 0.34);
+  --news-accent: #5cc4f5;
+  --news-soft: rgba(92, 196, 245, 0.11);
+  --news-line: rgba(92, 196, 245, 0.32);
+  --learning-accent: #9599fb;
+  --learning-soft: rgba(149, 153, 251, 0.12);
+  --learning-line: rgba(149, 153, 251, 0.34);
+  --focus-accent: #4ade9b;
+  --focus-soft: rgba(74, 222, 155, 0.11);
+  --focus-line: rgba(74, 222, 155, 0.32);
+  --jobs-accent: #fbbf24;
+  --jobs-soft: rgba(251, 191, 36, 0.11);
+  --jobs-line: rgba(251, 191, 36, 0.32);
+  --projects-accent: #fb7f98;
+  --projects-soft: rgba(251, 127, 152, 0.11);
+  --projects-line: rgba(251, 127, 152, 0.32);
+  --card-shadow: none;
+  --card-shadow-hover: none;
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}

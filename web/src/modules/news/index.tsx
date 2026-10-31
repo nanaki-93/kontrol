@@ -31,9 +31,8 @@ export function NewsPage() {
   return (
     <div className="news-page">
       <PageHeader
-        eyebrow="STAY INFORMED, STAY CURIOUS"
-        title="Newsroom & Reader"
-        description="Your interactive daily briefing, cross-source perspectives, topic discovery, and personal reading dossier."
+        title="News"
+        description="A short daily briefing from your interests and feeds, plus discovery and saved reading."
       />
       <nav className="tabs page-tabs news-tabs" aria-label="News views">
         <button
@@ -42,7 +41,7 @@ export function NewsPage() {
           onClick={() => navigateNewsView('briefing')}
         >
           <BookOpen size={15} />
-          <span>Daily briefing</span>
+          <span>Briefing</span>
           {stories.length > 0 && <span className="tab-count">{stories.length}</span>}
         </button>
         <button
@@ -61,7 +60,7 @@ export function NewsPage() {
           onClick={() => navigateNewsView('explore')}
         >
           <Sparkles size={15} />
-          <span>AI Explore</span>
+          <span>Explore</span>
         </button>
         <button
           className={view === 'saved' ? 'active' : ''}
@@ -69,7 +68,7 @@ export function NewsPage() {
           onClick={() => navigateNewsView('saved')}
         >
           <Bookmark size={15} />
-          <span>Saved for later</span>
+          <span>Saved</span>
           {savedCount > 0 && <span className="tab-count">{savedCount}</span>}
         </button>
         <button
@@ -78,14 +77,12 @@ export function NewsPage() {
           onClick={() => navigateNewsView('feeds')}
         >
           <Rss size={15} />
-          <span>Saved feeds</span>
+          <span>Feeds</span>
           {feedsCount > 0 && <span className="tab-count">{feedsCount}</span>}
         </button>
       </nav>
       {view === 'briefing' ? (
-        <div className="panel">
-          <Briefing />
-        </div>
+        <Briefing />
       ) : view === 'discover' ? (
         <DiscoveryPage />
       ) : view === 'explore' ? (

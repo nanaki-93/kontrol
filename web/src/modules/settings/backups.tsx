@@ -12,7 +12,7 @@ export function BackupSettings() {
     setDownloading(true); setError(null);
     try { download(name, await api('/settings/backups/' + encodeURIComponent(name))); } catch (error) { setError(error as Error); } finally { setDownloading(false); }
   }
-  return <section className="panel backup-settings"><div className="section-title"><div><p className="eyebrow">PEACE OF MIND</p><h2>Local backups</h2></div><HardDrive size={23} className="accent-text" /></div>
+  return <section className="panel backup-settings"><div className="section-title"><div><h2>Local backups</h2><p className="muted">Automatic daily copies of your workspace on this Mac.</p></div><HardDrive size={20} className="accent-text" /></div>
     {query.isPending ? <Loading /> : status && <><div className="backup-health"><span className={'status-dot ' + (status.error || !status.lastSuccess ? 'offline' : '')} /><div><strong>{status.lastSuccess ? 'Last successful backup' : 'Create your first recovery copy'}</strong><p className="row-meta">{status.lastSuccess ? new Date(status.lastSuccess).toLocaleString() : 'A saved copy lets you recover earlier work.'}</p></div>{status.lastSuccess && !status.error && <Check size={18} />}</div>
       <label className="checkbox-label"><input type="checkbox" checked={status.enabled} disabled={command.isPending || !status.directory} onChange={e => command.mutate({ path: '/settings/backups', method: 'PUT', body: { enabled: e.target.checked } })} />Back up automatically once a day</label>
       <p className="footnote">While Kontrol is running, keep the latest {status.retention} copies. Missed backups are made when you next start it. Browser drafts are included after you save them to the workspace.</p>

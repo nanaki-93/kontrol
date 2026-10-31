@@ -48,7 +48,7 @@ export function ProjectsPage() {
     catch { /* Keep path for correction. */ }
   }
   function select(id: string) { setSelected(id); setFeature(null); setRemove(false); setTab('features'); }
-  return <><PageHeader eyebrow="KEEP THE BIGGER PICTURE CLOSE" title="Projects" description="Your local repositories, with a clear next step."
+  return <><PageHeader title="Projects" description="Your local repositories, with a clear next step."
     action={<><button className="button secondary" onClick={() => void query.refetch()} disabled={query.isFetching}><RefreshCw size={16} /> Refresh</button><button className="button primary" onClick={() => setAdd(!add)}><Plus size={17} /> Connect folder</button></>} />
     {add && <form className="panel editor" onSubmit={connect}><h2>Connect a local project</h2><p className="muted">Enter the folder containing .kontrol/project.yaml. Project files stay in that folder.</p>
       <label>Absolute folder path<input required value={path} onChange={e => setPath(e.target.value)} placeholder="/Users/you/Projects/my-project" /></label>

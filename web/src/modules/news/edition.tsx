@@ -195,7 +195,7 @@ function InteractiveStoryDossier({
       <div className="dossier-toolbar">
         <div className="dossier-Position">
           <span className="story-number">{String(index + 1).padStart(2, '0')}</span>
-          <span className="eyebrow">STORY {index + 1} OF {total}</span>
+          <span className="eyebrow">Story {index + 1} of {total}</span>
           {index === 0 && <Badge tone="info">Lead Story</Badge>}
           <Badge tone={group.context.kind === 'recent' ? '' : 'info'}>
             <EditionContextLabel context={group.context} />
@@ -305,7 +305,7 @@ function InteractiveStoryDossier({
 
         {group.context.kind !== 'recent' && (
           <div className="dossier-why-card">
-            <span className="eyebrow"><Sparkles size={12} /> WHY THIS IS IN YOUR EDITION</span>
+            <span className="eyebrow"><Sparkles size={12} /> Why this story</span>
             <p>
               Selected for <strong>{group.context.label}</strong> based on your active workspace interests and freshness ranking.
             </p>
@@ -318,7 +318,7 @@ function InteractiveStoryDossier({
           <section className="dossier-perspectives" aria-label="Cross-source perspectives">
             <div className="section-title">
               <div>
-                <span className="eyebrow"><Layers size={12} /> MULTI-SOURCE PERSPECTIVES</span>
+                <span className="eyebrow"><Layers size={12} /> Other sources</span>
                 <h4>How {group.related.length} other {group.related.length === 1 ? 'publisher covers' : 'publishers cover'} this story</h4>
               </div>
               <Badge>{group.related.length + 1} total sources</Badge>
@@ -350,8 +350,7 @@ function InteractiveStoryDossier({
         <section className="dossier-engagement-section" aria-label="Active reading and notes">
           <div className="section-title">
             <div>
-              <span className="eyebrow">ACTIVE READING &amp; WORKSPACE CAPTURE</span>
-              <h4>Bookmark, Annotate &amp; Connect</h4>
+              <h4>Save &amp; take notes</h4>
             </div>
           </div>
           <ArticleActions key={urlKey} article={group.lead} compact={false} defaultNotesOpen />
@@ -482,7 +481,6 @@ export function Edition({ groups, news, workspace }: { groups: EditionStory[]; n
     visible.findIndex(g => canonicalURL(g.lead.url) === selectedUrl)
   );
   const activeGroup = visible[activeIndex] ?? visible[0];
-  const progressPct = groups.length > 0 ? Math.round((readCount / groups.length) * 100) : 0;
 
   function selectByIndex(idx: number) {
     const target = visible[idx];
@@ -507,101 +505,64 @@ export function Edition({ groups, news, workspace }: { groups: EditionStory[]; n
       <header className="edition-header">
         <div className="edition-header-top">
           <div>
-            <div className="edition-eyebrow">INTERACTIVE DAILY EDITION · {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase()}</div>
-            <h2>Your Personal Newsroom &amp; Reader</h2>
-            <p className="muted" style={{ marginBottom: 0 }}>
-              Read actively with structured key takeaways, multi-source comparisons, and side-by-side reflection notes.
+            <h2>Today’s briefing</h2>
+            <p className="edition-header-meta">
+              <span>{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+              <span>{groups.length} {groups.length === 1 ? 'story' : 'stories'}{workspace ? ` · ${readCount} read` : ' · read status unavailable'}</span>
+              {checked && <span>Updated {new Date(checked).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>}
             </p>
           </div>
-          <div className="actions">
-            <button
-              className="button primary"
-              disabled={busy || (!hasFeeds && !hasInterests)}
-              onClick={() => refresh.mutate()}
-            >
-              <RefreshCw size={15} className={busy ? 'spin' : ''} />
-              {busy ? 'Refreshing…' : 'Refresh briefing'}
-            </button>
-          </div>
+          <button
+            className="button secondary"
+            disabled={busy || (!hasFeeds && !hasInterests)}
+            onClick={() => refresh.mutate()}
+          >
+            <RefreshCw size={15} className={busy ? 'spin' : ''} />
+            {busy ? 'Refreshing…' : 'Refresh'}
+          </button>
         </div>
 
         {groups.length > 0 && (
           <div className="edition-progress-strip">
-            <div className="edition-progress-info">
-              <div className="row-spread">
-                <strong>
-                  Edition Progress: {readCount} of {groups.length} stories read ({progressPct}%)
-                </strong>
-                {readCount < groups.length ? (
-                  <button
-                    type="button"
-                    className="text-link"
-                    onClick={() => {
-                      const firstUnread = visible.findIndex(g => !isStoryRead(g));
-                      if (firstUnread !== -1) selectByIndex(firstUnread);
-                    }}
-                  >
-                    Jump to next unread →
-                  </button>
-                ) : (
-                  <Badge tone="success" icon={Check}>Edition complete!</Badge>
-                )}
-              </div>
-              <progress className="weekly-progress" value={readCount} max={Math.max(1, groups.length)} />
-            </div>
+            <progress className="weekly-progress" aria-label={`${readCount} of ${groups.length} stories read`} value={readCount} max={Math.max(1, groups.length)} />
+            <span className="edition-progress-info">{readCount} of {groups.length} read</span>
+            {readCount < groups.length ? (
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  const firstUnread = visible.findIndex(g => !isStoryRead(g));
+                  if (firstUnread !== -1) selectByIndex(firstUnread);
+                }}
+              >
+                Next unread →
+              </button>
+            ) : (
+              <Badge tone="success" icon={Check}>All read</Badge>
+            )}
           </div>
         )}
 
         <div className="newsroom-mode-bar">
-          <div className="reader-mode-pills" role="group" aria-label="Reading layout mode">
-            <button
-              type="button"
-              className={'reader-mode-btn ' + (readerMode === 'split' ? 'active' : '')}
-              onClick={() => setReaderMode('split')}
-              aria-pressed={readerMode === 'split'}
-            >
-              <Columns size={14} />
-              <span>Split Reader</span>
+          <div className="segmented reader-mode-pills" role="group" aria-label="Reading layout">
+            <button type="button" className={readerMode === 'split' ? 'active' : ''} onClick={() => setReaderMode('split')} aria-pressed={readerMode === 'split'}>
+              <Columns size={14} /><span>Reader</span>
             </button>
-            <button
-              type="button"
-              className={'reader-mode-btn ' + (readerMode === 'deck' ? 'active' : '')}
-              onClick={() => setReaderMode('deck')}
-              aria-pressed={readerMode === 'deck'}
-            >
-              <BookOpen size={14} />
-              <span>Focus Deck</span>
+            <button type="button" className={readerMode === 'deck' ? 'active' : ''} onClick={() => setReaderMode('deck')} aria-pressed={readerMode === 'deck'}>
+              <BookOpen size={14} /><span>One at a time</span>
             </button>
-            <button
-              type="button"
-              className={'reader-mode-btn ' + (readerMode === 'grid' ? 'active' : '')}
-              onClick={() => setReaderMode('grid')}
-              aria-pressed={readerMode === 'grid'}
-            >
-              <LayoutGrid size={14} />
-              <span>Newspaper Grid</span>
+            <button type="button" className={readerMode === 'grid' ? 'active' : ''} onClick={() => setReaderMode('grid')} aria-pressed={readerMode === 'grid'}>
+              <LayoutGrid size={14} /><span>Grid</span>
             </button>
           </div>
 
           <div className="reader-comfort-controls">
-            <button
-              type="button"
-              className={'vibe-option-pill ' + (serifMode ? 'active' : '')}
-              onClick={() => setSerifMode(!serifMode)}
-              aria-pressed={serifMode}
-              title="Toggle editorial serif typography in reader"
-            >
-              <Type size={12} /> {serifMode ? 'Serif Editorial' : 'Sans Modern'}
-            </button>
-            <button
-              type="button"
-              className={'vibe-option-pill ' + (largeReader ? 'active' : '')}
-              onClick={() => setLargeReader(!largeReader)}
-              aria-pressed={largeReader}
-              title="Toggle comfortable large reading text"
-            >
-              A+ Comfort Text
-            </button>
+            <div className="segmented" role="group" aria-label="Reading text">
+              <button type="button" className={serifMode ? 'active' : ''} onClick={() => setSerifMode(!serifMode)} aria-pressed={serifMode}
+                title="Use a serif typeface in the reader"><Type size={13} /> Serif</button>
+              <button type="button" className={largeReader ? 'active' : ''} onClick={() => setLargeReader(!largeReader)} aria-pressed={largeReader}
+                title="Use larger text in the reader">A+ Larger</button>
+            </div>
             <label className="checkbox-label compact-toggle">
               <input
                 type="checkbox"
@@ -611,7 +572,7 @@ export function Edition({ groups, news, workspace }: { groups: EditionStory[]; n
               />
               <span>Unread only</span>
             </label>
-            <a className="text-link" href="#/news?view=discover">Edit interests →</a>
+            <a className="text-link" href="#/news?view=discover">Edit interests</a>
           </div>
         </div>
 
@@ -665,23 +626,6 @@ export function Edition({ groups, news, workspace }: { groups: EditionStory[]; n
             </div>
           </details>
         )}
-        <div className="edition-header-meta">
-          <span>
-            {groups.length} stories{workspace ? ` · ${readCount} read` : ' · read status unavailable'}
-          </span>
-          {checked && (
-            <span>
-              Last update attempt:{' '}
-              {new Date(checked).toLocaleString(undefined, {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </span>
-          )}
-        </div>
         {(news.activity.discovering || news.activity.refreshingFeeds) && (
           <div className="edition-status" role="status">
             Updating your sources…
@@ -700,7 +644,7 @@ export function Edition({ groups, news, workspace }: { groups: EditionStory[]; n
           <div className="newsroom-split-workbench">
             <aside className="edition-queue-column" aria-label="Briefing story queue">
               <div className="queue-header">
-                <span className="eyebrow">EDITION QUEUE ({visible.length})</span>
+                <span className="eyebrow">Stories ({visible.length})</span>
                 <span className="footnote">Select a story to read &amp; annotate</span>
               </div>
               <ol className="edition-queue-list">

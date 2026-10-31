@@ -45,7 +45,7 @@ function JobWorkspace({ state, refresh }: { state: JobsResponse; refresh: () => 
     {state.activity && <p className="job-progress" role="status" aria-live="polite"><Sparkles size={16} className="spin" />{state.activity === 'uploading' ? 'Reading your CV…' : state.activity === 'analyzing' ? 'Preparing your professional profile… This can take up to two minutes.' : 'PI is searching the web, checking listings and assessing your fit… This can take up to three minutes.'} You can leave this section while it works.</p>}
     <div className="job-setup-grid"><CVPanel state={state} busy={busy || dirty} /><PreferencesPanel state={state} busy={busy} onDirty={setDirtyPreferences} /></div>
     {state.profile && <ProfilePanel profile={state.profile} revision={state.revision} confirmed={state.profileConfirmed} busy={busy} onDirty={setDirtyProfile} />}
-    <section className="panel job-results"><div className="section-title"><div><p className="eyebrow">YOUR NEXT MOVE</p><h2>Matches for your profile</h2></div><button className="button primary" disabled={busy || !ready} onClick={() => search.mutate({ path: '/search', body: { expectedRevision: state.revision } })}><Search size={16} />{busy && state.activity === 'searching' ? 'Searching…' : 'Find matching jobs'}</button></div>
+    <section className="panel job-results"><div className="section-title"><div><h2>Matches for your profile</h2></div><button className="button primary" disabled={busy || !ready} onClick={() => search.mutate({ path: '/search', body: { expectedRevision: state.revision } })}><Search size={16} />{busy && state.activity === 'searching' ? 'Searching…' : 'Find matching jobs'}</button></div>
       <p className="muted">{dirty ? 'Save your preferences and confirm your profile edits before searching.' : !state.cv ? 'Upload a CV, choose your preferences, then analyze and review your profile.' : !state.profileConfirmed ? 'Analyze your CV and confirm the profile above to unlock your job search.' : 'Search with your reviewed profile and saved preferences. Every match links to a retrieved listing.'}</p>
       <p className="footnote">Your PI provider’s usage limits or billing apply. No applications are sent.</p>
       <ErrorMessage error={search.error ?? state.lastSearch?.error} />
@@ -62,7 +62,7 @@ function JobWorkspace({ state, refresh }: { state: JobsResponse; refresh: () => 
 export function JobsPage() {
   const query = useJobs();
   const view = new URLSearchParams(window.location.hash.split('?')[1]).get('view') === 'tracker' ? 'tracker' : 'matches';
-  return <><PageHeader eyebrow="YOUR NEXT OPPORTUNITY" title="Jobs" description="Find relevant roles, keep a shortlist, and prepare your next move." />
+  return <><PageHeader title="Jobs" description="Find relevant roles, keep a shortlist, and prepare your next move." />
     <nav className="tabs page-tabs" aria-label="Jobs views"><button className={view === 'matches' ? 'active' : ''} aria-pressed={view === 'matches'} onClick={() => navigate('/jobs')}>Find opportunities</button><button className={view === 'tracker' ? 'active' : ''} aria-pressed={view === 'tracker'} onClick={() => navigate('/jobs?view=tracker')}>Applications & preparation</button></nav>
     {view === 'tracker' ? <JobTracker /> : query.isPending ? <Loading /> : query.data ? <><ErrorMessage error={query.error} /><JobWorkspace state={query.data} refresh={() => void query.refetch()} /></> : <ErrorMessage error={query.error} />}
   </>;
@@ -83,7 +83,7 @@ export function JobsWidget() {
   };
   return <>
     <div className="widget-summary">
-      <strong>{String(state.matches.length).padStart(2, '0')}</strong>
+      <strong>{state.matches.length}</strong>
       <span>matched opportunities · {activeApps.length} tracked</span>
       <Badge tone={state.profileConfirmed ? 'success' : ''}>{state.activity ? 'Working…' : state.profileConfirmed ? 'Profile ready' : 'Set up profile'}</Badge>
     </div>
