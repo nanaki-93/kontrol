@@ -98,7 +98,7 @@ test('learning paths reference real catalog objectives and every dashboard prese
   assert.equal(nextLesson(state, workspace)?.id, kotlinSecond.id);
   const summaries = topicMasterySummary(state, workspace, Date.parse('2026-10-01T00:00:00.000Z'));
   assert.equal(summaries.length, 10);
-  const totals: Record<string, number> = { go: 22, design: 24, devops: 14, engineering: 6, cs: 15, java: 11, kotlin: 9 };
+  const totals: Record<string, number> = { architecture: 20, go: 22, design: 24, devops: 14, engineering: 6, cs: 15, java: 11, kotlin: 9 };
   assert.ok(summaries.every(s => s.totalLessons === (totals[s.topicID] ?? 8) && s.completedLessons === 0 && s.stage === 'Start topic'));
   const started = state.definitions.find(d => d.topicID === 'go')!;
   state.progress.push({ lessonID: started.id, status: 'started', startedAt: '2026-10-02T00:00:00.000Z', lastOpenedAt: '2026-10-02T00:00:00.000Z', firstShownAt: null, completedAt: null, dismissedAt: null });

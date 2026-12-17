@@ -4,6 +4,474 @@ import type { LessonVisual } from './lesson-visuals';
 // These replace the earlier map for the same objective. Dashed edges are delayed, conditional,
 // or feedback relationships named by their label.
 export const FOCUSED_VISUALS: Record<string, LessonVisual> = {
+    "arch.foundations.structure": {
+      "title": "Who can promise B12",
+      "caption": "Only an award from the shared register justifies a confirmation. The screen alone gives the customer no claim.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Web or desk",
+          "detail": "Displays the current seating plan.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Shared register",
+          "detail": "Accepts one receipt per performance and seat.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Confirmation",
+          "detail": "The channel issues a receipt after a successful claim.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "claim"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "award"
+        }
+      ]
+    },
+    "arch.foundations.qualities": {
+      "title": "The clock belongs to the desk",
+      "caption": "The terminal sees the whole interval, including waiting for a worker and returning the result.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Press Confirm",
+          "detail": "Start the timer for each valid request.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Register decides",
+          "detail": "An award and a definite refusal are both useful answers.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Visible result",
+          "detail": "A missing answer counts as a miss after 400 milliseconds.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "wait"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "reply"
+        }
+      ]
+    },
+    "arch.foundations.constraints": {
+      "title": "B12 during a disconnection",
+      "caption": "The decision to exclude B12 from web sales is made before the link disappears.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Saturday plan",
+          "detail": "The theatre assigns B12 to the box office.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Desk allocation",
+          "detail": "The terminal accepts a complete plan for Saturday.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Local receipt",
+          "detail": "The local record prevents another sale after a restart.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "exclude online"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "sell once"
+        }
+      ]
+    },
+    "arch.foundations.cohesion": {
+      "title": "One decision at issue time",
+      "caption": "A single deadline lets the payment handler apply the agreement without learning the duration policy.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Duration policy",
+          "detail": "Select six or ten minutes at issue time.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Stored deadline",
+          "detail": "The chosen instant belongs to this hold.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Payment handler",
+          "detail": "At the deadline a new payment is too late.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "add to start"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "compare"
+        }
+      ]
+    },
+    "arch.foundations.dependencies": {
+      "title": "A call during replay",
+      "caption": "The decision invokes an operation it owns. The report supplies a recorded observation without the terminal library.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Payment decision",
+          "detail": "Compares the observation with the hold deadline.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Observation",
+          "detail": "Declares the time operation in booking terms.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Replay source",
+          "detail": "Returns the instant recorded for this payment.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "calls"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "supplied by"
+        }
+      ]
+    },
+    "arch.foundations.modules": {
+      "title": "Cancelling a particular booking",
+      "caption": "The caller supplies R17. Only the booking module coordinates the reservation history and the assignment of B12.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Box office",
+          "detail": "The cashier identifies a reservation.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Public operation",
+          "detail": "The module checks the current owner.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Private records",
+          "detail": "A cancellation is remembered and the seat released.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "cancel R17"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "changes together"
+        }
+      ]
+    },
+    "arch.foundations.layers": {
+      "title": "Where each decision lives",
+      "caption": "R17 reaches the store only after the theatre has checked the price band. The result returns to the terminal.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Presentation",
+          "detail": "Translate the row and number to B14.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Domain",
+          "detail": "Check the band of the proposed replacement.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Data",
+          "detail": "Preserve the existing seat if the change fails.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "request"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "move if free"
+        }
+      ]
+    },
+    "arch.foundations.ports": {
+      "title": "Translating one row",
+      "caption": "The file reader supplies the same move a cashier can request. The register owns the conditional change.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "File adapter",
+          "detail": "Convert the three columns into a move.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Transfer operation",
+          "detail": "Compare the two price bands.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Register adapter",
+          "detail": "Change the assignment only if the expected seat is current.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "request"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "exchange"
+        }
+      ]
+    },
+    "arch.foundations.clean": {
+      "title": "Source references point inward",
+      "caption": "The terminal knows about a transfer. The transfer knows about seats. A seat can compare bands without knowing either caller.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Terminal",
+          "detail": "Converts an outcome to a message.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Transfer use case",
+          "detail": "Coordinates retrieval and the conditional move.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Seat policy",
+          "detail": "Compares the recorded price bands.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "uses"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "uses"
+        }
+      ]
+    },
+    "arch.foundations.monolith": {
+      "title": "One release with two owners",
+      "caption": "The call stays inside the executable. Each module controls the records it changes.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Booking module",
+          "detail": "Moves R17 and assigns revision 4.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Replacement",
+          "detail": "Carries the reference, revision and seat.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Notification module",
+          "detail": "Records a pending delivery for that revision.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "creates"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "schedule"
+        }
+      ]
+    },
+    "arch.foundations.services": {
+      "title": "A durable handover",
+      "caption": "The booking side can repeat the same request after losing the reply. Delivery remembers the acceptance for that identifier.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Booking store",
+          "detail": "The move and the work to send are committed together.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Request R17/4",
+          "detail": "The same identifier travels with each attempt.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Delivery store",
+          "detail": "The response confirms acceptance of the recorded ticket.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "send"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "accept once"
+        }
+      ]
+    },
+    "arch.foundations.events": {
+      "title": "Following the entrance subscription",
+      "caption": "The broker distributes the published change. The entrance display uses the revision to keep its latest assignment.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Booking",
+          "detail": "Records the move to B14 and its revision.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Message broker",
+          "detail": "Each subscription receives a copy.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Entrance display",
+          "detail": "An earlier revision cannot replace a later assignment.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "publish"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "deliver"
+        }
+      ]
+    },
   "arch.api.contract-evolution": {
     "title": "Judging a change by the clients that exist",
     "caption": "The same request, showing split payments, can be met by taking a field away or by adding one. Only the second leaves deployed clients working.",

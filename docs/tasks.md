@@ -4,7 +4,7 @@ A reading library of connected chapters, static illustrations and explained exam
 
 ## Task 1 — Publish Software Architecture Foundations
 
-- [ ] Publish Software Architecture Foundations
+- [x] Publish Software Architecture Foundations
 
 **Target files**
 - `web/resources/starter-catalog.json` — Publish Software Architecture Foundations

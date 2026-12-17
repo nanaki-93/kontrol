@@ -299,3 +299,20 @@ now; they are candidates for new lessons if wanted:
 - Circuit breakers and hedged requests (from `design.reliability.retry-budget`)
 - Choosing a storage family: relational, key-value, document, wide-column (from `design.foundations.data-model`)
 - Metric label cardinality (from `arch.observability.distributed-tracing`)
+
+## Software Architecture Foundations · catalog v14
+
+Each example follows the same theatre. Java 21 output is printed with the listing.
+
+- **Architecture and implementation** — How the promise made when a theatre sells seat B12 determines which parts of its booking software can change independently.
+- **Quality attributes** — How a theatre turns a promise about booking speed into a measurable response under a stated load.
+- **Architectural constraints** — How an offline box office changes which seats the theatre can safely sell online.
+- **Cohesion and coupling** — How a change to the lifetime of a seat hold reveals which theatre rules belong together.
+- **Dependency direction** — Why a theatre's late payment rule can call a clock without depending on the terminal that supplies the time.
+- **Module boundaries** — How the booking module lets the box office cancel a reservation without granting access to the seat register.
+- **Layered architecture** — How the theatre separates presentation, booking decisions and storage while moving a reservation to a different seat.
+- **Hexagonal architecture** — How two ways of requesting a seat transfer share one operation through ports and adapters.
+- **Clean architecture** — How the theatre keeps a price rule independent of the use case that transfers R17 and of the terminal that displays the outcome.
+- **The modular monolith** — How booking and notification can have separate ownership while sharing one theatre application and one release.
+- **A microservice boundary** — How an independently deployed ticket delivery service changes the guarantees of a seat transfer.
+- **Event-driven architecture** — How a theatre publishes a completed seat change and lets delivery and the entrance display react independently.

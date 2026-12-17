@@ -491,3 +491,17 @@ test('focused edition enforces In brief bullets, separated code/diagram sections
   const sqlInline = JSON.stringify(highlightCodeLine('SELECT id -- primary key', 'SQL'));
   assert.equal(sqlInline.includes('code-comment'), true);
 });
+
+test('the architecture course follows one theatre with twelve complete reading examples', () => {
+  const state = initialLearning();
+  const course = learningPaths.find(p => p.id === 'architecture-foundations')!;
+  assert.deepEqual(course.phases.map(ch => ch.objectives.length), [3, 3, 3, 3]);
+  for (const key of course.objectives) {
+    const lesson = state.definitions.find(l => l.objectiveKey === key)!;
+    assert.match(lesson.reading!.introduction, /theatre/i);
+    assert.match(lesson.workedExample, /public static void main/);
+    assert.match(lesson.workedExample, /\/\/ Output/);
+    assert.equal(lesson.exercise + lesson.referenceAnswer, '');
+    assert.equal(lesson.reading!.sections.filter(s => s.diagram).length, 1);
+  }
+});

@@ -4,7 +4,7 @@ import { learningPaths, type Workspace } from '../../../shared/workspace';
 import { learningHref } from './navigation';
 
 /** Courses that serve the learner's stated goal: deeper computer science and backend foundations. */
-export const GOAL_COURSE_IDS = ['computer-science-backend', 'backend-deep-dives'] as const;
+export const GOAL_COURSE_IDS = ['architecture-foundations', 'computer-science-backend', 'backend-deep-dives'] as const;
 
 export interface CourseProgress {
   id: string;

@@ -19,6 +19,7 @@ export function canonicalURL(value: string): string {
   return url.href;
 }
 export const pathIDs = [
+  'architecture-foundations',
   'go-backend', 'java-backend', 'system-design', 'backend-deep-dives',
   'kotlin-mastery', 'go-mastery', 'design-mastery', 'japan-senior-backend', 'perf-security-mastery', 'devops-backend', 'go-production', 'engineering-depth', 'computer-science-backend',
 ] as const;
@@ -149,6 +150,72 @@ export const layoutPresets: Record<'balanced' | 'learning' | 'job-search', Layou
 // Course and objective IDs retain their legacy names for saved plans and links.
 // The project field is legacy authoring data and is never projected into Learning.
 export const learningPaths = [
+  {
+    "id": "architecture-foundations",
+    "title": "Software Architecture Foundations",
+    "description": "Twelve lessons on the decisions behind a theatre reservation system, from the ownership of a seat to the delivery of a ticket.",
+    "category": "topic-mastery",
+    "level": "Foundations",
+    "focusTopics": [
+      "architecture"
+    ],
+    "japanNote": "The examples use Java 21. Each chapter can be read independently, and the seating plan keeps the same references throughout.",
+    "phases": [
+      {
+        "title": "Chapter 1 · Architectural decisions",
+        "summary": "Follow a seat from two competing ticket desks to a shared promise, a measurable wait and a design for a disconnected hall.",
+        "objectives": [
+          "arch.foundations.structure",
+          "arch.foundations.qualities",
+          "arch.foundations.constraints"
+        ]
+      },
+      {
+        "title": "Chapter 2 · Managing complexity",
+        "summary": "Trace a deadline, a clock and a cancellation to see which knowledge belongs inside each part of the booking application.",
+        "objectives": [
+          "arch.foundations.cohesion",
+          "arch.foundations.dependencies",
+          "arch.foundations.modules"
+        ]
+      },
+      {
+        "title": "Chapter 3 · Application architecture",
+        "summary": "Compare three accounts of the same seat transfer. Follow the layers, identify the conversations and locate the price rule.",
+        "objectives": [
+          "arch.foundations.layers",
+          "arch.foundations.ports",
+          "arch.foundations.clean"
+        ]
+      },
+      {
+        "title": "Chapter 4 · System architecture",
+        "summary": "Follow a replacement ticket through a shared release, a separate delivery service and a stream of seat changes.",
+        "objectives": [
+          "arch.foundations.monolith",
+          "arch.foundations.services",
+          "arch.foundations.events"
+        ]
+      }
+    ],
+    "project": "",
+    "introduction": "Two customers arrive with tickets for B12. The first chapter establishes which promises the theatre must keep. The second locates responsibility for those promises in code. The third compares three ways of organising a seat transfer. The fourth follows its effects across a deployment boundary as the theatre grows.",
+    "assumedKnowledge": "Basic familiarity with a method call, a database row and a booking form is sufficient. The Java examples include their results.",
+    "objectives": [
+      "arch.foundations.structure",
+      "arch.foundations.qualities",
+      "arch.foundations.constraints",
+      "arch.foundations.cohesion",
+      "arch.foundations.dependencies",
+      "arch.foundations.modules",
+      "arch.foundations.layers",
+      "arch.foundations.ports",
+      "arch.foundations.clean",
+      "arch.foundations.monolith",
+      "arch.foundations.services",
+      "arch.foundations.events"
+    ]
+  },
   {
     "id": "backend-deep-dives",
     "title": "Backend Deep Dives: Runtimes, Data, and Platforms",
