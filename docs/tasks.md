@@ -154,6 +154,28 @@ Provide a printable single lesson and entire course in reading order through bro
 
 `cd web && node --import tsx --test tests/learning-client.test.ts tests/domain.test.ts tests/workspace-domain.test.ts && npm run typecheck`
 
+## Task 6b — Match the Courses tab to the visible catalog
+
+- [ ] Count the System Design card once and include architecture in Backend foundations
+
+**Target files**
+- `web/src/modules/learning/course-progress.tsx` — share the list of visible course cards and filters
+- `web/src/modules/learning/index.tsx` — count visible courses and custom plans
+- `web/src/modules/learning/journey.tsx` — use the shared course list
+- `web/tests/learning-client.test.ts` — cover the two reading lengths, filters and count
+
+**Inputs / dependencies**
+
+Task 6 and the existing System Design routes.
+
+**Implementation rules**
+
+Show Software Architecture Foundations under Backend foundations as well as By topic. Count the System Design card once, retain both lengths and respect direct and followed links. Keep custom plans separate from authored cards.
+
+**Verification command**
+
+`cd web && node --import tsx --test tests/learning-client.test.ts tests/domain.test.ts tests/workspace-domain.test.ts && npm run typecheck`
+
 ## Task 7 — Document and verify the release
 
 - [ ] Document and verify the release
@@ -167,7 +189,7 @@ Provide a printable single lesson and entire course in reading order through bro
 
 **Inputs / dependencies**
 
-Task 6 and the existing reading and backup contracts.
+Task 6b and the existing reading and backup contracts.
 
 **Implementation rules**
 
