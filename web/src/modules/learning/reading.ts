@@ -54,7 +54,8 @@ export function readingSequence(state: Learning, workspace: Workspace | undefine
   const index = lessons.findIndex(lesson => lesson.id === lessonID);
   const skipped = new Set(state.progress.filter(p => p.status === 'dismissed').map(p => p.lessonID));
   const available = (lesson: Definition) => !skipped.has(lesson.id);
-  return { title: plan?.title ?? track?.title, courseID: plan?.id ?? track?.id, lessons, index,
+  const chapter = track?.phases.find(phase => phase.objectives.some(key => key === objective))?.title;
+  return { chapter, title: plan?.title ?? track?.title, courseID: plan?.id ?? track?.id, lessons, index,
     previous: index > 0 ? lessons.slice(0, index).findLast(available) : undefined,
     next: index >= 0 ? lessons.slice(index + 1).find(available) : undefined };
 }

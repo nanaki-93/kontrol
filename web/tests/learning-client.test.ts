@@ -546,3 +546,14 @@ test('course, Today and reading order agree about skips and in-course resume wit
   assert.equal(result.read, 0);
   assert.equal(result.remainingMinutes, 0);
 });
+
+test('a chapter subtitle follows the selected course and leaves topic-only reading unnumbered', () => {
+  const state = initialLearning();
+  const lesson = state.definitions.find(d => d.objectiveKey === 'arch.foundations.ports')!;
+  const route = readingSequence(state, undefined, lesson.id, 'architecture-foundations');
+  assert.equal(route.chapter, 'Chapter 3 · Application architecture');
+  assert.equal(route.previous?.title, 'Layered architecture');
+  assert.equal(route.next?.title, 'Clean architecture');
+  assert.equal(readingSequence(state, undefined, lesson.id).chapter, undefined);
+  assert.deepEqual(state.progress, []);
+});

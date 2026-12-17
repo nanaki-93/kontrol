@@ -78,7 +78,7 @@ Use the selected plan or course first. Resume within it, bypass skipped items wi
 
 ## Task 4 — Make the lesson reader a classic chapter
 
-- [ ] Make the lesson reader a classic chapter
+- [x] Make the lesson reader a classic chapter
 
 **Target files**
 - `web/src/modules/learning/index.tsx` — Make the lesson reader a classic chapter

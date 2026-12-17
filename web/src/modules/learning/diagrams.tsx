@@ -224,12 +224,12 @@ export function LessonArchitectureDiagram({
         </svg>
       </div>
 
-      <details className="diagram-text-outline"><summary>Diagram explanation</summary>
+      <div className="diagram-text-outline">
         <p><strong>Failure:</strong> {spec.failureFlow.summary}</p>
         <ol>{spec.failureFlow.nodes.map((node, index) => <li key={index}>{node}</li>)}</ol>
         <p><strong>Production:</strong> {spec.productionFlow.summary}</p>
         <ol>{spec.productionFlow.nodes.map((node, index) => <li key={index}><strong>{node.title}:</strong> {node.subtitle} · {node.tag}{index < 3 && <>. Next: {spec.productionFlow.edges[index]}</>}</li>)}</ol>
-      </details>
+      </div>
     </div>
   );
 }

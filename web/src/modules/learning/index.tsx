@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Circle, CircleDot, Clock3, Compass, History, Library, Search, SkipForward, Timer } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Circle, CircleDot, Compass, History, Library, Search, SkipForward } from 'lucide-react';
 import type { Learning, Attempt, Definition } from '../../../shared/schema';
 import { useCommand, navigate } from '../../lib/api';
 import { useLearning } from './api';
@@ -14,7 +14,6 @@ import { lessonSources } from './lesson-sources';
 import { readingContent, readingSequence, readerEdition } from './reading';
 import { GoalCourseList, difficultyLabel, formatMinutes, goalCourses } from './course-progress';
 import { ContextFocus } from '../focus/context';
-import { useFocusStatus } from '../focus/api';
 
 type Status = 'completed' | 'started' | undefined;
 
@@ -33,39 +32,6 @@ function readSavedSection(lessonID: string, sectionCount: number): number | null
 
 function clearSavedSection(lessonID: string) {
   try { window.localStorage.removeItem(sectionStorageKey(lessonID)); } catch { /* Ignore storage errors */ }
-}
-
-function formatTimerClock(seconds: number): string {
-  const safe = Math.max(0, Math.floor(seconds));
-  return String(Math.floor(safe / 60)).padStart(2, '0') + ':' + String(safe % 60).padStart(2, '0');
-}
-
-function FocusRibbonPill() {
-  const status = useFocusStatus();
-  const [clock, setClock] = useState({ base: 0, sampled: performance.now(), tick: performance.now() });
-  const active = status.data?.active;
-
-  useEffect(() => {
-    if (status.data) setClock({ base: status.data.serverNow, sampled: performance.now(), tick: performance.now() });
-  }, [status.data, status.dataUpdatedAt]);
-
-  useEffect(() => {
-    if (active?.state !== 'running') return;
-    const interval = setInterval(() => setClock(c => ({ ...c, tick: performance.now() })), 1000);
-    return () => clearInterval(interval);
-  }, [active?.state]);
-
-  if (!active) return null;
-  const now = clock.base + clock.tick - clock.sampled;
-  const remaining = active.state === 'running' && active.deadline
-    ? Math.ceil(Math.min(active.plannedSeconds, Math.max(0, (Date.parse(active.deadline) - now) / 1000)))
-    : Math.ceil(active.plannedSeconds - active.accumulatedActiveSeconds);
-
-  return <a href="#/focus" className={'reader-focus-timer' + (active.state === 'paused' ? ' is-paused' : '')}
-    title={active.linkedTitleSnapshot ?? 'Active focus session'}>
-    <Timer size={13} aria-hidden="true" />
-    <span>{active.state === 'paused' ? 'Paused' : 'Focus'} · {formatTimerClock(remaining)}</span>
-  </a>;
 }
 
 /** Read / in progress / unread, shown the same way in every Learning list. */
@@ -127,11 +93,8 @@ function LessonWorkspace({ lessonID, courseID, routeView, state, close, backLabe
   const workspace = useWorkspace();
   const [working, setWorking] = useState(false), performing = useRef(false);
   const [savedEdition, setSavedEdition] = useState(false);
-  const articleRef = useRef<HTMLElement>(null);
   const markedStarted = useRef(false);
-  const [readProgress, setReadProgress] = useState(0);
   const [activeSection, setActiveSection] = useState(0);
-  const [showFocusBar, setShowFocusBar] = useState(false);
   const [savedSection, setSavedSection] = useState<number | null>(null);
   const { progress, historical, attempt, definition, content, hasNewEdition, hasSavedContent } = readerEdition(state, lessonID, savedEdition);
 
@@ -139,9 +102,7 @@ function LessonWorkspace({ lessonID, courseID, routeView, state, close, backLabe
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-    setReadProgress(0);
     setActiveSection(0);
-    setShowFocusBar(false);
     setSavedSection(!historical && sectionCount > 0 ? readSavedSection(lessonID, sectionCount) : null);
   }, [lessonID]);
 
@@ -176,15 +137,6 @@ function LessonWorkspace({ lessonID, courseID, routeView, state, close, backLabe
     let frame = 0;
     const measure = () => {
       frame = 0;
-      const article = articleRef.current;
-      if (!article) return;
-      const rect = article.getBoundingClientRect();
-      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
-      const scrollable = Math.max(1, article.offsetHeight - window.innerHeight * 0.65);
-      const pct = atBottom ? 100 : Math.max(0, Math.min(100, Math.round((-rect.top / scrollable) * 100)));
-      setReadProgress(pct);
-      setShowFocusBar(window.scrollY > 180 || rect.top < -120);
-
       const threshold = Math.max(150, window.innerHeight * 0.3);
       let current = 0;
       for (let i = 0; i < sectionCount; i++) {
@@ -207,7 +159,7 @@ function LessonWorkspace({ lessonID, courseID, routeView, state, close, backLabe
     };
   }, [lessonID, sectionCount, historical, !!content]);
 
-  const { title: sequenceTitle, courseID: sequenceID, lessons: sequence, index, previous, next } =
+  const { title: sequenceTitle, chapter, courseID: sequenceID, lessons: sequence, index, previous, next } =
     readingSequence(state, workspace.data, lessonID, courseID, definition?.objectiveKey ?? content?.objectiveKey);
   const select = (lesson: Definition) => { if (!performing.current) onSelectLesson(lesson.id, lesson.topicID, sequenceID); };
 
@@ -224,14 +176,16 @@ function LessonWorkspace({ lessonID, courseID, routeView, state, close, backLabe
     return learningHref({ view: routeView, lesson: target.id, topic: target.topicID, course: inCourse ? sequenceID : undefined });
   };
 
-  async function perform(name: 'complete' | 'dismiss' | 'restore' | 'reset', advance = false) {
+  async function perform(name: 'complete' | 'dismiss' | 'restore' | 'reset') {
     if (performing.current) return;
     performing.current = true; setWorking(true);
     try {
       await action.mutateAsync({ path: '/learning/' + encodeURIComponent(lessonID) + '/' + name, body: {} });
-      if (name === 'complete' || name === 'reset') clearSavedSection(lessonID);
-      if (advance && next) onSelectLesson(next.id, next.topicID, sequenceID);
-      else if (name !== 'restore') close();
+      if (name === 'complete' || name === 'reset') {
+        clearSavedSection(lessonID);
+        setSavedSection(null);
+      }
+      if (name === 'reset' || name === 'dismiss') close();
     } catch { /* Keep the lesson visible and show the action error. */ }
     finally { performing.current = false; setWorking(false); }
   }
@@ -250,41 +204,22 @@ function LessonWorkspace({ lessonID, courseID, routeView, state, close, backLabe
   const sources = lessonSources(definition?.provenance?.attribution);
   const topic = state.topics.find(t => t.id === definition?.topicID)?.name;
   const isRead = progress?.status === 'completed';
-  const remainingMinutes = definition ? Math.max(1, Math.ceil(definition.estimatedMinutes * (1 - readProgress / 100))) : null;
-  const currentHeading = reading.sections[activeSection]?.heading ?? reading.title;
-  const jump = (sectionIndex: number) => document.getElementById('lesson-section-' + sectionIndex)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  return <article className="lesson-reader" ref={articleRef}>
+  const jump = (sectionIndex: number) => document.getElementById('lesson-section-' + sectionIndex)?.scrollIntoView({ behavior: 'auto', block: 'start' });
+  return <article className="lesson-reader">
     <div className="reader-topbar">
       <button className="text-link reader-back" disabled={working} onClick={close}><ArrowLeft size={15} /> {backLabel}</button>
       {index >= 0 && sequence.length > 1 && <span className="reader-position" aria-label={`Lesson ${index + 1} of ${sequence.length}`}>
-        <span className="reader-position-bar" aria-hidden="true"><span style={{ width: ((index + 1) / sequence.length * 100) + '%' }} /></span>
-        {index + 1} / {sequence.length}
+        Lesson {index + 1} of {sequence.length}
       </span>}
-    </div>
-    <div className="reader-focus-anchor">
-      <div className={'reader-focus-bar' + (showFocusBar ? ' is-visible' : '')} aria-hidden={!showFocusBar}>
-        <div className="reader-focus-progress" style={{ width: readProgress + '%' }} />
-        <div className="reader-focus-inner">
-          <span className="reader-focus-where">
-            <span className="reader-focus-num">{String(activeSection + 1).padStart(2, '0')} / {String(reading.sections.length).padStart(2, '0')}</span>
-            <strong className="reader-focus-heading">{currentHeading}</strong>
-          </span>
-          <span className="reader-focus-meta">
-            {remainingMinutes !== null && <span className="reader-focus-eta">{readProgress >= 95 ? 'Finishing' : `~${remainingMinutes} min left`}</span>}
-            <FocusRibbonPill />
-          </span>
-        </div>
-      </div>
     </div>
     <header className="reader-header">
       {sequenceTitle && <p className="reader-kicker">{sequenceTitle}</p>}
       <h1>{reading.title}</h1>
-      <div className="reader-meta">
-        {topic && <span className="reader-chip">{topic}</span>}
-        {definition && <span className="reader-chip">{difficultyLabel(definition.difficulty)}</span>}
-        {definition && <span className="reader-chip"><Clock3 size={13} aria-hidden="true" />{definition.estimatedMinutes} min read</span>}
-        {isRead && <span className="reader-chip is-read"><CheckCircle2 size={13} aria-hidden="true" />Read{progress?.completedAt ? ' ' + formatDate(progress.completedAt) : ''}</span>}
-      </div>
+      <p className="reader-meta">
+        {[chapter ?? topic, definition && `${definition.estimatedMinutes} min read`,
+          isRead ? (progress?.completedAt ? 'Read ' + formatDate(progress.completedAt) : 'Read')
+            : progress?.status === 'dismissed' ? 'Skipped' : ''].filter(Boolean).join(' · ')}
+      </p>
       {hasNewEdition && <p className="reader-notice">{savedEdition ? 'Saved edition from your reading history.' : 'Current course edition. Your earlier reading record is retained.'}</p>}
     </header>
     {reading.introduction && <LessonProse text={reading.introduction} className="reader-lead" resolveTitleHref={resolveTitleHref} />}
@@ -294,7 +229,7 @@ function LessonWorkspace({ lessonID, courseID, routeView, state, close, backLabe
         <ArrowRight size={14} aria-hidden="true" />
       </button>
     </div>}
-    {reading.sections.length > 3 && <details className="reader-contents" open>
+    {reading.sections.length > 3 && <details className="reader-contents">
       <summary><span>In this lesson</span><span className="row-meta">{reading.sections.length} sections</span></summary>
       <ol>{reading.sections.map((section, sectionIndex) => <li key={sectionIndex}
         className={sectionIndex === activeSection ? 'is-active' : sectionIndex < activeSection ? 'is-past' : ''}>
@@ -319,19 +254,20 @@ function LessonWorkspace({ lessonID, courseID, routeView, state, close, backLabe
     {sources.length > 0 && <details className="reader-disclosure"><summary>Sources</summary><ul>{sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></li>)}</ul></details>}
     <ErrorMessage error={command.error ?? action.error} />
     <footer className="reader-footer">
-      <div className="reader-next">
-        <div className="reader-next-copy">
-          {next ? <><span className="eyebrow">Up next{sequenceTitle ? ' in this course' : ''}</span><strong>{next.title}</strong>
-            <span className="row-meta">{next.estimatedMinutes} min read</span></>
-            : <><span className="eyebrow">{sequenceTitle ? 'End of course' : 'End of topic'}</span><strong>{isRead ? 'You have read this lesson.' : 'Finished? Record it as read.'}</strong></>}
-        </div>
-        <div className="actions">
-          {previous && <button className="button secondary" disabled={working} onClick={() => select(previous)}><ArrowLeft size={15} /> Previous</button>}
-          {!historical ? <button className="button primary" disabled={working} onClick={() => void perform('complete', !!next)}>
-            {working ? 'Saving…' : next ? 'Mark as read & continue' : 'Mark as read'}{next && <ArrowRight size={15} />}
-          </button> : progress?.status === 'dismissed' ? <button className="button secondary" disabled={working} onClick={() => void perform('restore')}>Restore lesson</button>
-            : next && <button className="button primary" disabled={working} onClick={() => select(next)}>Next lesson <ArrowRight size={15} /></button>}
-        </div>
+      <nav className="reader-navigation" aria-label="Lesson navigation">
+        {previous && <button className="text-link" disabled={working} onClick={() => select(previous)}>
+          <ArrowLeft size={15} /> Previous<span>{previous.title}</span>
+        </button>}
+        {next && <button className="text-link reader-forward" disabled={working} onClick={() => select(next)}>
+          Next <ArrowRight size={15} /><span>{next.title}</span>
+        </button>}
+      </nav>
+      <div className="reader-state">
+        {!historical ? <button className="button secondary" disabled={working} onClick={() => void perform('complete')}>
+          {working ? 'Saving…' : 'Mark as read'}
+        </button> : isRead ? <span role="status"><CheckCircle2 size={15} /> Read</span>
+          : <button className="text-link" disabled={working} onClick={() => void perform('restore')}>Restore lesson</button>}
+        {!next && <button className="text-link" onClick={close}>{backLabel}</button>}
       </div>
       <details className="reader-disclosure reader-options"><summary>Lesson options</summary>
         <div className="reader-options-body">
