@@ -178,7 +178,7 @@ Show Software Architecture Foundations under Backend foundations as well as By t
 
 ## Task 7 — Document and verify the release
 
-- [ ] Document and verify the release
+- [x] Document and verify the release
 
 **Target files**
 - `README.md` — Document and verify the release

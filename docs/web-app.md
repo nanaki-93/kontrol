@@ -113,7 +113,7 @@ explanations, exercises, source excerpts and personal notes remain available.
 | Module | Implemented web behavior |
 | --- | --- |
 | Focus | Custom duration and presets, one active session, pause/resume/end, bounded completion, history, restart reconciliation and backward-clock recovery. |
-| Learning | 125 offline lessons across ten topics (Go, Kotlin, Java, System Design, Architecture, Performance, Security, DevOps & Cloud, Engineering Depth, Computer Science), a focused reading view with a sticky Study-Focus ribbon, interactive step-by-step concept maps, clickable cross-references, worked examples and an "In this lesson" outline, a full-text searchable catalog with an all-topics view, course outlines with reading progress, custom reading plans, bookmarks and reading history. |
+| Learning | 143 offline lessons, static diagrams, worked examples, searchable topics, ordered courses and custom plans, reading history, bookmarks, print and PDF output. |
 | Projects | Explicit absolute-path connection to local .kontrol folders, manifests, roadmap/context/rules, deterministic next-three feature selection, validated frontmatter completion and revision-checked Undo, reference-only disconnection. |
 | News | A finite briefing, related coverage, read status, persistent bookmarks and notes, specific interests, cross-publisher search, temporary Explore topics/previews, optional AI selection and RSS/Atom subscriptions. |
 | Jobs | CV analysis and matching plus saved applications, manual job links, stages, notes, follow-up dates, comparisons and optional learning suggestions. |
@@ -131,48 +131,41 @@ every row shows the same read / in progress / unread icon. It does not repeat
 discovery cards, topic dashboards, format badges, and a full syllabus in the same
 view. Counts come from the current catalog.
 
-The lesson reader uses one column with an accented problem-and-focus introduction,
-foundational explanation, mechanisms and interactive step-focus diagram, an example
-with a visible walkthrough, assumptions, and clickable cross-references to related
-lessons. Sections are numbered and each opens with a rule, so they never run together;
-a sticky Study-Focus ribbon tracks reading progress, active section, remaining reading
-time, and any running Focus timer while scrolling; an **In this lesson** list highlights
-the active section and links to every heading; in-progress lessons keep a local section
-resume link; and the footer names the next lesson beside **Mark as read & continue**.
-These are authored chapters, independent of the retained legacy question and answer fields.
-Sources, saved notes, bookmarking, contextual Focus timers, **Mark as unread** (`reset`),
-and edition options live in disclosures. Unread lessons only record `started` status after
-meaningful reading (scrolling or lingering), so brief peeks do not override course
-recommendations. There are no exercise prompts, quizzes, answer forms, self-checks, recall
-drills, or required projects. Back, Previous, and read/continue provide the primary navigation.
+The reader presents one column of numbered sections with a static illustration,
+its text description and a worked example. **In this lesson** opens the outline.
+A local resume link returns to an unfinished section. Scrolling or lingering
+records a start. **Previous** and **Next** move between lessons in the sequence.
+**Mark as read** records the completion and leaves the reader on the same page.
+Lessons have no required responses or assessments. **Sources** and **Lesson
+options** contain references and secondary actions.
 
-Courses are cards with a reading-progress ring; **My reading plans** and
-authored **Courses** are separate sections. A course opens to an introduction
-explaining its progression, assumed knowledge, and numbered chapters with
-summaries and ordered lessons. The followed course and its next
-chapter open first. Custom plans can be created, edited, reordered, followed, or
-deleted. Opening a lesson from a course preserves that sequence even when another
-course is followed. Started work and active custom plans retain their priority
-in recommendations.
+Courses show an introduction, assumed knowledge, chapters and ordered lessons.
+Use **Follow course** to make its sequence the source of Today’s recommendation.
+An active custom reading plan takes priority. Kontrol resumes the most recently
+opened unfinished lesson in the selected sequence, then chooses the first unread
+lesson there. **My reading plans** lets you assemble or reorder a sequence.
+An explicit course link keeps its own order as you read.
 
-**Mark as read** records reading progress without a response, reveal, checklist,
-or score. Completed snapshots, saved answers, and review records remain in
-storage and backups. When a revised course edition is available, the reader
-shows it with a notice that the earlier reading record is retained. **Read saved
-edition** in Lesson options opens the original saved text when available;
-missing historical text is never manufactured. Displaying the newer edition
-does not create a new completion. Imported catalogs remain independent.
+Progress belongs to the lesson. Reading it once counts in every course that
+includes it. Skipping a lesson removes it from recommendations, navigation
+and remaining course time while preserving it in History. **Restore lesson**
+makes it available again. Completed snapshots, saved answers and earlier
+reviews remain in storage and backups. The reader shows the current edition
+and offers **Read saved edition** when older text is available. Opening the
+newer edition gives no extra credit. Imported catalogs remain independent.
 
-Catalog v13 contains 125 lessons across ten topics and thirteen courses. Every
-lesson belongs to at least one syllabus. Backend Deep Dives has sixteen lessons;
-the combined Java/Kotlin/Spring course has 40, Go Production Engineering has 34,
-Computer Science has 24, and Engineering Models has eleven. Today and the
-Lessons view show reading progress for the followed course and the two goal
-courses (Computer Science for Backend Systems and Backend Deep Dives), each with
-its next lesson. The Japan career course was removed in v12, and v13 rewrote every
-lesson around one subject and one running example. See
-[the course-format guide](course-reading.md) for the complete inventory,
-authoring rules, and compatibility behavior.
+Use **Print / Save as PDF** under **Lesson options**, **Course options** or
+**Plan options** to send the selected reading to the browser’s print dialog.
+A single lesson uses the edition in view. A course or plan includes all available
+lessons in order, including those previously skipped. Private notes stay out
+of the printed copy.
+
+Catalog v16 includes 143 lessons. **Courses** lists 20 authored cards and any
+custom plans. System Design offers a nine-lesson introduction and a 25-lesson
+full course on one card. Today and Lessons show the followed sequence alongside
+Software Architecture Foundations, Computer Science for Backend Systems and
+Backend Deep Dives. See the [course guide](course-reading.md) for the full
+inventory and reading times.
 
 ### Briefing and saved reading
 

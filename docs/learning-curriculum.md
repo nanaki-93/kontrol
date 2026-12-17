@@ -2,7 +2,38 @@
 
 [Bundled catalog](../web/resources/starter-catalog.json) · [Learning guide](web-app.md#dashboard-and-modules)
 
-Catalog version 13 contains 125 lessons across ten topics: fifteen in Computer Science; twenty-two in Go; eleven in Java; nine in Kotlin; eight each in Performance, Security, and Architecture; twenty-four in System Design; fourteen in DevOps & Cloud; and six in Engineering Depth. Version 12 removed the eight-lesson Japan Career topic and began the focused edition described in [the lesson focus review](lesson-focus-review.md); version 13 completed it for all 125 lessons, with new titles that name each lesson's subject. The 24 version-9 additions are listed in [the course-format guide](course-reading.md#catalog-v9-japan-career-course-and-backend-deep-dives), the version-10 System Design rebuild in [its v10 section](course-reading.md#catalog-v10-system-design-rebuilt-as-a-deep-reading-course), and the version-11 full-catalog textbook edition [at its end](course-reading.md#catalog-v11-first-principles-textbook-edition-across-all-eleven-topics). The table below preserves the original 56-lesson authoring brief; the version-5 additions are documented in [the learning review](learning-review.md), the version-6 Go/engineering expansion and learning order in [the Go course guide](go-production-course.md), and the version-7 additions in [the CS course guide](computer-science-course.md). The [28 October audit](lesson-audit.md) records the review of all 88 prior lessons, including 35 revised definitions. Historical per-topic reviews below describe their original scope. Current lessons need stable IDs/objective keys, canonical concept IDs, a time estimate, clear explanations, useful diagrams, worked examples, and completed walkthroughs with references. Learning is a reading experience: no quizzes, exercises to complete, response editors, self-check tasks, prediction prompts, recall drills, or required projects. Legacy exercise/reference/self-check fields remain in the schema and historical snapshots for data compatibility; they are not used to construct the current chapters. Every lesson now has a reading-native focused explanation and an authored SVG concept map, and all thirteen courses have introductions, chapter summaries, and stated assumed knowledge; see [the course-format guide](course-reading.md). Historical authoring briefs below describe earlier content formats, not requirements to expose assessments. Do not infer mastery from experience or credentials.
+Catalog v16 contains **143 lessons in ten topics**. A lesson belongs to one
+topic and can appear in several courses. The [course guide](course-reading.md)
+lists the 21 reading paths and the four architecture chapters in order.
+
+| Topic | Lessons | Topic | Lessons |
+| --- | ---: | --- | ---: |
+| System Design | 24 | Architecture | 23 |
+| Go | 22 | Computer Science | 15 |
+| DevOps & Cloud | 15 | Java | 13 |
+| Kotlin | 9 | Performance | 8 |
+| Security | 8 | Engineering Depth | 6 |
+
+Software Architecture Foundations follows a theatre reservation from one
+box office to independently deployed ticket delivery. The specialist courses
+reuse earlier readings and add six subjects. These cover bounded contexts,
+the reservation aggregate, typed Spring Boot configuration, the Strategy
+pattern, repository contract testing and cloud cost per booking. The
+[lesson focus review](lesson-focus-review.md) records each subject and example.
+
+A lesson needs a stable ID and objective key, canonical concept IDs, a time
+estimate, a single running example, an explained diagram and sources. Keep
+the result of each example visible. Reading progress records which lessons a
+reader has finished. Earlier exercise and review fields survive in history
+and backups solely for compatibility.
+
+## Earlier authoring briefs
+
+The 56-lesson table below records the original scope. Later additions are in
+the [learning review](learning-review.md), [Go guide](go-production-course.md),
+[computer science guide](computer-science-course.md) and [course history](course-reading.md#versions-and-history).
+The [October audit](lesson-audit.md) covers an earlier 88-lesson edition.
+The historical format labels below describe those versions.
 
 | Topic | Lesson brief | Format | Objective / concept |
 | --- | --- | --- | --- |

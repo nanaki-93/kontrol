@@ -5,6 +5,46 @@ originally recorded. They describe the implementation at each checkpoint, not
 current requirements. Follow [AGENTS.md](../AGENTS.md) for validation policy and
 the [web guide](web-app.md) for current behavior.
 
+## Validation evidence — 2026-12-18 · architecture and classic reading, catalog v16
+
+The [course guide](course-reading.md) describes 20 authored course cards and
+21 reading paths. All 143 lessons appear in the syllabuses. Each has a figure
+and an **In brief** section. An inventory check compared the documented lesson
+counts and minutes with the ordered catalog for every path.
+
+### Commands from the repository root
+
+```sh
+cd web
+node --import tsx --test tests/learning-client.test.ts tests/domain.test.ts tests/workspace-domain.test.ts tests/api.test.ts
+npm run build
+node --import tsx --test tests/daily-workflow.test.ts tests/workspace-api.test.ts
+```
+
+- All 78 tests in the first group passed. Coverage includes chapter order,
+  the System Design routes, current and historical editions, shared credit,
+  resume and skip decisions, the print document model, updates and backups.
+- TypeScript checking and the Vite production build passed.
+- All 20 tests in the second group passed. These include the daily reading
+  flow, custom plan revisions and persistence in an isolated SQLite store.
+  Neither test group reported failures or skips.
+
+### Worked examples and reading checks
+
+- Extracted all 18 new Java listings into a temporary directory, compiled
+  with `javac --release 21` and compared each program’s output with its
+  published result. All matched. The settings example used cached Spring
+  Boot 4.0.3 dependencies. A separate comparison of the compiled inputs with
+  the published code used lesson titles after the first comparison tried
+  to read catalog objective keys from drafts that contain only a slug.
+- Exercised the reservation SQL against a disposable PostgreSQL 18.6 fixture.
+  Checked the last available tickets, a sold-out retry, mismatched buyer and
+  quantity, and the released hold. Production data was untouched.
+- The print checks verify ordering, sources, diagrams, code, the selected
+  edition and exclusion of private responses without rewriting progress.
+  No app, browser UI or native print dialog was operated. Visual pagination
+  and generated PDF output were outside these non-interactive checks.
+
 ## Validation evidence — 2026-11-19 · catalog v13, focused edition across all 125 lessons
 
 Catalog v13 rewrites the remaining 122 lessons to the focus contract in
