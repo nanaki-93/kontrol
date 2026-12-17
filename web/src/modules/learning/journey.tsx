@@ -13,7 +13,7 @@ import { useWorkspace, useWorkspaceCommand } from '../workspace/api';
 import { learningHref, lessonFormatLabel } from './navigation';
 import { LessonProse } from './structured-lesson';
 import { PrintReading } from './print';
-import { courseProgress, designRoute, formatMinutes } from './course-progress';
+import { courseProgress, courseShelf, formatMinutes } from './course-progress';
 import { CollectionPicker } from '../workspace/collections';
 
 export function SaveLesson({ lessonID }: { lessonID: string }) {
@@ -418,13 +418,7 @@ export function LearningPaths({ state, courseID }: { state: Learning; courseID?:
       topicIDs: plan.topicIDs, lessonIDs: plan.lessonIDs, notes: plan.notes, active: !plan.active, expectedRecordRevision: plan.revision,
     } });
   }
-  const design = designRoute(courseID, profile?.pathID, filter === 'japan-career');
-  const paths = learningPaths.filter(path => {
-    if (filter === 'custom') return false;
-    if (path.id === 'system-design' || path.id === 'design-mastery') return path.id === design.id;
-    return filter === 'all' || path.category === filter;
-  })
-    .sort((a, b) => Number(b.id === profile?.pathID) - Number(a.id === profile?.pathID));
+  const { paths, design } = courseShelf(filter, courseID, profile?.pathID);
   const lessonList = (lessons: readonly Definition[], id: string) => <ol className="course-lessons">{lessons.map(lesson => {
     const status = skipped.has(lesson.id) ? 'is-skipped' : completed.has(lesson.id) ? 'is-read' : started.has(lesson.id) ? 'is-started' : '';
     return <li key={lesson.id} className={status}>

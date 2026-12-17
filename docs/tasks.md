@@ -156,7 +156,7 @@ Provide a printable single lesson and entire course in reading order through bro
 
 ## Task 6b — Match the Courses tab to the visible catalog
 
-- [ ] Count the System Design card once and include architecture in Backend foundations
+- [x] Count the System Design card once and include architecture in Backend foundations
 
 **Target files**
 - `web/src/modules/learning/course-progress.tsx` — share the list of visible course cards and filters

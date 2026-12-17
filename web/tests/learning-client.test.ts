@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { readingContent, readingPublication, readingSequence, readerEdition } from '../src/modules/learning/reading';
 import { initialLearning } from '../server/modules/learning';
-import { courseProgress, designRoute } from '../src/modules/learning/course-progress';
+import { courseProgress, courseShelf, designRoute } from '../src/modules/learning/course-progress';
 import { emptyWorkspace, learningPaths, nextLesson } from '../shared/workspace';
 import { completedContentSchema, definitionSchema, learningSchema } from '../shared/schema';
 
@@ -615,4 +615,19 @@ test('print preserves plan order and saved editions while excluding private and 
   assert.equal(single.articles[0].title, 'Earlier edition');
   assert.deepEqual(single.articles[0].sources, []);
   assert.doesNotMatch(JSON.stringify(single), /hidden (prompt|solution|criteria)|private response/);
+});
+
+test('the Courses tab counts one design card and both subject filters surface architecture', () => {
+  const { paths } = courseShelf();
+  assert.equal(paths.length, 20);
+  assert.equal(paths.length, learningPaths.length - 1);
+  for (const filter of ['all', 'japan-career', 'topic-mastery'] as const) {
+    const shelf = courseShelf(filter);
+    assert.equal(shelf.paths.filter(p => p.id === 'architecture-foundations').length, 1);
+    const designs = shelf.paths.filter(p => p.id === 'system-design' || p.id === 'design-mastery');
+    assert.deepEqual(designs.map(p => p.id), [filter === 'japan-career' ? 'system-design' : 'design-mastery']);
+  }
+  assert.equal(courseShelf('all', null, 'system-design').paths[0].id, 'system-design');
+  assert.equal(courseShelf('all', 'system-design', 'design-mastery').paths.length, paths.length);
+  assert.deepEqual(courseShelf('custom').paths, []);
 });

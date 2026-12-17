@@ -95,3 +95,17 @@ export function designRoute(requested?: string | null, followed?: string | null,
   const id = selected ?? (introductory ? 'system-design' : 'design-mastery');
   return learningPaths.find(path => path.id === id)!;
 }
+
+/** The tab counts the same authored cards that the unfiltered course list renders. */
+export function courseShelf(filter: typeof learningPaths[number]['category'] | 'all' | 'custom' = 'all',
+  requested?: string | null, followed?: string | null) {
+  const design = designRoute(requested, followed, filter === 'japan-career');
+  const paths = learningPaths.filter(path => {
+    if (filter === 'custom') return false;
+    if (path.id === 'system-design' || path.id === 'design-mastery') return path.id === design.id;
+    // This course belongs both with introductory backend material and with subject courses.
+    if (filter === 'japan-career' && path.id === 'architecture-foundations') return true;
+    return filter === 'all' || path.category === filter;
+  }).sort((a, b) => Number(b.id === followed) - Number(a.id === followed));
+  return { design, paths };
+}

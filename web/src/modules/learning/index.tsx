@@ -13,7 +13,7 @@ import { LessonProse, StructuredWorkedExampleView } from './structured-lesson';
 import { LessonArchitectureDiagram } from './diagrams';
 import { lessonSources } from './lesson-sources';
 import { readingContent, readingSequence, readerEdition } from './reading';
-import { GoalCourseList, difficultyLabel, formatMinutes, goalCourses } from './course-progress';
+import { GoalCourseList, courseShelf, difficultyLabel, formatMinutes, goalCourses } from './course-progress';
 import { ContextFocus } from '../focus/context';
 
 type Status = 'completed' | 'started' | undefined;
@@ -355,7 +355,7 @@ export function LearningPage() {
   const history = state.progress.filter(p => ['completed', 'dismissed'].includes(p.status))
     .sort((a, b) => (b.completedAt ?? b.dismissedAt ?? '').localeCompare(a.completedAt ?? a.dismissedAt ?? ''));
   const labels: Record<LearningView, string> = { choices: 'Lessons', paths: 'Courses', history: 'History' };
-  const counts: Record<LearningView, number | null> = { choices: null, paths: learningPaths.length + (workspace.data?.studyPlans.length ?? 0), history: history.length };
+  const counts: Record<LearningView, number | null> = { choices: null, paths: courseShelf().paths.length + (workspace.data?.studyPlans.length ?? 0), history: history.length };
 
   // Group the catalog the way it is authored: by subtopic inside a topic, by topic across all topics.
   const groups: { id: string; title: string; lessons: Definition[] }[] = [];
