@@ -13,7 +13,8 @@ import { readFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { readingContent, readingSequence, readerEdition } from '../src/modules/learning/reading';
 import { initialLearning } from '../server/modules/learning';
-import { emptyWorkspace, learningPaths } from '../shared/workspace';
+import { courseProgress } from '../src/modules/learning/course-progress';
+import { emptyWorkspace, learningPaths, nextLesson } from '../shared/workspace';
 import { completedContentSchema, definitionSchema, learningSchema } from '../shared/schema';
 
 // Pure draft and routing fixtures. No DOM, application, or external requests.
@@ -516,4 +517,32 @@ test('a retry can recover a sold-out hold and a rollback marker survives the cat
   const map = LESSON_VISUALS['cs.database.mvcc-isolation'];
   const order = map.nodes.map(n => n.id);
   for (const edge of map.edges) assert.ok(order.indexOf(edge.from) < order.indexOf(edge.to), edge.label);
+});
+
+test('course, Today and reading order agree about skips and in-course resume without false credit', () => {
+  const state = initialLearning(), workspace = emptyWorkspace(randomUUID());
+  const path = learningPaths.find(p => p.id === 'system-design')!;
+  workspace.profile.pathID = path.id;
+  const sequence = courseProgress(state, path).lessons;
+  const at = '2026-12-18T00:00:00.000Z';
+  function record(lessonID: string, status: 'started' | 'dismissed', time = at) {
+    state.progress.push({ lessonID, status, startedAt: time, firstShownAt: time, completedAt: null,
+      dismissedAt: status === 'dismissed' ? time : null, lastOpenedAt: time });
+  }
+  record(sequence[1].id, 'dismissed');
+  record(sequence[3].id, 'started');
+  record(sequence[2].id, 'started', '2026-12-18T01:00:00.000Z');
+  record(state.definitions.find(d => d.title === 'Virtual threads')!.id, 'started', '2026-12-18T02:00:00.000Z');
+  assert.equal(nextLesson(state, workspace)?.id, sequence[2].id);
+  assert.equal(courseProgress(state, path).next?.id, sequence[2].id);
+  assert.equal(readingSequence(state, workspace, sequence[0].id).next?.id, sequence[2].id);
+  assert.equal(readingSequence(state, workspace, sequence[2].id).previous?.id, sequence[0].id);
+  state.progress = [];
+  for (const lesson of sequence) record(lesson.id, 'dismissed');
+  const result = courseProgress(state, path);
+  assert.equal(nextLesson(state, workspace), undefined);
+  assert.equal(result.next, undefined);
+  assert.equal(result.skipped, sequence.length);
+  assert.equal(result.read, 0);
+  assert.equal(result.remainingMinutes, 0);
 });

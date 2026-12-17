@@ -52,7 +52,7 @@ Correct replay when stock runs out, transaction rollback boundaries, serializabl
 
 ## Task 3 — Unify resume and skip decisions
 
-- [ ] Unify resume and skip decisions
+- [x] Unify resume and skip decisions
 
 **Target files**
 - `web/shared/workspace.ts` — Unify resume and skip decisions

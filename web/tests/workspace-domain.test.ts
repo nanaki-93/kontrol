@@ -102,6 +102,8 @@ test('learning paths reference real catalog objectives and every dashboard prese
   assert.ok(summaries.every(s => s.totalLessons === (totals[s.topicID] ?? 8) && s.completedLessons === 0 && s.stage === 'Start topic'));
   const started = state.definitions.find(d => d.topicID === 'go')!;
   state.progress.push({ lessonID: started.id, status: 'started', startedAt: '2026-10-02T00:00:00.000Z', lastOpenedAt: '2026-10-02T00:00:00.000Z', firstShownAt: null, completedAt: null, dismissedAt: null });
+  assert.equal(nextLesson(state, workspace)?.id, kotlinSecond.id, 'a started Go lesson cannot redirect a Kotlin plan');
+  workspace.studyPlans[0].active = false;
   assert.equal(nextLesson(state, workspace)?.id, started.id);
 });
 test('followed courses preserve authored order when the first lesson is outside discovery slots', () => {

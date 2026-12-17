@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import type { Definition, Learning } from '../../../shared/schema';
-import { learningPaths, type Workspace } from '../../../shared/workspace';
+import { learningPaths, nextInSequence, orderedLessons, type Workspace } from '../../../shared/workspace';
 import { learningHref } from './navigation';
 
 /** Courses that serve the learner's stated goal: deeper computer science and backend foundations. */
@@ -12,6 +12,7 @@ export interface CourseProgress {
   description: string;
   lessons: Definition[];
   read: number;
+  skipped: number;
   totalMinutes: number;
   remainingMinutes: number;
   next: Definition | undefined;
@@ -20,17 +21,17 @@ export interface CourseProgress {
 
 export function courseProgress(state: Learning, course: { id: string; title: string; description?: string; objectives?: readonly string[]; lessonIDs?: readonly string[] }): CourseProgress {
   const completed = new Set(state.progress.filter(p => p.status === 'completed').map(p => p.lessonID));
-  const lessons = course.lessonIDs
-    ? course.lessonIDs.flatMap(id => state.definitions.find(d => d.id === id) ?? [])
-    : (course.objectives ?? []).flatMap(key => state.definitions.find(d => d.objectiveKey === key) ?? []);
-  const unread = lessons.filter(lesson => !completed.has(lesson.id));
+  const lessons = orderedLessons(state, course);
+  const skipped = new Set(state.progress.filter(p => p.status === 'dismissed').map(p => p.lessonID));
+  const unread = lessons.filter(lesson => !completed.has(lesson.id) && !skipped.has(lesson.id));
   const startedIDs = new Set(state.progress.filter(p => p.status === 'started').map(p => p.lessonID));
   return {
     id: course.id, title: course.title, description: course.description ?? '', lessons,
-    read: lessons.length - unread.length,
+    read: lessons.filter(l => completed.has(l.id)).length,
+    skipped: lessons.filter(l => skipped.has(l.id)).length,
     totalMinutes: lessons.reduce((sum, lesson) => sum + lesson.estimatedMinutes, 0),
     remainingMinutes: unread.reduce((sum, lesson) => sum + lesson.estimatedMinutes, 0),
-    next: unread[0],
+    next: nextInSequence(state, lessons),
     started: lessons.some(lesson => completed.has(lesson.id) || startedIDs.has(lesson.id)),
   };
 }
@@ -68,7 +69,7 @@ export function goalCourses(state: Learning, workspace: Workspace | undefined): 
 
 export function GoalCourseList({ courses, followedID }: { courses: CourseProgress[]; followedID?: string | null }) {
   return <ul className="goal-course-list">{courses.map(course => {
-    const done = !course.next && course.lessons.length > 0;
+    const done = course.read === course.lessons.length && course.read > 0;
     const percent = course.lessons.length ? Math.round(course.read / course.lessons.length * 100) : 0;
     return <li key={course.id} className={'goal-course' + (course.id === followedID ? ' is-followed' : '')}>
       <div className="goal-course-heading">
@@ -77,13 +78,13 @@ export function GoalCourseList({ courses, followedID }: { courses: CourseProgres
       </div>
       <div className="goal-course-progress">
         <ProgressBar value={course.read} total={course.lessons.length} label={course.title + ' reading progress'} />
-        <span className="row-meta">{percent}% · {course.read} of {course.lessons.length} read{course.remainingMinutes > 0 && ` · ${formatMinutes(course.remainingMinutes)} left`}</span>
+        <span className="row-meta">{percent}% · {course.read} of {course.lessons.length} read{course.skipped > 0 && ` · ${course.skipped} skipped`}{course.remainingMinutes > 0 && ` · ${formatMinutes(course.remainingMinutes)} left`}</span>
       </div>
       {course.next ? <a className="goal-course-next" href={learningHref({ lesson: course.next.id, topic: course.next.topicID, course: course.id })}>
         <span className="goal-course-next-label">{course.started ? 'Next' : 'Start with'}</span>
         <span className="goal-course-next-title">{course.next.title}</span>
         <ArrowRight size={15} aria-hidden="true" />
-      </a> : <span className="row-meta goal-course-done">{done ? 'Every lesson in this course is read.' : 'No lessons available in this catalog.'}</span>}
+      </a> : <span className="row-meta goal-course-done">{done ? 'Every lesson in this course is read.' : course.skipped ? 'Remaining lessons are skipped. Restore them in History.' : 'No lessons available in this catalog.'}</span>}
     </li>;
   })}</ul>;
 }

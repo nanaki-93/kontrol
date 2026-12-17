@@ -12,7 +12,7 @@ import { Badge, Empty, ErrorMessage } from '../../components/ui';
 import { useWorkspace, useWorkspaceCommand } from '../workspace/api';
 import { learningHref, lessonFormatLabel } from './navigation';
 import { parseLessonProseBlocks } from './lesson-parser';
-import { formatMinutes } from './course-progress';
+import { courseProgress, formatMinutes } from './course-progress';
 import { CollectionPicker } from '../workspace/collections';
 
 
@@ -490,6 +490,7 @@ export function LearningPaths({ state, courseID }: { state: Learning; courseID?:
   const [editingPlan, setEditingPlan] = useState<StudyPlan | null>(null);
   const [clonedDraft, setClonedDraft] = useState<StudyPlanDraft | null>(null);
   const completed = new Set(state.progress.filter(p => p.status === 'completed').map(p => p.lessonID));
+  const skipped = new Set(state.progress.filter(p => p.status === 'dismissed').map(p => p.lessonID));
   const started = new Set(state.progress.filter(p => p.status === 'started').map(p => p.lessonID));
   const studyPlans = query.data?.studyPlans ?? [];
   const profile = query.data?.profile;
@@ -513,14 +514,14 @@ export function LearningPaths({ state, courseID }: { state: Learning; courseID?:
   const paths = learningPaths.filter(path => filter !== 'custom' && (filter === 'all' || path.category === filter))
     .sort((a, b) => Number(b.id === profile?.pathID) - Number(a.id === profile?.pathID));
   const lessonList = (lessons: readonly Definition[], id: string) => <ol className="course-lessons">{lessons.map(lesson => {
-    const status = completed.has(lesson.id) ? 'is-read' : started.has(lesson.id) ? 'is-started' : '';
+    const status = skipped.has(lesson.id) ? 'is-skipped' : completed.has(lesson.id) ? 'is-read' : started.has(lesson.id) ? 'is-started' : '';
     return <li key={lesson.id} className={status}>
       <a href={learningHref({ view: 'paths', course: id, lesson: lesson.id, topic: lesson.topicID })}>
         {completed.has(lesson.id) ? <CheckCircle2 size={16} className="lesson-status is-read" aria-label="Read" />
           : started.has(lesson.id) ? <CircleDot size={16} className="lesson-status is-started" aria-label="In progress" />
             : <Circle size={16} className="lesson-status is-unread" aria-label="Unread" />}
         <span className="course-lesson-title">{lesson.title}</span>
-        <span className="course-lesson-meta">{lesson.estimatedMinutes} min</span>
+        <span className="course-lesson-meta">{skipped.has(lesson.id) && 'Skipped · '}{lesson.estimatedMinutes} min</span>
       </a>
     </li>;
   })}</ol>;
@@ -544,9 +545,7 @@ export function LearningPaths({ state, courseID }: { state: Learning; courseID?:
         <div className="learn-section-title"><h2 id="my-plans-title">My reading plans</h2><p>Sequences you assembled yourself.</p></div>
       </header>
       {studyPlans.length ? <div className="course-list">{studyPlans.map(plan => {
-        const lessons = plan.lessonIDs.flatMap(id => state.definitions.find(d => d.id === id) ?? []);
-        const next = lessons.find(lesson => !completed.has(lesson.id));
-        const readCount = lessons.filter(d => completed.has(d.id)).length;
+        const { lessons, next, read: readCount, started: hasStarted } = courseProgress(state, plan);
         return <details key={plan.id} className={'course-card' + (plan.active ? ' is-followed' : '')} open={plan.id === courseID || (!courseID && plan.active)}>
           <summary className="course-card-summary">
             <CourseRing read={readCount} total={lessons.length} />
@@ -557,7 +556,7 @@ export function LearningPaths({ state, courseID }: { state: Learning; courseID?:
             <ChevronDown size={18} className="course-card-chevron" aria-hidden="true" />
           </summary>
           <div className="course-card-body">
-            {next && <div className="actions"><a className="button primary" href={learningHref({ view: 'paths', course: plan.id, lesson: next.id, topic: next.topicID })}>{readCount ? 'Continue reading' : 'Start reading'} <ArrowRight size={15} /></a></div>}
+            {next && <div className="actions"><a className="button primary" href={learningHref({ view: 'paths', course: plan.id, lesson: next.id, topic: next.topicID })}>{hasStarted ? 'Continue reading' : 'Start reading'} <ArrowRight size={15} /></a></div>}
             {lessonList(lessons, plan.id)}
             <details className="reader-disclosure"><summary>Plan options</summary>
               {plan.notes && <LessonProse text={plan.notes} />}
@@ -578,11 +577,8 @@ export function LearningPaths({ state, courseID }: { state: Learning; courseID?:
         <div className="learn-section-title"><h2 id="courses-title">Courses</h2><p>Authored sequences, in chapters, from first principles to production.</p></div>
       </header>
       <div className="course-list">{paths.map(path => {
-        const lessons = path.objectives.flatMap(key => state.definitions.find(d => d.objectiveKey === key) ?? []);
-        const next = lessons.find(lesson => !completed.has(lesson.id));
+        const { lessons, next, read: readCount, remainingMinutes: remaining, started: hasStarted } = courseProgress(state, path);
         const active = profile?.pathID === path.id;
-        const readCount = lessons.filter(d => completed.has(d.id)).length;
-        const remaining = lessons.filter(d => !completed.has(d.id)).reduce((sum, d) => sum + d.estimatedMinutes, 0);
         return <details key={path.id} className={'course-card' + (active ? ' is-followed' : '')} open={path.id === courseID || (!courseID && active)}>
           <summary className="course-card-summary">
             <CourseRing read={readCount} total={lessons.length} />
@@ -596,7 +592,7 @@ export function LearningPaths({ state, courseID }: { state: Learning; courseID?:
           <div className="course-card-body">
             <p className="course-card-intro">{path.introduction}</p>
             <div className="actions">
-              {next && <a className="button primary" href={learningHref({ view: 'paths', course: path.id, lesson: next.id, topic: next.topicID })}>{readCount ? 'Continue reading' : 'Start reading'} <ArrowRight size={15} /></a>}
+              {next && <a className="button primary" href={learningHref({ view: 'paths', course: path.id, lesson: next.id, topic: next.topicID })}>{hasStarted ? 'Continue reading' : 'Start reading'} <ArrowRight size={15} /></a>}
               {!active && <button className="button secondary" disabled={command.isPending} onClick={() => choose(path.id)}>Follow course</button>}
             </div>
             <details className="reader-disclosure"><summary>Before you begin</summary><p>{path.assumedKnowledge}</p></details>

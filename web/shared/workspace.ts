@@ -1295,27 +1295,43 @@ export function dueReviews(state: Learning, workspace: Workspace, now = Date.now
     .map(p => ({ lessonID: p.lessonID, dueAt: workspace.reviews.find(r => r.lessonID === p.lessonID)?.nextAt ?? new Date(Date.parse(p.completedAt!) + 86_400_000).toISOString() }))
     .filter(r => Date.parse(r.dueAt) <= now).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
 }
+export interface ReadingOrder {
+  lessonIDs?: readonly string[];
+  objectives?: readonly string[];
+}
+
+export function orderedLessons(state: Learning, course: ReadingOrder): Definition[] {
+  return course.lessonIDs
+    ? course.lessonIDs.flatMap(id => state.definitions.find(d => d.id === id) ?? [])
+    : (course.objectives ?? []).flatMap(key => state.definitions.find(d => d.objectiveKey === key) ?? []);
+}
+
+/** Follow the last unfinished reading inside this sequence, then its first unread title. */
+export function nextInSequence(state: Learning, lessons: readonly Definition[]): Definition | undefined {
+  const progress = new Map(state.progress.map(p => [p.lessonID, p]));
+  let resume: Definition | undefined;
+  let first: Definition | undefined;
+  for (const lesson of lessons) {
+    const item = progress.get(lesson.id);
+    if (item?.status === 'completed' || item?.status === 'dismissed') continue;
+    first ??= lesson;
+    if (item?.status === 'started' && (!resume ||
+        (item.lastOpenedAt ?? '') > (progress.get(resume.id)?.lastOpenedAt ?? ''))) resume = lesson;
+  }
+  return resume ?? first;
+}
+
 export function nextLesson(state: Learning, workspace?: Workspace): Definition | undefined {
-  const started = state.progress.filter(p => p.status === 'started').sort((a, b) => (b.lastOpenedAt ?? '').localeCompare(a.lastOpenedAt ?? ''));
-  for (const progress of started) { const definition = lessonDefinition(state, progress.lessonID); if (definition) return definition; }
-  const terminal = new Set(state.progress.filter(p => ['completed', 'dismissed'].includes(p.status)).map(p => p.lessonID));
-  const activePlan = workspace?.studyPlans?.find(p => p.active);
-  if (activePlan) {
-    for (const id of activePlan.lessonIDs) {
-      if (!terminal.has(id)) {
-        const def = lessonDefinition(state, id);
-        if (def) return def;
-      }
-    }
-  }
-  const path = learningPaths.find(p => p.id === workspace?.profile.pathID);
-  const eligible = state.slots.map(s => lessonDefinition(state, s.lessonID)).filter((d): d is Definition => !!d && !terminal.has(d.id));
-  if (path) {
-    // Topic slots are discovery choices; the followed course owns its study order.
-    const direct = path.objectives.flatMap(objective => state.definitions.find(d => d.objectiveKey === objective && !terminal.has(d.id)) ?? [])[0];
-    if (direct) return direct;
-  }
-  return eligible.find(d => workspace?.profile.topicIDs.includes(d.topicID)) ?? eligible[0];
+  const followed = workspace?.studyPlans.find(plan => plan.active)
+    ?? learningPaths.find(p => p.id === workspace?.profile.pathID);
+  if (followed) return nextInSequence(state, orderedLessons(state, followed));
+
+  // Outside a course, open readings can be outside the discovery slots.
+  const started = state.progress.filter(p => p.status === 'started')
+    .flatMap(p => lessonDefinition(state, p.lessonID) ?? []);
+  const slots = state.slots.flatMap(s => lessonDefinition(state, s.lessonID) ?? []);
+  const preferred = slots.filter(d => workspace?.profile.topicIDs.includes(d.topicID));
+  return nextInSequence(state, [...started, ...preferred, ...slots]);
 }
 export interface TopicMasterySummary {
   topicID: string;

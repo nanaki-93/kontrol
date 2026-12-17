@@ -70,6 +70,7 @@ function FocusRibbonPill() {
 
 /** Read / in progress / unread, shown the same way in every Learning list. */
 export function LessonStatusIcon({ status }: { status: Status | string }) {
+  if (status === 'dismissed') return <SkipForward size={18} className="lesson-status is-skipped" aria-label="Skipped" />;
   if (status === 'completed') return <CheckCircle2 size={18} className="lesson-status is-read" aria-label="Read" />;
   if (status === 'started') return <CircleDot size={18} className="lesson-status is-started" aria-label="In progress" />;
   return <Circle size={18} className="lesson-status is-unread" aria-label="Unread" />;
@@ -385,7 +386,8 @@ export function LearningPage() {
   const changeView = (view: LearningView) => navigate(learningHref({ view, topic: allTopics ? 'all' : topic?.id }));
   const activeCourse = workspace.data?.studyPlans?.find(p => p.active) ?? learningPaths.find(p => p.id === workspace.data?.profile.pathID);
   const searchLower = search.trim().toLowerCase();
-  const readCount = state.progress.filter(p => p.status === 'completed').length;
+  const currentIDs = new Set(state.definitions.map(d => d.id));
+  const readCount = state.progress.filter(p => p.status === 'completed' && currentIDs.has(p.lessonID)).length;
 
   const matchScore = (lesson: Definition): number => {
     if (!searchLower) return 1;
@@ -401,6 +403,7 @@ export function LearningPage() {
     .map(lesson => {
       if (!searchLower && !allTopics && lesson.topicID !== topic?.id) return null;
       const read = statusOf(lesson.id) === 'completed';
+      if (status === 'unread' && statusOf(lesson.id) === 'dismissed') return null;
       if (status !== 'all' && (status === 'read' ? !read : read)) return null;
       const score = matchScore(lesson);
       return score > 0 ? { lesson, score } : null;
