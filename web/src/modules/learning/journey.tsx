@@ -12,7 +12,7 @@ import { Badge, Empty, ErrorMessage } from '../../components/ui';
 import { useWorkspace, useWorkspaceCommand } from '../workspace/api';
 import { learningHref, lessonFormatLabel } from './navigation';
 import { parseLessonProseBlocks } from './lesson-parser';
-import { courseProgress, formatMinutes } from './course-progress';
+import { courseProgress, designRoute, formatMinutes } from './course-progress';
 import { CollectionPicker } from '../workspace/collections';
 
 
@@ -511,7 +511,12 @@ export function LearningPaths({ state, courseID }: { state: Learning; courseID?:
       topicIDs: plan.topicIDs, lessonIDs: plan.lessonIDs, notes: plan.notes, active: !plan.active, expectedRecordRevision: plan.revision,
     } });
   }
-  const paths = learningPaths.filter(path => filter !== 'custom' && (filter === 'all' || path.category === filter))
+  const design = designRoute(courseID, profile?.pathID, filter === 'japan-career');
+  const paths = learningPaths.filter(path => {
+    if (filter === 'custom') return false;
+    if (path.id === 'system-design' || path.id === 'design-mastery') return path.id === design.id;
+    return filter === 'all' || path.category === filter;
+  })
     .sort((a, b) => Number(b.id === profile?.pathID) - Number(a.id === profile?.pathID));
   const lessonList = (lessons: readonly Definition[], id: string) => <ol className="course-lessons">{lessons.map(lesson => {
     const status = skipped.has(lesson.id) ? 'is-skipped' : completed.has(lesson.id) ? 'is-read' : started.has(lesson.id) ? 'is-started' : '';
@@ -574,7 +579,7 @@ export function LearningPaths({ state, courseID }: { state: Learning; courseID?:
     {paths.length > 0 && <section className="learn-section" aria-labelledby="courses-title">
       <header className="learn-section-head">
         <span className="learn-section-icon" aria-hidden="true"><GraduationCap size={16} /></span>
-        <div className="learn-section-title"><h2 id="courses-title">Courses</h2><p>Authored sequences, in chapters, from first principles to production.</p></div>
+        <div className="learn-section-title"><h2 id="courses-title">Courses</h2><p>Each course follows a chapter sequence. Shared lessons count everywhere you read them.</p></div>
       </header>
       <div className="course-list">{paths.map(path => {
         const { lessons, next, read: readCount, remainingMinutes: remaining, started: hasStarted } = courseProgress(state, path);
@@ -590,6 +595,13 @@ export function LearningPaths({ state, courseID }: { state: Learning; courseID?:
             <ChevronDown size={18} className="course-card-chevron" aria-hidden="true" />
           </summary>
           <div className="course-card-body">
+            {path.id === design.id && <nav className="design-routes" aria-label="System Design reading length">
+              {(['system-design', 'design-mastery'] as const).map(id => <a key={id}
+                aria-current={path.id === id ? 'page' : undefined}
+                href={learningHref({ view: 'paths', course: id })}>
+                {id === 'system-design' ? 'Introduction · 9 lessons' : 'Full course · 25 lessons'}
+              </a>)}
+            </nav>}
             <p className="course-card-intro">{path.introduction}</p>
             <div className="actions">
               {next && <a className="button primary" href={learningHref({ view: 'paths', course: path.id, lesson: next.id, topic: next.topicID })}>{hasStarted ? 'Continue reading' : 'Start reading'} <ArrowRight size={15} /></a>}

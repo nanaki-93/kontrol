@@ -98,7 +98,7 @@ test('learning paths reference real catalog objectives and every dashboard prese
   assert.equal(nextLesson(state, workspace)?.id, kotlinSecond.id);
   const summaries = topicMasterySummary(state, workspace, Date.parse('2026-10-01T00:00:00.000Z'));
   assert.equal(summaries.length, 10);
-  const totals: Record<string, number> = { architecture: 20, go: 22, design: 24, devops: 14, engineering: 6, cs: 15, java: 11, kotlin: 9 };
+  const totals: Record<string, number> = { architecture: 23, go: 22, design: 24, devops: 15, engineering: 6, cs: 15, java: 13, kotlin: 9 };
   assert.ok(summaries.every(s => s.totalLessons === (totals[s.topicID] ?? 8) && s.completedLessons === 0 && s.stage === 'Start topic'));
   const started = state.definitions.find(d => d.topicID === 'go')!;
   state.progress.push({ lessonID: started.id, status: 'started', startedAt: '2026-10-02T00:00:00.000Z', lastOpenedAt: '2026-10-02T00:00:00.000Z', firstShownAt: null, completedAt: null, dismissedAt: null });
@@ -185,4 +185,15 @@ test('reviews respect pinned content, due times, and self-assessment without cre
   state.attempts[0].pinnedContent = null;
   assert.equal(lessonDefinition(state, lesson.id), undefined, 'Never substitute current catalog content for missing historical content');
   assert.equal(dueReviews(state, workspace, Date.parse('2026-10-20T00:00:00.000Z')).length, 0);
+});
+
+test('specialist courses have complete syllabuses and the short design route stays in the full course', () => {
+  const sizes = { 'domain-design': 10, 'distributed-architecture': 12, 'spring-advanced': 10,
+    'database-engineering': 12, 'software-patterns': 10, 'backend-testing': 8, 'cloud-cost': 8 };
+  for (const [id, size] of Object.entries(sizes)) {
+    assert.equal(learningPaths.find(p => p.id === id)?.objectives.length, size, id);
+  }
+  const full: readonly string[] = learningPaths.find(p => p.id === 'design-mastery')!.objectives;
+  const short = learningPaths.find(p => p.id === 'system-design')!.objectives;
+  assert.deepEqual(full.filter(key => short.some(k => k === key)), short);
 });

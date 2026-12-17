@@ -88,3 +88,10 @@ export function GoalCourseList({ courses, followedID }: { courses: CourseProgres
     </li>;
   })}</ul>;
 }
+
+/** Both design syllabuses share a shelf entry. Saved links still identify the exact route. */
+export function designRoute(requested?: string | null, followed?: string | null, introductory = false) {
+  const selected = [requested, followed].find(id => id === 'system-design' || id === 'design-mastery');
+  const id = selected ?? (introductory ? 'system-design' : 'design-mastery');
+  return learningPaths.find(path => path.id === id)!;
+}

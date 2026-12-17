@@ -316,3 +316,14 @@ Each example follows the same theatre. Java 21 output is printed with the listin
 - **The modular monolith** — How booking and notification can have separate ownership while sharing one theatre application and one release.
 - **A microservice boundary** — How an independently deployed ticket delivery service changes the guarantees of a seat transfer.
 - **Event-driven architecture** — How a theatre publishes a completed seat change and lets delivery and the entrance display react independently.
+
+## Specialist courses · catalog v16
+
+Shared readings retain the same objective and completion. Six original lessons extend the existing examples.
+
+- **Bounded contexts** — Why a theatre ticket means a claim on a seat to the box office and permission to enter to the usher.
+- **The reservation aggregate** — How a theatre keeps the seat assignments and remaining capacity of one group reservation consistent through its public operations.
+- **Typed configuration in Spring Boot** — How a theatre binds the duration and maximum size of a seat hold to one validated settings object.
+- **The Strategy pattern** — How a theatre keeps one checkout flow while choosing a different fee calculation for each sales channel.
+- **Testing a repository contract** — How the theatre checks that a replacement seat store preserves the behaviour of a failed move.
+- **Cloud cost per booking** — How a theatre compares two deployment sizes by calculating the cost of a confirmed reservation.

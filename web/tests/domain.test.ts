@@ -49,9 +49,12 @@ const CATALOG_V10_OBJECTIVES = [
 ];
 const FOUNDATIONS: readonly string[] = learningPaths.find(path => path.id === 'architecture-foundations')!.objectives;
 
+const SPECIALIST = initialLearning().definitions.filter(d => d.subtopicID.includes('.practice.')).map(d => d.objectiveKey);
+const ADDED_SINCE_V13 = [...FOUNDATIONS, ...SPECIALIST];
+
 /** Rebuild the version-nine bundled catalog by removing everything v10 added. */
 function versionNineCatalog() {
-  const state = initialLearning(), added = new Set([...CATALOG_V10_OBJECTIVES, ...FOUNDATIONS]);
+  const state = initialLearning(), added = new Set([...CATALOG_V10_OBJECTIVES, ...ADDED_SINCE_V13]);
   state.definitions = state.definitions.filter(d => !added.has(d.objectiveKey));
   state.concepts = state.concepts.filter(c => !added.has(c.id));
   const subtopicIDs = new Set([...state.definitions.map(d => d.subtopicID), ...state.concepts.map(c => c.subtopicID)]);
@@ -64,7 +67,7 @@ function versionNineCatalog() {
 }
 /** Rebuild the version-eight bundled catalog by removing everything v9 and v10 added. */
 function versionEightCatalog() {
-  const state = initialLearning(), added = new Set([...CATALOG_V9_OBJECTIVES, ...CATALOG_V10_OBJECTIVES, ...FOUNDATIONS]);
+  const state = initialLearning(), added = new Set([...CATALOG_V9_OBJECTIVES, ...CATALOG_V10_OBJECTIVES, ...ADDED_SINCE_V13]);
   state.definitions = state.definitions.filter(d => !added.has(d.objectiveKey));
   state.concepts = state.concepts.filter(c => !added.has(c.id));
   const subtopicIDs = new Set([...state.definitions.map(d => d.subtopicID), ...state.concepts.map(c => c.subtopicID)]);
@@ -75,11 +78,11 @@ function versionEightCatalog() {
     conceptIDs: state.concepts.map(c => c.id), seededLessonIDs: state.definitions.map(d => d.id) };
   return state;
 }
-test('catalog loads 137 authored lessons across ten topics with four stable choices per topic and syncs older stores', () => {
+test('catalog loads 143 authored lessons across ten topics with four stable choices per topic and syncs older stores', () => {
   const state = initialLearning();
-  assert.equal(state.definitions.length, 137);
+  assert.equal(state.definitions.length, 143);
   assert.equal(state.topics.length, 10);
-  assert.equal(state.catalogMembership[0].catalogVersion, 15);
+  assert.equal(state.catalogMembership[0].catalogVersion, 16);
   assert.equal(state.definitions.filter(d => CATALOG_V9_OBJECTIVES.includes(d.objectiveKey)).length, CATALOG_V9_OBJECTIVES.length);
   assert.equal(state.definitions.filter(d => CATALOG_V10_OBJECTIVES.includes(d.objectiveKey)).length, CATALOG_V10_OBJECTIVES.length);
   for (const topic of state.topics) assert.equal(state.slots.filter(s => s.topicID === topic.id).length, 4);
@@ -108,7 +111,7 @@ test('catalog loads 137 authored lessons across ten topics with four stable choi
   );
   assert.equal(syncCatalog(older, at), true);
   assert.equal(older.topics.length, 10);
-  assert.equal(older.definitions.length, 137);
+  assert.equal(older.definitions.length, 143);
   assert.equal(older.slots.filter(s => s.topicID === 'kotlin').length, 4);
   assert.equal(older.slots.filter(s => s.topicID === 'architecture').length, 4);
   assert.equal(older.slots.filter(s => s.topicID === 'devops').length, 4);
@@ -119,7 +122,7 @@ test('catalog loads 137 authored lessons across ten topics with four stable choi
 });
 test('version-five catalog upgrades add Go and engineering content without changing existing choices or saved evidence', () => {
   const current = initialLearning();
-  const additions = new Set(current.definitions.filter(d => FOUNDATIONS.includes(d.objectiveKey) || ['engineering', 'cs'].includes(d.topicID) ||
+  const additions = new Set(current.definitions.filter(d => ADDED_SINCE_V13.includes(d.objectiveKey) || ['engineering', 'cs'].includes(d.topicID) ||
     CATALOG_V9_OBJECTIVES.includes(d.objectiveKey) || CATALOG_V10_OBJECTIVES.includes(d.objectiveKey) ||
     (d.topicID === 'go' && !['go.concurrency.cancel-work', 'go.testing.case-design', 'go.interfaces.consumer-contract',
       'go.performance.comparable-benchmarks', 'go.concurrency.leak-diagnosis', 'go.concurrency.channel-close-owner',
@@ -168,7 +171,7 @@ test('version-six upgrades add CS reading content and preserve completed snapsho
   const attempt = structuredClone(old.attempts[0]), choices = structuredClone(old.slots);
   assert.equal(old.definitions.length, 88);
   assert.equal(syncCatalog(old, at), true);
-  assert.equal(old.catalogMembership[0].catalogVersion, 15);
+  assert.equal(old.catalogMembership[0].catalogVersion, 16);
   assert.equal(old.definitions.filter(d => d.topicID === 'cs').length, 15);
   assert.equal(old.slots.filter(s => s.topicID === 'cs').length, 4);
   assert.deepEqual(old.attempts[0], attempt);
@@ -274,8 +277,8 @@ test('version-eight upgrades add the deep dives without changing saved reading o
   old.subtopics.find(s => s.id === 'arch.interview')!.name = 'Architecture defense';
   const attempt = structuredClone(old.attempts[0]), choices = structuredClone(old.slots), progress = structuredClone(old.progress);
   assert.equal(syncCatalog(old, at), true);
-  assert.equal(old.catalogMembership[0].catalogVersion, 15);
-  assert.equal(old.definitions.length, 137);
+  assert.equal(old.catalogMembership[0].catalogVersion, 16);
+  assert.equal(old.definitions.length, 143);
   assert.equal(old.subtopics.find(s => s.id === 'arch.interview')!.name, 'Architecture case studies');
   assert.equal(old.topics.some(t => t.id === 'career'), false);
   for (const key of CATALOG_V9_OBJECTIVES) {
@@ -307,8 +310,8 @@ test('version-nine upgrades rebuild the System Design course without changing sa
   old.subtopics.find(s => s.id === 'arch.interview')!.name = 'Architecture defense';
   const attempt = structuredClone(old.attempts[0]), choices = structuredClone(old.slots), progress = structuredClone(old.progress);
   assert.equal(syncCatalog(old, at), true);
-  assert.equal(old.catalogMembership[0].catalogVersion, 15);
-  assert.equal(old.definitions.length, 137);
+  assert.equal(old.catalogMembership[0].catalogVersion, 16);
+  assert.equal(old.definitions.length, 143);
   assert.equal(old.subtopics.find(s => s.id === 'arch.interview')!.name, 'Architecture case studies');
   const upgraded = old.definitions.find(d => d.id === lesson.id)!;
   assert.equal(upgraded.contentVersion, current.definitions.find(d => d.id === lesson.id)!.contentVersion);
@@ -340,8 +343,8 @@ test('version-ten upgrades deliver textbook-depth chapters across all topics wit
     pinnedContent: { envelopeVersion: 1, definition: structuredClone(historical) }, completedContentSnapshot: null });
   const attempt = structuredClone(old.attempts[0]), choices = structuredClone(old.slots), progress = structuredClone(old.progress);
   assert.equal(syncCatalog(old, at), true);
-  assert.equal(old.catalogMembership[0].catalogVersion, 15);
-  assert.equal(old.definitions.length, 137);
+  assert.equal(old.catalogMembership[0].catalogVersion, 16);
+  assert.equal(old.definitions.length, 143);
   for (const def of old.definitions) {
     assert.ok(def.reading && def.reading.sections.length >= 6, def.objectiveKey);
     const words = [def.reading.introduction, ...def.reading.sections.map(s => s.body)].join(' ').trim().split(/\s+/u).length;
@@ -384,13 +387,13 @@ test('version-eleven upgrades retire the Japan career course while keeping histo
   const otherSlots = structuredClone(old.slots.filter(s => s.topicID !== 'career'));
 
   assert.equal(syncCatalog(old, at), true);
-  assert.equal(old.catalogMembership[0].catalogVersion, 15);
+  assert.equal(old.catalogMembership[0].catalogVersion, 16);
   assert.equal(old.topics.some(t => t.id === 'career'), false);
   assert.equal(old.subtopics.some(s => s.topicID === 'career'), false);
   assert.equal(old.concepts.some(c => c.id.startsWith('career.')), false);
   assert.equal(old.definitions.some(d => d.topicID === 'career'), false);
   assert.equal(old.slots.some(s => s.topicID === 'career' || s.lessonID.startsWith('career.')), false);
-  assert.equal(old.definitions.length, 138, 'the 137 bundled lessons plus the imported one');
+  assert.equal(old.definitions.length, 144, 'the 143 bundled lessons plus the imported one');
   assert.ok(old.definitions.some(d => d.id === imported.id));
   // A finished lesson stays in history with the edition that was read.
   assert.equal(old.progress.find(p => p.lessonID === career[0].id)?.status, 'completed');
@@ -429,8 +432,8 @@ test('version-twelve upgrades deliver the focused edition while keeping finished
   const finished = structuredClone(old.attempts[0]), slots = structuredClone(old.slots);
 
   assert.equal(syncCatalog(old, at), true);
-  assert.equal(old.catalogMembership[0].catalogVersion, 15);
-  assert.equal(old.definitions.length, 137);
+  assert.equal(old.catalogMembership[0].catalogVersion, 16);
+  assert.equal(old.definitions.length, 143);
   assert.deepEqual(old.definitions.find(d => d.id === finishedLesson.current.id), finishedLesson.current);
   assert.deepEqual(old.definitions.find(d => d.id === openLesson.current.id), openLesson.current);
   // Finished reading keeps the edition that was read.
@@ -488,7 +491,7 @@ test('every topic unlocks 100% of its lessons through single-topic slot progress
 
 test('v13 readers receive the architecture chapters once without replacing their choices', () => {
   const old = initialLearning();
-  const added = (key: string) => key.startsWith('arch.foundations.');
+  const added = (key: string) => key.startsWith('arch.foundations.') || key.includes('.practice.');
   old.definitions = old.definitions.filter(d => !added(d.objectiveKey));
   old.concepts = old.concepts.filter(c => !added(c.id));
   old.subtopics = old.subtopics.filter(s => !added(s.id));
@@ -500,6 +503,6 @@ test('v13 readers receive the architecture chapters once without replacing their
   const slots = structuredClone(old.slots);
   assert.equal(syncCatalog(old), true);
   assert.deepEqual(old.slots, slots);
-  assert.deepEqual(old.definitions.filter(d => added(d.objectiveKey)).map(d => d.objectiveKey), FOUNDATIONS);
+  assert.deepEqual(old.definitions.filter(d => added(d.objectiveKey)).map(d => d.objectiveKey), ADDED_SINCE_V13);
   assert.equal(syncCatalog(old), false);
 });

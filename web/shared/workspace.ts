@@ -19,6 +19,7 @@ export function canonicalURL(value: string): string {
   return url.href;
 }
 export const pathIDs = [
+  'domain-design', 'distributed-architecture', 'spring-advanced', 'database-engineering', 'software-patterns', 'backend-testing', 'cloud-cost',
   'architecture-foundations',
   'go-backend', 'java-backend', 'system-design', 'backend-deep-dives',
   'kotlin-mastery', 'go-mastery', 'design-mastery', 'japan-senior-backend', 'perf-security-mastery', 'devops-backend', 'go-production', 'engineering-depth', 'computer-science-backend',
@@ -214,6 +215,418 @@ export const learningPaths = [
       "arch.foundations.monolith",
       "arch.foundations.services",
       "arch.foundations.events"
+    ]
+  },
+  {
+    "id": "domain-design",
+    "title": "Domain-Driven Design",
+    "description": "How a team uses domain language to decide which objects, rules and changes belong together.",
+    "category": "topic-mastery",
+    "level": "Applied reading",
+    "focusTopics": [
+      "architecture",
+      "kotlin",
+      "engineering",
+      "design"
+    ],
+    "japanNote": "A lesson read in another course is already credited here. The same saved edition stays in your reading history.",
+    "phases": [
+      {
+        "title": "Chapter 1 · Words and boundaries",
+        "summary": "The box office and the entrance staff describe one ticket differently. A bounded context makes each meaning precise. A module gives that distinction a place in code.",
+        "objectives": [
+          "architecture.practice.domain.contexts",
+          "arch.foundations.modules",
+          "arch.foundations.cohesion"
+        ]
+      },
+      {
+        "title": "Chapter 2 · Representing the domain",
+        "summary": "A price, a reference and a lifecycle state each have their own meaning. The examples show how types and precise representations prevent invalid combinations.",
+        "objectives": [
+          "kotlin.performance.value-classes",
+          "arch.domain.monetary-timezones",
+          "kotlin.modeling.sealed-hierarchies"
+        ]
+      },
+      {
+        "title": "Chapter 3 · Consistency and ownership",
+        "summary": "An invariant states a rule across changes. A reservation aggregate protects the group locally. Events communicate a committed fact and a ledger preserves the history of money moving between accounts.",
+        "objectives": [
+          "engineering.reasoning.invariants",
+          "architecture.practice.domain.aggregate",
+          "arch.foundations.events",
+          "design.cases.payment-ledger"
+        ]
+      }
+    ],
+    "project": "",
+    "introduction": "How a team uses domain language to decide which objects, rules and changes belong together. The box office and the entrance staff describe one ticket differently. A price, a reference and a lifecycle state each have their own meaning. An invariant states a rule across changes.",
+    "assumedKnowledge": "Familiarity with basic classes and database records is sufficient.",
+    "objectives": [
+      "architecture.practice.domain.contexts",
+      "arch.foundations.modules",
+      "arch.foundations.cohesion",
+      "kotlin.performance.value-classes",
+      "arch.domain.monetary-timezones",
+      "kotlin.modeling.sealed-hierarchies",
+      "engineering.reasoning.invariants",
+      "architecture.practice.domain.aggregate",
+      "arch.foundations.events",
+      "design.cases.payment-ledger"
+    ]
+  },
+  {
+    "id": "distributed-architecture",
+    "title": "Distributed Systems Architecture",
+    "description": "How partial failure, replication and delayed messages shape service boundaries.",
+    "category": "topic-mastery",
+    "level": "Applied reading",
+    "focusTopics": [
+      "engineering",
+      "cs",
+      "design"
+    ],
+    "japanNote": "A lesson read in another course is already credited here. The same saved edition stays in your reading history.",
+    "phases": [
+      {
+        "title": "Chapter 1 · Observing distributed state",
+        "summary": "A timeout leaves a remote outcome unknown. Clocks, linearizability and consistency models describe what a caller can conclude from observations on different machines.",
+        "objectives": [
+          "engineering.reliability.partial-failure",
+          "cs.distributed.clocks-causality",
+          "engineering.concurrency.histories",
+          "design.consistency.models-tradeoffs"
+        ]
+      },
+      {
+        "title": "Chapter 2 · Agreement and authority",
+        "summary": "A quorum describes which groups must overlap. Raft gives a concrete account of agreement, while fencing protects a resource from a former owner that still believes it can write.",
+        "objectives": [
+          "cs.distributed.quorum-consistency",
+          "cs.distributed.raft-consensus",
+          "cs.distributed.fencing-leases"
+        ]
+      },
+      {
+        "title": "Chapter 3 · Delivering work",
+        "summary": "A stable request key makes retries recognisable. Delivery guarantees and consumer offsets explain duplicate work. A saga coordinates local decisions, and a scheduler case study brings ownership and recovery together.",
+        "objectives": [
+          "design.api.deduplicate-writes",
+          "design.queues.delivery-guarantees",
+          "design.messaging.kafka-consumer-groups",
+          "design.transactions.sagas",
+          "design.cases.job-scheduler"
+        ]
+      }
+    ],
+    "project": "",
+    "introduction": "How partial failure, replication and delayed messages shape service boundaries. A timeout leaves a remote outcome unknown. A quorum describes which groups must overlap. A stable request key makes retries recognisable.",
+    "assumedKnowledge": "A working understanding of transactions, HTTP requests and database replication is useful.",
+    "objectives": [
+      "engineering.reliability.partial-failure",
+      "cs.distributed.clocks-causality",
+      "engineering.concurrency.histories",
+      "design.consistency.models-tradeoffs",
+      "cs.distributed.quorum-consistency",
+      "cs.distributed.raft-consensus",
+      "cs.distributed.fencing-leases",
+      "design.api.deduplicate-writes",
+      "design.queues.delivery-guarantees",
+      "design.messaging.kafka-consumer-groups",
+      "design.transactions.sagas",
+      "design.cases.job-scheduler"
+    ]
+  },
+  {
+    "id": "spring-advanced",
+    "title": "Advanced Spring Boot",
+    "description": "What happens between binding a service’s settings, opening a transaction and serving requests under load.",
+    "category": "topic-mastery",
+    "level": "Applied reading",
+    "focusTopics": [
+      "java",
+      "perf",
+      "devops"
+    ],
+    "japanNote": "A lesson read in another course is already credited here. The same saved edition stays in your reading history.",
+    "phases": [
+      {
+        "title": "Chapter 1 · From startup to a method call",
+        "summary": "The binding example turns external strings into a checked booking policy. A transaction then illustrates the effect of framework code around a method. The proxy lesson explains which calls reach that code.",
+        "objectives": [
+          "java.practice.settings.binding",
+          "java.spring.transaction-scope",
+          "java.spring.proxies-bean-lifecycle"
+        ]
+      },
+      {
+        "title": "Chapter 2 · The cost of a request",
+        "summary": "A series of extra queries can dominate the time spent handling a request. Index order changes the cost of each read. Virtual threads change the cost of waiting, and a profile distinguishes CPU work from waiting.",
+        "objectives": [
+          "perf.database.query-count",
+          "perf.database.index-access",
+          "java.concurrency.task-lifecycle",
+          "java.jvm.profile-interpretation"
+        ]
+      },
+      {
+        "title": "Chapter 3 · A service in production",
+        "summary": "A memory budget must cover the whole JVM. Readiness and shutdown decisions determine whether a running instance should receive requests as a new version replaces it.",
+        "objectives": [
+          "java.jvm.container-memory",
+          "devops.kubernetes.probes-rollouts",
+          "devops.kubernetes.graceful-rollouts"
+        ]
+      }
+    ],
+    "project": "",
+    "introduction": "What happens between binding a service’s settings, opening a transaction and serving requests under load. The binding example turns external strings into a checked booking policy. A series of extra queries can dominate the time spent handling a request. A memory budget must cover the whole JVM.",
+    "assumedKnowledge": "Experience with Java, dependency injection and simple Spring controllers will help.",
+    "objectives": [
+      "java.practice.settings.binding",
+      "java.spring.transaction-scope",
+      "java.spring.proxies-bean-lifecycle",
+      "perf.database.query-count",
+      "perf.database.index-access",
+      "java.concurrency.task-lifecycle",
+      "java.jvm.profile-interpretation",
+      "java.jvm.container-memory",
+      "devops.kubernetes.probes-rollouts",
+      "devops.kubernetes.graceful-rollouts"
+    ]
+  },
+  {
+    "id": "database-engineering",
+    "title": "Database Engineering",
+    "description": "From the queries an application must answer to the evidence that its data survives a failure.",
+    "category": "topic-mastery",
+    "level": "Applied reading",
+    "focusTopics": [
+      "design",
+      "cs",
+      "perf",
+      "engineering",
+      "architecture"
+    ],
+    "japanNote": "A lesson read in another course is already credited here. The same saved edition stays in your reading history.",
+    "phases": [
+      {
+        "title": "Chapter 1 · Storage and access paths",
+        "summary": "Queries establish the shape of the data. Storage structures, composite indexes and Bloom filters explain the amount of work involved in finding a particular record.",
+        "objectives": [
+          "design.foundations.data-model",
+          "cs.storage.index-structures",
+          "perf.database.index-access",
+          "cs.algorithms.bloom-filters"
+        ]
+      },
+      {
+        "title": "Chapter 2 · Correctness under concurrency",
+        "summary": "A model states the rule a database must preserve. The two-doctor example shows write skew. The counter example separates different isolation guarantees, and a ledger demonstrates constraints across writes.",
+        "objectives": [
+          "engineering.reasoning.invariants",
+          "cs.database.mvcc-isolation",
+          "cs.database.isolation-levels",
+          "design.cases.payment-ledger"
+        ]
+      },
+      {
+        "title": "Chapter 3 · Change and recovery",
+        "summary": "A write-ahead log explains crash recovery. Replicas can lag behind a writer. Schema changes must survive a mixed deployment, and a backup becomes useful when it can restore a consistent service.",
+        "objectives": [
+          "cs.storage.wal-recovery",
+          "design.foundations.replication-consistency",
+          "arch.database.expand-contract",
+          "design.reliability.recovery-plan"
+        ]
+      }
+    ],
+    "project": "",
+    "introduction": "From the queries an application must answer to the evidence that its data survives a failure. Queries establish the shape of the data. A model states the rule a database must preserve. A write-ahead log explains crash recovery.",
+    "assumedKnowledge": "The examples assume basic SQL including joins, primary keys and transactions.",
+    "objectives": [
+      "design.foundations.data-model",
+      "cs.storage.index-structures",
+      "perf.database.index-access",
+      "cs.algorithms.bloom-filters",
+      "engineering.reasoning.invariants",
+      "cs.database.mvcc-isolation",
+      "cs.database.isolation-levels",
+      "design.cases.payment-ledger",
+      "cs.storage.wal-recovery",
+      "design.foundations.replication-consistency",
+      "arch.database.expand-contract",
+      "design.reliability.recovery-plan"
+    ]
+  },
+  {
+    "id": "software-patterns",
+    "title": "Software Design Patterns",
+    "description": "A collection of worked implementations of Strategy, Adapter, Proxy, Repository and patterns for coordinating work.",
+    "category": "topic-mastery",
+    "level": "Applied reading",
+    "focusTopics": [
+      "architecture",
+      "go",
+      "java",
+      "design"
+    ],
+    "japanNote": "A lesson read in another course is already credited here. The same saved edition stays in your reading history.",
+    "phases": [
+      {
+        "title": "Chapter 1 · Choosing an implementation",
+        "summary": "One fee calculation changes between channels. Strategy gives the choice a name. Dependency direction and a consumer-defined interface determine which part of a program owns that choice.",
+        "objectives": [
+          "architecture.practice.patterns.strategy",
+          "arch.foundations.dependencies",
+          "go.interfaces.consumer-contract"
+        ]
+      },
+      {
+        "title": "Chapter 2 · Crossing a boundary",
+        "summary": "An adapter translates a request while a proxy adds behaviour around a call. A repository presents a storage operation to its client and the composition root connects implementations to their callers.",
+        "objectives": [
+          "arch.foundations.ports",
+          "java.spring.proxies-bean-lifecycle",
+          "java.practice.contracts.contract",
+          "go.design.package-boundaries"
+        ]
+      },
+      {
+        "title": "Chapter 3 · Coordinating work",
+        "summary": "A worker pool bounds concurrent work. Idempotency keys recognise repeated requests, and a saga gives a sequence of local decisions a way to handle later failure.",
+        "objectives": [
+          "go.concurrency.bounded-workers",
+          "design.api.deduplicate-writes",
+          "design.transactions.sagas"
+        ]
+      }
+    ],
+    "project": "",
+    "introduction": "A collection of worked implementations of Strategy, Adapter, Proxy, Repository and patterns for coordinating work. One fee calculation changes between channels. An adapter translates a request while a proxy adds behaviour around a call. A worker pool bounds concurrent work.",
+    "assumedKnowledge": "The examples use Java and Go. Familiarity with ordinary methods and interfaces is enough.",
+    "objectives": [
+      "architecture.practice.patterns.strategy",
+      "arch.foundations.dependencies",
+      "go.interfaces.consumer-contract",
+      "arch.foundations.ports",
+      "java.spring.proxies-bean-lifecycle",
+      "java.practice.contracts.contract",
+      "go.design.package-boundaries",
+      "go.concurrency.bounded-workers",
+      "design.api.deduplicate-writes",
+      "design.transactions.sagas"
+    ]
+  },
+  {
+    "id": "backend-testing",
+    "title": "Testing Strategies for Backend Systems",
+    "description": "What evidence different tests provide about a backend service and where each kind of evidence ends.",
+    "category": "topic-mastery",
+    "level": "Applied reading",
+    "focusTopics": [
+      "java",
+      "go",
+      "kotlin",
+      "engineering",
+      "perf"
+    ],
+    "japanNote": "A lesson read in another course is already credited here. The same saved edition stays in your reading history.",
+    "phases": [
+      {
+        "title": "Chapter 1 · Examples and contracts",
+        "summary": "A named set of inputs can expose a boundary error. Java and Go organise those inputs differently. A repository contract then adds a second observation of the state after a failed move.",
+        "objectives": [
+          "java.testing.case-design",
+          "go.testing.case-design",
+          "java.practice.contracts.contract"
+        ]
+      },
+      {
+        "title": "Chapter 2 · Time and unexpected inputs",
+        "summary": "A controlled clock makes asynchronous behaviour reproducible. Fuzzing explores inputs beyond the examples supplied by the author. State models explain which property must remain true for every input.",
+        "objectives": [
+          "kotlin.testing.virtual-time",
+          "go.testing.fuzz-properties",
+          "engineering.reasoning.invariants"
+        ]
+      },
+      {
+        "title": "Chapter 3 · Performance evidence",
+        "summary": "An isolated benchmark measures a small operation. A service load test captures how requests interact under pressure. Both require an explicit description of the work being measured.",
+        "objectives": [
+          "go.performance.comparable-benchmarks",
+          "perf.testing.representative-load"
+        ]
+      }
+    ],
+    "project": "",
+    "introduction": "What evidence different tests provide about a backend service and where each kind of evidence ends. A named set of inputs can expose a boundary error. A controlled clock makes asynchronous behaviour reproducible. An isolated benchmark measures a small operation.",
+    "assumedKnowledge": "Basic familiarity with a unit test and with the role of a repository is useful.",
+    "objectives": [
+      "java.testing.case-design",
+      "go.testing.case-design",
+      "java.practice.contracts.contract",
+      "kotlin.testing.virtual-time",
+      "go.testing.fuzz-properties",
+      "engineering.reasoning.invariants",
+      "go.performance.comparable-benchmarks",
+      "perf.testing.representative-load"
+    ]
+  },
+  {
+    "id": "cloud-cost",
+    "title": "Cloud Architecture and Cost",
+    "description": "How the capacity assigned to a service affects the cost of supplying a business result.",
+    "category": "topic-mastery",
+    "level": "Applied reading",
+    "focusTopics": [
+      "design",
+      "devops",
+      "perf"
+    ],
+    "japanNote": "A lesson read in another course is already credited here. The same saved edition stays in your reading history.",
+    "phases": [
+      {
+        "title": "Chapter 1 · Demand and provisioned capacity",
+        "summary": "Demand estimates give capacity planning a unit. A deployment translates that demand into running copies, while requests and limits determine how much of a machine each copy can use.",
+        "objectives": [
+          "design.foundations.requirements-capacity",
+          "devops.kubernetes.workloads-services",
+          "devops.kubernetes.resources-scaling"
+        ]
+      },
+      {
+        "title": "Chapter 2 · Responding to load",
+        "summary": "Autoscaling changes the number of copies in response to measured load. A load test checks what those copies can actually serve. A daily comparison then calculates the cost of each confirmed booking.",
+        "objectives": [
+          "devops.kubernetes.autoscaling",
+          "perf.testing.representative-load",
+          "devops.practice.cost.unit-cost"
+        ]
+      },
+      {
+        "title": "Chapter 3 · Accounting for infrastructure changes",
+        "summary": "A Terraform plan describes the resources a change may create or replace. State and drift explain why the live infrastructure can diverge from the intended resources and their expected cost.",
+        "objectives": [
+          "devops.terraform.plan-review",
+          "devops.terraform.state-drift"
+        ]
+      }
+    ],
+    "project": "",
+    "introduction": "How the capacity assigned to a service affects the cost of supplying a business result. Demand estimates give capacity planning a unit. Autoscaling changes the number of copies in response to measured load. A Terraform plan describes the resources a change may create or replace.",
+    "assumedKnowledge": "Some experience deploying a backend is helpful. The course defines its billing units.",
+    "objectives": [
+      "design.foundations.requirements-capacity",
+      "devops.kubernetes.workloads-services",
+      "devops.kubernetes.resources-scaling",
+      "devops.kubernetes.autoscaling",
+      "perf.testing.representative-load",
+      "devops.practice.cost.unit-cost",
+      "devops.terraform.plan-review",
+      "devops.terraform.state-drift"
     ]
   },
   {

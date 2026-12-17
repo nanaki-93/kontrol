@@ -102,7 +102,7 @@ Use static figures and captions, one column, a collapsed outline, unobtrusive po
 
 ## Task 5 — Organize the catalog into subject courses
 
-- [ ] Organize the catalog into subject courses
+- [x] Organize the catalog into subject courses
 
 **Target files**
 - `web/shared/workspace.ts` — Organize the catalog into subject courses

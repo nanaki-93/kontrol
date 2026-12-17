@@ -4,6 +4,240 @@ import type { LessonVisual } from './lesson-visuals';
 // These replace the earlier map for the same objective. Dashed edges are delayed, conditional,
 // or feedback relationships named by their label.
 export const FOCUSED_VISUALS: Record<string, LessonVisual> = {
+    "architecture.practice.domain.contexts": {
+      "title": "One reservation and two passes",
+      "caption": "Booking keeps the sale. Admission replaces the serial that may open the gate.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Booking",
+          "detail": "R17 remains confirmed for B12.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Translation",
+          "detail": "Use R17 to locate its current admission pass.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Admission",
+          "detail": "Serial 41 replaces serial 40 before the scan.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "entitlement"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "replace"
+        }
+      ]
+    },
+    "architecture.practice.domain.aggregate": {
+      "title": "R17 owns its assignments",
+      "caption": "The root checks every request against the allocation before replacing an assignment.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Move request",
+          "detail": "Lina asks to move to B14.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Reservation R17",
+          "detail": "Check the group and allocated seats together.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Guest assignments",
+          "detail": "The number of assigned guests stays the same.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "identify guest"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "replace"
+        }
+      ]
+    },
+    "java.practice.settings.binding": {
+      "title": "From a property to a deadline",
+      "caption": "The service reads a checked duration and stores its effect on B12 when the customer selects a seat.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "External setting",
+          "detail": "The venue supplies 6m for booking.lifetime.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Policy record",
+          "detail": "The constructor accepts six minutes and a limit of two seats.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Issued hold",
+          "detail": "The deadline is 18:06 for a hold starting at 18:00.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "bind"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "add"
+        }
+      ]
+    },
+    "architecture.practice.patterns.strategy": {
+      "title": "One checkout with a selected fee",
+      "caption": "The desk agreement supplies the capped calculation. The quote adds the returned fee to the seat total.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Desk agreement",
+          "detail": "Select the rule for an authorised desk purchase.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Capped fee",
+          "detail": "Two seats cost 100 cents in fees.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Quote",
+          "detail": "R17 totals 4,100 cents at the desk.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "select"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "add fee"
+        }
+      ]
+    },
+    "java.practice.contracts.contract": {
+      "title": "Evidence of a refused transfer",
+      "caption": "The observations after the move include both assignments, making an accidental release visible.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Known fixture",
+          "detail": "R17 has B12 and R18 has B14.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "Move R17 to B14",
+          "detail": "The repository must refuse the occupied seat.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "Preserved state",
+          "detail": "R17 still has B12 and R18 still has B14.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "request"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "read again"
+        }
+      ]
+    },
+    "devops.practice.cost.unit-cost": {
+      "title": "One reporting day",
+      "caption": "A smaller bill improves the unit cost only when enough confirmed reservations are delivered.",
+      "nodes": [
+        {
+          "id": "1",
+          "title": "Daily resources",
+          "detail": "72 machine-hours plus two charges of 24.",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "id": "2",
+          "title": "120 units",
+          "detail": "Count 6,000 distinct confirmations for the same day.",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "id": "3",
+          "title": "0.020 each",
+          "detail": "Compare with 0.024 under the fixed deployment.",
+          "column": 2,
+          "row": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "1",
+          "to": "2",
+          "label": "total"
+        },
+        {
+          "from": "2",
+          "to": "3",
+          "label": "divide"
+        }
+      ]
+    },
     "arch.foundations.structure": {
       "title": "Who can promise B12",
       "caption": "Only an award from the shared register justifies a confirmation. The screen alone gives the customer no claim.",

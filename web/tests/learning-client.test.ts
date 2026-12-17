@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { readingContent, readingSequence, readerEdition } from '../src/modules/learning/reading';
 import { initialLearning } from '../server/modules/learning';
-import { courseProgress } from '../src/modules/learning/course-progress';
+import { courseProgress, designRoute } from '../src/modules/learning/course-progress';
 import { emptyWorkspace, learningPaths, nextLesson } from '../shared/workspace';
 import { completedContentSchema, definitionSchema, learningSchema } from '../shared/schema';
 
@@ -556,4 +556,26 @@ test('a chapter subtitle follows the selected course and leaves topic-only readi
   assert.equal(route.next?.title, 'Clean architecture');
   assert.equal(readingSequence(state, undefined, lesson.id).chapter, undefined);
   assert.deepEqual(state.progress, []);
+});
+
+test('one recorded reading counts in both design sequences', () => {
+  const state = initialLearning();
+  const shared = state.definitions.find(l => l.objectiveKey === 'design.foundations.requirements-capacity')!;
+  const at = '2026-12-18T00:00:00.000Z';
+  state.progress.push({ lessonID: shared.id, status: 'completed', firstShownAt: at, startedAt: at,
+    completedAt: at, dismissedAt: null, lastOpenedAt: at });
+  for (const id of ['system-design', 'design-mastery', 'cloud-cost']) {
+    const progress = courseProgress(state, learningPaths.find(p => p.id === id)!);
+    assert.equal(progress.read, 1);
+    assert.notEqual(progress.next?.id, shared.id);
+  }
+  assert.equal(state.progress.length, 1);
+});
+
+test('the design shelf respects saved links, followed introductions and the foundations filter', () => {
+  assert.equal(designRoute().id, 'design-mastery');
+  assert.equal(designRoute(null, null, true).id, 'system-design');
+  assert.equal(designRoute(null, 'system-design').id, 'system-design');
+  assert.equal(designRoute('design-mastery', 'system-design').id, 'design-mastery');
+  assert.equal(designRoute('system-design', 'design-mastery').id, 'system-design');
 });
