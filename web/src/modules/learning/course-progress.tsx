@@ -3,8 +3,8 @@ import type { Definition, Learning } from '../../../shared/schema';
 import { learningPaths, type Workspace } from '../../../shared/workspace';
 import { learningHref } from './navigation';
 
-/** Courses that serve the learner's stated goal: moving to Japan and deepening backend knowledge. */
-export const GOAL_COURSE_IDS = ['japan-career-move', 'backend-deep-dives'] as const;
+/** Courses that serve the learner's stated goal: deeper computer science and backend foundations. */
+export const GOAL_COURSE_IDS = ['computer-science-backend', 'backend-deep-dives'] as const;
 
 export interface CourseProgress {
   id: string;

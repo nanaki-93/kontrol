@@ -7,23 +7,26 @@ import {
   parseReferenceSolution,
 } from './lesson-parser';
 
-function highlightCodeLine(line: string): ReactNode {
+export function highlightCodeLine(line: string, language?: string): ReactNode {
   const trimmed = line.trim();
-  if (/^(?:\/\/|--|#)/.test(trimmed)) {
-    const toneClass = /❌|UNSAFE|PANIC|BUG/i.test(trimmed)
+  const supportsDoubleDashComment = language === 'SQL' || language === 'Lua' || language === 'Lua + Go';
+  if (/^(?:\/\/|#)/.test(trimmed) || (supportsDoubleDashComment && /^--/.test(trimmed))) {
+    const toneClass = /❌|\bUNSAFE\b|\bPANIC\b|\bBUG\b/i.test(trimmed)
       ? 'code-comment-danger'
-      : /✅|SAFE/i.test(trimmed)
+      : /✅|\bSAFE\b/i.test(trimmed)
         ? 'code-comment-success'
         : 'code-comment';
     return <span className={toneClass}>{line}</span>;
   }
 
-  // Split inline trailing comment if present (avoiding http:// or https://)
-  const commentIdx = line.search(/(?<!:)\/\/|--\s/);
+  // Split inline trailing comment if present (avoiding http:// or https://, and restricting -- to SQL/Lua).
+  const commentIdx = supportsDoubleDashComment
+    ? line.search(/(?<!:)\/\/|--\s/)
+    : line.search(/(?<!:)\/\//);
   const codePart = commentIdx >= 0 ? line.slice(0, commentIdx) : line;
   const commentPart = commentIdx >= 0 ? line.slice(commentIdx) : '';
 
-  const tokenRegex = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`|\b(?:func|package|import|type|struct|interface|return|if|else|for|range|select|case|default|defer|go|chan|var|const|nil|true|false|err|error|ctx|context|suspend|fun|val|odin|coroutineScope|supervisorScope|async|await|awaitAll|try|catch|finally|throw|throws|class|public|private|final|static|void|int|long|boolean|String|SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|PRIMARY|KEY|NOT|NULL|AND|OR|IN|EXISTS|LIMIT|ORDER|BY|DESC|ASC|ON|CONFLICT|DO|NOTHING|COMMIT|BEGIN)\b|\b\d+(?:\.\d+)?(?:ms|s|m|h|%)?\b)/g;
+  const tokenRegex = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`|\b(?:func|package|import|type|struct|interface|return|if|else|for|range|select|case|default|defer|go|chan|var|const|nil|true|false|err|error|ctx|context|suspend|fun|val|when|object|sealed|override|record|def|elif|from|as|export|let|coroutineScope|supervisorScope|async|await|awaitAll|try|catch|finally|throw|throws|class|public|private|final|static|void|int|long|boolean|String|SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|PRIMARY|KEY|NOT|NULL|AND|OR|IN|EXISTS|LIMIT|ORDER|BY|DESC|ASC|ON|CONFLICT|DO|NOTHING|COMMIT|BEGIN)\b|\b\d+(?:\.\d+)?(?:ms|s|m|h|%)?\b)/g;
 
   const parts = codePart.split(tokenRegex);
   return (
@@ -60,21 +63,31 @@ function highlightCodeLine(line: string): ReactNode {
   );
 }
 
+const SOURCE_CODE_BADGES = new Set([
+  'Go', 'Java', 'Kotlin', 'SQL', 'Lua', 'Lua + Go', 'Python', 'JavaScript', 'PromQL',
+  'YAML', 'HCL', 'Dockerfile', 'Shell', 'HTTP', 'PostgreSQL config', 'C', 'JSON', 'Code',
+  'Anti-Pattern / Pitfall', 'Production Pattern',
+]);
+
 export function CodeSnippetCard({
   title,
   badge,
   code,
   tone = 'neutral',
+  sourceLanguage,
 }: {
   title: string;
   badge: string;
   code: string;
   tone?: 'danger' | 'success' | 'neutral';
+  sourceLanguage?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const lines = code.trim().split('\n');
-  // Worked examples are structured text (walkthroughs, timelines, calculations), not source code.
-  const plain = badge === 'Worked example';
+  const language = sourceLanguage ?? badge;
+  // Structured worksheets, timelines, and calculations render cleanly without keyword/apostrophe highlighting.
+  const plain = !SOURCE_CODE_BADGES.has(language);
+  const supportsDoubleDashComment = language === 'SQL' || language === 'Lua' || language === 'Lua + Go';
 
   async function handleCopy() {
     try {
@@ -108,24 +121,28 @@ export function CodeSnippetCard({
       </div>
       <pre className={'code-snippet-pre' + (plain ? ' code-snippet-plain' : '')}>
         <code>
-          {plain ? code.trim() : lines.map((line, idx) => (
-            <div
-              key={idx}
-              className={
-                'code-line' +
-                (/❌|UNSAFE|blocks forever|ignores cancellation/i.test(line)
-                  ? ' code-line-danger'
-                  : /✅|SAFE|defer cancel|b\.ResetTimer/i.test(line)
-                    ? ' code-line-success'
-                    : '')
-              }
-            >
-              <span className="code-line-num" aria-hidden="true">
-                {idx + 1}
-              </span>
-              <span className="code-line-text">{highlightCodeLine(line)}</span>
-            </div>
-          ))}
+          {plain ? code.trim() : lines.map((line, idx) => {
+            const trimmedLine = line.trim();
+            const isComment = /^(?:\/\/|#)/.test(trimmedLine) || (supportsDoubleDashComment && /^--/.test(trimmedLine));
+            return (
+              <div
+                key={idx}
+                className={
+                  'code-line' +
+                  (/❌|\bblocks forever\b|\bignores cancellation\b/i.test(line) || (isComment && /\bUNSAFE\b/.test(line))
+                    ? ' code-line-danger'
+                    : /✅|\bdefer cancel\(|\bb\.ResetTimer\(/i.test(line) || (isComment && /\bSAFE\b/.test(line))
+                      ? ' code-line-success'
+                      : '')
+                }
+              >
+                <span className="code-line-num" aria-hidden="true">
+                  {idx + 1}
+                </span>
+                <span className="code-line-text">{highlightCodeLine(line, language)}</span>
+              </div>
+            );
+          })}
         </code>
       </pre>
     </div>
@@ -153,15 +170,22 @@ export function StructuredWorkedExampleView({
 
   return (
     <div className={sections.length > 1 ? 'worked-example-comparison' : 'worked-example-single'}>
-      {sections.map((sec, idx) => (
-        <CodeSnippetCard
-          key={idx}
-          title={sec.title}
-          badge={sec.language}
-          code={sec.code}
-          tone={sec.tone}
-        />
-      ))}
+      {sections.map((sec, idx) => {
+        const badgeLabel =
+          sec.tone !== 'neutral'
+            ? `${sec.language} · ${sec.badge === 'Anti-Pattern / Pitfall' ? 'Pitfall' : 'Fix'}`
+            : sec.language;
+        return (
+          <CodeSnippetCard
+            key={idx}
+            title={sec.title}
+            badge={badgeLabel}
+            sourceLanguage={sec.language}
+            code={sec.code}
+            tone={sec.tone}
+          />
+        );
+      })}
     </div>
   );
 }

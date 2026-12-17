@@ -5,7 +5,8 @@ import {
 } from 'lucide-react';
 import { defaultLayout, type Layout } from '../../shared/schema';
 import { dayKey } from '../../shared/dates';
-import { canonicalURL, nextLesson, layoutPresets } from '../../shared/workspace';
+import { canonicalURL, nextLesson, layoutPresets, learningPaths } from '../../shared/workspace';
+import { learningHref } from '../modules/learning/navigation';
 import { useCommand } from '../lib/api';
 import { useSettings } from '../modules/settings/api';
 import { useLearning } from '../modules/learning/api';
@@ -29,7 +30,8 @@ function AtAGlance() {
   weekStart.setDate(weekStart.getDate() - (weekStart.getDay() + 6) % 7);
   weekStart.setHours(0, 0, 0, 0);
   const readThisWeek = learning.data?.progress.filter(p => p.completedAt && Date.parse(p.completedAt) >= weekStart.getTime()).length ?? 0;
-  const weeklyTarget = workspace.data?.profile.weeklyTarget ?? 3;
+  const activePlan = workspace.data?.studyPlans?.find(p => p.active);
+  const weeklyTarget = activePlan?.weeklyTarget ?? workspace.data?.profile.weeklyTarget ?? 3;
   const focusedToday = Math.floor((focus.data?.sessions ?? []).filter(s => s.endedAt && dayKey(new Date(s.endedAt)) === dayKey())
     .reduce((sum, s) => sum + s.accumulatedActiveSeconds, 0) / 60);
   const activeFocus = focusStatus.data?.active;
@@ -53,6 +55,7 @@ function AtAGlance() {
 function UpNext() {
   const learning = useLearning(), workspace = useWorkspace(), news = useNews(), jobs = useJobs();
   const lesson = learning.data ? nextLesson(learning.data, workspace.data) : undefined;
+  const activeCourse = workspace.data?.studyPlans?.find(p => p.active) ?? learningPaths.find(p => p.id === workspace.data?.profile.pathID);
   const lessonStarted = !!lesson && !!learning.data?.progress.some(p => p.lessonID === lesson.id && p.status === 'started');
   const stories = useBriefingStories(news.data, workspace.data);
   const unread = stories.filter(s => !workspace.data?.articles.some(a => canonicalURL(a.article.url) === canonicalURL(s.lead.url) && a.readAt)).length;
@@ -63,7 +66,7 @@ function UpNext() {
       id: 'learning', icon: BookOpen, label: lessonStarted ? 'Continue reading' : 'Next lesson',
       title: lesson?.title ?? 'Choose a course or a topic',
       detail: lesson ? `${lesson.estimatedMinutes} min · ${difficultyLabel(lesson.difficulty)}` : 'Browse the catalog',
-      href: lesson ? '#/learning?lesson=' + encodeURIComponent(lesson.id) : '#/learning',
+      href: lesson ? learningHref({ lesson: lesson.id, topic: lesson.topicID, course: activeCourse?.id }) : '#/learning',
       pending: learning.isPending, error: learning.error,
     },
     {
@@ -97,7 +100,7 @@ function UpNext() {
   </section>;
 }
 
-/** Reading progress toward the stated goal: the Japan move and deeper backend knowledge. */
+/** Reading progress toward the stated goal: deeper computer science and backend knowledge. */
 function GoalProgress() {
   const learning = useLearning(), workspace = useWorkspace();
   if (!learning.data) return null;
@@ -155,7 +158,7 @@ export function Dashboard() {
     <PageHeader
       eyebrow={date}
       title={greeting}
-      description={goal || 'Read the next lesson, keep the move to Japan on track, and catch up on what changed in your field.'}
+      description={goal || 'Read the next lesson and catch up on what changed in your field.'}
       action={<a className="button secondary" href="#/settings"><SlidersHorizontal size={15} /> Goals &amp; interests</a>}
     />
 

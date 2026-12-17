@@ -5,6 +5,241 @@ originally recorded. They describe the implementation at each checkpoint, not
 current requirements. Follow [AGENTS.md](../AGENTS.md) for validation policy and
 the [web guide](web-app.md) for current behavior.
 
+## Validation evidence — 2026-11-19 · catalog v13, focused edition across all 125 lessons
+
+Catalog v13 rewrites the remaining 122 lessons to the focus contract in
+[the lesson focus review](lesson-focus-review.md) and updates the three v12 pilots, so that all
+125 lessons teach one subject with one running example. All 125 concept maps are regenerated in
+`web/src/modules/learning/focused-visuals.ts`, and the course copy in `web/shared/workspace.ts`
+is revised where it described v11 content. No server, schema or reader code changed. See
+[the course-format guide](course-reading.md#catalog-v13-the-focused-edition-across-all-125-lessons).
+
+The work was validated on a copy of the working tree in a Linux container (Node 22.23.4,
+Go 1.24.7, OpenJDK 21, PostgreSQL 16.15, Redis 7.0.15, Python 3.13, gcc 13.3), because the
+checked-out `node_modules` contain macOS binaries. No application was launched and production
+`web/.data` was not read or written.
+
+From `web/`, after the change:
+
+```sh
+npx tsc --noEmit                                           # exit 0
+npm test                                                   # 467 tests: 465 pass, 0 fail, 2 skipped (PI fixture tests)
+npx vite build --outDir /tmp/kontrol-dist --emptyOutDir    # built; web/dist was not rewritten
+npm run test:go-lessons                                    # all twelve fixtures ok
+git diff --cached --check                                  # clean, from the repository root
+```
+
+The first `npm test` run after integration failed six tests, all on the same assertion: they
+expected catalog version 12 and the bundle is now 13. The expected value was updated and the
+suite passed. One test was added, *version-twelve upgrades deliver the focused edition while
+keeping finished reading and notes*: it builds a v12 store in which two lessons still carry
+their previous edition, one finished and one in progress with notes, and checks that the
+upgrade installs the new definitions, leaves the finished attempt and its pinned edition
+unchanged, moves the lesson in progress to the new edition with its notes, and leaves topic
+choices unchanged.
+
+Content checks, run over the integrated catalog:
+
+- An authoring validator checked every lesson against the mechanical rules of the contract:
+  required fields, fixed title, six to eight sections (nine for case studies), last heading
+  "In brief", exactly one diagram section, one to three code blocks, 1,100 to 2,000 words
+  (2,500 for case studies), no LaTeX, URLs or exclamation marks in prose, at most 14 bold
+  phrases, one table and one callout per text, the four-mechanism summary shape, two to eight
+  https references, and a concept map of four to seven nodes. All 125 pass with no warnings.
+- 241 italic cross-references resolve to an existing lesson title; none refers to a title that
+  no longer exists. No lesson contains "next chapter" or "previous chapter".
+- Word counts are 1,221 to 2,174 per lesson, median 1,593, 201,256 in total.
+
+Lesson examples. Each lesson was written by one pass and reviewed by a separate pass against
+the contract and primary documentation. Go examples were run on Go 1.24.7 (`gofmt -l`,
+`go vet`, `go test`), and the twelve lessons with fixtures compile against
+`web/tests/fixtures/go-production`. Java examples were compiled and run on OpenJDK 21. SQL was
+run on PostgreSQL 16.15, Redis commands and Lua scripts on Redis 7.0.15, and the Python and C
+examples with Python 3.13 and gcc 13.3; output shown in comments comes from those runs.
+
+Not executed, reviewed against documentation or source only: all Kotlin code (no Kotlin
+compiler was available in the container, and downloading one was not permitted), Spring and
+JUnit code, Kafka clients, Kubernetes manifests and `kubectl` output, PromQL and Prometheus
+rules, Terraform, Dockerfiles, AWS CLI and IAM policies, k6 scripts, MySQL transcripts,
+`govulncheck` and async-profiler output. The lessons label these listings as illustrative or
+as reviewed and not executed.
+
+Not done: no GUI, accessibility, screenshot or live-application check, per `AGENTS.md`. The
+rendering of the new lessons in the reader was not looked at; the reader code is unchanged and
+the lessons use only constructs it already rendered in v11 and v12 (paragraphs, lists, tables,
+callouts, code blocks with `// ❌` / `// ✅` or `-- ❌` / `-- ✅` markers, one concept map).
+
+## Validation evidence — 2026-11-18 · catalog v12, Japan career course removed and focused edition started
+
+Catalog v12 removes the Japan career course (`japan-career-move`, topic `career`, eight
+lessons) and rewrites three lessons to the focus contract in
+[the lesson focus review](lesson-focus-review.md): `engineering.reasoning.invariants`,
+`design.traffic.load-balancing` and `java.collections.key-contract`. `syncCatalog` now retires
+bundled content that a newer catalog no longer contains, and a retired course ID in a saved
+profile parses as no course. See
+[the course-format guide](course-reading.md#catalog-v12-japan-career-course-removed-and-the-focused-edition).
+
+The work was validated on a copy of the working tree in a Linux container (Node 22.23.4,
+Go 1.24.7, OpenJDK 21), because the checked-out `node_modules` contain macOS binaries. No
+application was launched. Production `web/.data` was not written; it was queried read-only to
+list reading progress.
+
+Baseline before any change, from `web/`:
+
+```sh
+npx tsc --noEmit        # exit 0
+npm test                # 465 tests: 463 pass, 0 fail, 2 skipped (PI fixture tests)
+```
+
+After the change, from `web/`:
+
+```sh
+npx tsc --noEmit                                   # exit 0
+npm test                                           # 466 tests: 464 pass, 0 fail, 2 skipped
+npx vite build --outDir /tmp/kontrol-dist          # built; web/dist was not rewritten
+npm run test:go-lessons                            # all twelve fixtures ok
+git diff --check                                   # clean, from the repository root
+```
+
+`npm run build` was replaced by `tsc --noEmit` plus a Vite build into a temporary directory so
+that the validation copy's `web/dist` stayed untouched; the launcher rebuilds changed frontend
+files on the next start.
+
+Test changes: catalog counts (125 lessons, ten topics, version 12), the v9 and v10 upgrade
+fixtures without the career objectives, the per-lesson word floor lowered from 1,850 to 1,000
+for focused editions, and one new test, *version-eleven upgrades retire the Japan career course
+while keeping history, notes, and other content*. It builds a v11 store with a career topic, a
+finished career lesson, an opened one, one with notes, and a lesson the bundle never seeded, and
+checks that the upgrade removes the topic and its lessons, keeps the finished lesson and the
+notes in history, forgets the merely opened one, and leaves everything else unchanged.
+
+Lesson examples: the Go power-of-two-choices balancer was checked with `gofmt -l`, `go vet` and
+a unit test of the selection frequency. Both Java examples in the HashMap lesson were compiled
+and run; the commented results (`null`, `false`, `null`, `1`, `true`, `2`, and `pool-7`,
+`pool-7`, `UnsupportedOperationException`) and the bucket numbers 14 and 8 are that run's
+output on OpenJDK 21. The `JdbcClient` fragment in the invariants lesson was reviewed by reading
+and not compiled. Envoy's outlier-detection defaults and the gRPC re-resolution behaviour named
+in the load-balancing lesson were checked against the Envoy API reference and the gRPC
+write-ups published by Datadog and Jamf on 18 November 2026.
+
+Not done: no GUI, accessibility, screenshot or live-application check, per `AGENTS.md`. The 122
+lessons not yet rewritten still contain the v11 text, including LaTeX formulas the reader shows
+as raw symbols.
+
+## Validation evidence — 2026-11-11 · catalog v11, first-principles textbook edition and structured prose reader
+
+Catalog v11 reworks all 133 lessons across all eleven topics and fourteen courses
+into reading-native first-principles textbook chapters (`296,900` prose words;
+`2,002–2,887` words per chapter, median `2,174`, `136` Markdown comparison/state
+tables, `335` callout blocks, and `279` code/SQL/config/trace blocks). Reader
+updates add code-safe Markdown tables, `> ` callouts, `###` subheadings, nested
+inline code inside bold/italic tokens, plain-mode rendering for non-source model
+blocks, `computer-science-backend` in `GOAL_COURSE_IDS`, and 47 new SVG concept
+maps (`jvm-architecture-visuals.ts` and `go-quality-visuals.ts`) so all 133
+lessons have authored `LESSON_VISUALS` entries. See
+[the course-format guide](course-reading.md#catalog-v11-first-principles-textbook-edition-across-all-eleven-topics).
+
+Selected non-GUI validation from `web/` (production `web/.data` untouched):
+
+```sh
+npx tsc --noEmit
+npm test
+npm run build
+npm run test:go-lessons
+git diff --check   # from the repository root
+```
+
+- TypeScript (`tsc --noEmit`): **passed**. Vite production build: **passed**.
+  `git diff --check`: **passed**.
+- `npm test` (the 22 explicitly selected non-GUI test files in `web/package.json`):
+  **exit 0; 465 tests, 463 passed, 0 failed, 0 cancelled, 2 skipped** (the two
+  optional installed-PI fixture tests without `KONTROL_TEST_PI_COMMAND`). New
+  unit assertions cover `parseLessonProseBlocks` (tables with `|` inside inline
+  code and `\|` escapes, alignments, `###` subheadings, multi-paragraph `> `
+  callouts, lists), expanded `inferLessonLanguage` (`C`, `JSON`, `kubectl`, SQL
+  in JVM/Go lessons), 133/133 `LESSON_VISUALS` geometry, and a version-10 → 11
+  catalog upgrade test verifying preserved historical `pinnedContent`, attempts,
+  progress, and Today slots alongside `>= 1,850` words per upgraded chapter.
+- Go lesson harness (`npm run test:go-lessons`): **12 packages passed with
+  `-race`** (extracting the first code section of each compiled Go lesson from
+  catalog v11).
+- Authoring validator (`validate-lesson.mjs --all`): **133/133 lessons passed**
+  (6–9 specific headings, 1,850–3,150 prose words, 1 diagram section, 1–4 code
+  sections, `>= 1` valid Markdown table, `>= 2` callouts, 4-mechanism summary
+  `> 1,250` chars, `>= 2` https primary links, banned assessment/interview
+  wording checks, and Japan career `31 October 2026` / individual-decision
+  checks).
+
+Initial failures and repairs recorded during implementation:
+
+- The first `npm run typecheck` reported `TS17002` at
+  `src/modules/learning/journey.tsx:63` (`</ul>` closing an `<ol>` branch in
+  `LessonProse`); corrected to `</ol>`, after which `tsc --noEmit` passed.
+- An early authoring check failed on `lessonSources({ attribution })` in the
+  scratch validator (expecting a plain `string`) and caught an intermediate JSON
+  syntax error in one draft before re-authoring; both were fixed prior to
+  compiling catalog v11.
+
+No application, browser, dev server, GUI/AX check, screenshot comparison, or
+manual journey was run or required. Non-Go code, SQL, configuration, and
+quantitative traces were validated structurally and source-reviewed rather than
+executed against live external engines.
+
+## Validation evidence — 2026-11-08 · catalog v10, System Design rebuilt as a deep reading course
+
+Catalog v10 rewrites thirteen System Design lessons and adds nine (133 lessons,
+eleven topics, fourteen courses); `design-mastery` now has 25 lessons in seven
+chapters and `system-design` nine. See
+[the course-format guide](course-reading.md#catalog-v10-system-design-rebuilt-as-a-deep-reading-course).
+Other changes: concept maps for all 22 lessons in
+`web/src/modules/learning/system-design-visuals.ts` (replacing the four inline
+foundations maps), better code-language labels in `inferLessonLanguage`, and
+`syncCatalog` now refreshes the display names of bundled subtopics and concepts
+(the `arch.interview` subtopic is renamed "Architecture case studies").
+
+Each lesson JSON passed an authoring validator before merging: 6–10 sections with
+specific headings, ≥ 2,400 words of prose, one diagram section, 1–4 code sections,
+single-line paragraphs and renderer-supported markup only, no assessment or
+interview wording, a four-mechanism legacy summary, 3–10 https sources, and
+concept-map geometry (unique positions in a 3 × 3 grid, valid edges). Hashes were
+computed with the canonical function.
+
+Selected non-GUI validation from `web/` (isolated cloud copy of the repository,
+no production data):
+
+```sh
+npx tsc --noEmit
+npm test
+npm run build
+npm run test:go-lessons
+git diff --check   # from the repository root
+```
+
+- TypeScript: **passed**. Vite build: **passed**. `git diff --check`: **passed**.
+- `npm test`: **exit 0; 463 tests, 461 passed, 0 failed, 0 cancelled, 2 skipped**
+  (the two optional installed-PI fixture tests, skipped without
+  `KONTROL_TEST_PI_COMMAND`). Updated assertions cover 133 lessons, catalog
+  version 10, 24 System Design lessons, and a new version-9 → 10 upgrade test that
+  keeps a completed rewritten lesson's saved edition, attempts, progress and Today
+  choices while adding the new lessons, concepts and subtopics. New
+  `inferLessonLanguage` assertions cover SQL with `FROM` lines, Lua, Java,
+  `postgresql.conf` and HTTP blocks.
+- Go lesson harness: **12 packages passed** (unchanged Go examples).
+- The first full `npm test` run in the isolated copy reported 3 failures in
+  `tests/projects-persistence.test.ts` because `docs/examples/.kontrol` had not been
+  copied; after copying the fixture, the run above passed. A first targeted run
+  also failed four learning tests that the change had to update (lesson counts,
+  topic totals, a skill-suggestion term matched by a lesson objective, and legacy
+  assessment fields on rewritten lessons); those were fixed as described in the
+  course-format guide.
+
+Lesson code was exercised while authoring and reviewing, outside the app: SQL on a
+temporary PostgreSQL 16 server (PostgreSQL 18's `uuidv7()` replaced by
+`gen_random_uuid()`), Go with `go build`/`go vet`, the Redis Lua token bucket on
+Redis 7.0.15, Java on JDK 21; Kotlin was compiled against stubs or reviewed by
+reading. No application, browser, dev server, hosted UI test, screenshot
+comparison or manual journey was run.
+
 ## Validation evidence — 2026-10-31 · UI refresh: light/dark design system and Learning hierarchy
 
 The stylesheet was rebuilt as layered files under `web/src/styles/` with one

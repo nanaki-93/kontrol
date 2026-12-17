@@ -97,8 +97,8 @@ test('learning paths reference real catalog objectives and every dashboard prese
   });
   assert.equal(nextLesson(state, workspace)?.id, kotlinSecond.id);
   const summaries = topicMasterySummary(state, workspace, Date.parse('2026-10-01T00:00:00.000Z'));
-  assert.equal(summaries.length, 11);
-  const totals: Record<string, number> = { go: 22, design: 15, devops: 14, engineering: 6, cs: 15, java: 11, kotlin: 9 };
+  assert.equal(summaries.length, 10);
+  const totals: Record<string, number> = { go: 22, design: 24, devops: 14, engineering: 6, cs: 15, java: 11, kotlin: 9 };
   assert.ok(summaries.every(s => s.totalLessons === (totals[s.topicID] ?? 8) && s.completedLessons === 0 && s.stage === 'Start topic'));
   const started = state.definitions.find(d => d.topicID === 'go')!;
   state.progress.push({ lessonID: started.id, status: 'started', startedAt: '2026-10-02T00:00:00.000Z', lastOpenedAt: '2026-10-02T00:00:00.000Z', firstShownAt: null, completedAt: null, dismissedAt: null });
@@ -119,7 +119,7 @@ test('followed courses preserve authored order when the first lesson is outside 
   assert.equal(nextLesson(state, workspace)?.id, second.id);
 });
 
-test('deep CS course and Japan course preserve an explicit reading sequence across all new objectives', () => {
+test('deep CS course preserves an explicit reading sequence and the retired Japan career course no longer resolves', () => {
   const state = initialLearning(), workspace = emptyWorkspace(randomUUID());
   const course = learningPaths.find(path => path.id === 'computer-science-backend')!;
   assert.equal(course.objectives.length, 24);
@@ -138,9 +138,15 @@ test('deep CS course and Japan course preserve an explicit reading sequence acro
   assert.equal(japan.objectives.length, 40);
   assert.deepEqual(japan.phases[1].objectives, ['cs.network.tcp-flow-control', 'cs.database.mvcc-isolation', 'cs.database.isolation-levels',
     'cs.storage.wal-recovery', 'cs.distributed.fencing-leases']);
-  const career = learningPaths.find(path => path.id === 'japan-career-move')!;
-  assert.deepEqual(new Set(career.objectives), new Set(state.definitions.filter(d => d.topicID === 'career').map(d => d.objectiveKey)));
-  assert.equal(career.objectives[0], 'career.visa.it-qualification-route');
+  // Catalog v12 removed the Japan career course: no course, topic, or lesson remains, and a saved
+  // profile or backup that still follows it parses as following no course.
+  assert.equal(learningPaths.some(path => (path.id as string) === 'japan-career-move'), false);
+  assert.equal(learningPaths.some(path => (path.category as string) === 'career-move'), false);
+  assert.equal(state.topics.some(topic => topic.id === 'career'), false);
+  assert.equal(state.definitions.some(d => d.objectiveKey.startsWith('career.')), false);
+  const retired = structuredClone(workspace) as unknown as { profile: { pathID: string | null } };
+  retired.profile.pathID = 'japan-career-move';
+  assert.equal(workspaceSchema.parse(retired).profile.pathID, null);
   const deep = learningPaths.find(path => path.id === 'backend-deep-dives')!;
   assert.equal(deep.objectives.length, 16);
   for (const objective of deep.objectives) assert.ok(learningPaths.some(path => path.id !== deep.id && path.objectives.some(item => item === objective)),

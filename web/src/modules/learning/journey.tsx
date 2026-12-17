@@ -11,19 +11,34 @@ import type { Definition, Learning } from '../../../shared/schema';
 import { Badge, Empty, ErrorMessage } from '../../components/ui';
 import { useWorkspace, useWorkspaceCommand } from '../workspace/api';
 import { learningHref, lessonFormatLabel } from './navigation';
+import { parseLessonProseBlocks } from './lesson-parser';
 import { formatMinutes } from './course-progress';
 import { CollectionPicker } from '../workspace/collections';
 
 
-function renderInlineTokens(text: string) {
+type TitleResolver = (title: string) => string | undefined;
+
+function renderCodeRuns(text: string) {
+  const parts = text.split(/(`[^`]+`)/g);
+  return parts.map((part, idx) =>
+    part.startsWith('`') && part.endsWith('`') && part.length > 2
+      ? <code key={idx} className="lesson-inline-code">{part.slice(1, -1)}</code>
+      : part,
+  );
+}
+
+function renderInlineTokens(text: string, resolveTitleHref?: TitleResolver) {
   // **bold**, `code`, and *emphasis* (single asterisks that hug a word, so "a * b" stays literal).
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|(?<![*\w])\*(?![\s*])[^*\n]+?(?<![\s*])\*(?![*\w]))/g);
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+      return <strong key={idx}>{renderCodeRuns(part.slice(2, -2))}</strong>;
     }
     if (part.length > 2 && part.startsWith('*') && part.endsWith('*') && !part.startsWith('**')) {
-      return <em key={idx}>{part.slice(1, -1)}</em>;
+      const inner = part.slice(1, -1);
+      const href = resolveTitleHref?.(inner);
+      if (href) return <a key={idx} href={href} className="lesson-xref">{renderCodeRuns(inner)}</a>;
+      return <em key={idx}>{renderCodeRuns(inner)}</em>;
     }
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       return <code key={idx} className="lesson-inline-code">{part.slice(1, -1)}</code>;
@@ -32,54 +47,64 @@ function renderInlineTokens(text: string) {
   });
 }
 
-export function LessonProse({ text, className = '' }: { text: string; className?: string }) {
-  const blocks = text.trim().split(/\n{2,}/);
+export function LessonProse({ text, className = '', resolveTitleHref }: {
+  text: string;
+  className?: string;
+  resolveTitleHref?: TitleResolver;
+}) {
+  const blocks = parseLessonProseBlocks(text);
   return (
     <div className={('prose-text lesson-prose ' + className).trim()}>
-      {blocks.map((block, bIdx) => {
-        const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
-        const groups: (
-          | { kind: 'p'; text: string }
-          | { kind: 'ul'; items: string[] }
-          | { kind: 'ol'; items: string[] }
-        )[] = [];
-        for (const line of lines) {
-          const ulMatch = line.match(/^[-•]\s+(.*)/);
-          const olMatch = line.match(/^\d+\.\s+(.*)/);
-          if (ulMatch) {
-            const last = groups.at(-1);
-            if (last?.kind === 'ul') last.items.push(ulMatch[1]);
-            else groups.push({ kind: 'ul', items: [ulMatch[1]] });
-          } else if (olMatch) {
-            const last = groups.at(-1);
-            if (last?.kind === 'ol') last.items.push(olMatch[1]);
-            else groups.push({ kind: 'ol', items: [olMatch[1]] });
-          } else {
-            groups.push({ kind: 'p', text: line });
-          }
-        }
-        return (
-          <div key={bIdx} className="lesson-prose-block">
-            {groups.map((g, gIdx) =>
-              g.kind === 'ul' ? (
-                <ul key={gIdx} className="lesson-prose-list">
-                  {g.items.map((item, i) => (
-                    <li key={i}>{renderInlineTokens(item)}</li>
-                  ))}
-                </ul>
-              ) : g.kind === 'ol' ? (
-                <ol key={gIdx} className="lesson-prose-list">
-                  {g.items.map((item, i) => (
-                    <li key={i}>{renderInlineTokens(item)}</li>
-                  ))}
-                </ol>
-              ) : (
-                <p key={gIdx}>{renderInlineTokens(g.text)}</p>
-              ),
-            )}
-          </div>
-        );
-      })}
+      {blocks.map((groups, bIdx) => (
+        <div key={bIdx} className="lesson-prose-block">
+          {groups.map((g, gIdx) =>
+            g.kind === 'ul' ? (
+              <ul key={gIdx} className="lesson-prose-list">
+                {g.items.map((item, i) => (
+                  <li key={i}>{renderInlineTokens(item, resolveTitleHref)}</li>
+                ))}
+              </ul>
+            ) : g.kind === 'ol' ? (
+              <ol key={gIdx} className="lesson-prose-list">
+                {g.items.map((item, i) => (
+                  <li key={i}>{renderInlineTokens(item, resolveTitleHref)}</li>
+                ))}
+              </ol>
+            ) : g.kind === 'h3' ? (
+              <h3 key={gIdx} className="lesson-subheading">{renderInlineTokens(g.text, resolveTitleHref)}</h3>
+            ) : g.kind === 'callout' ? (
+              <aside key={gIdx} className="lesson-callout">
+                {g.paragraphs.map((p, i) => (
+                  <p key={i}>{renderInlineTokens(p, resolveTitleHref)}</p>
+                ))}
+              </aside>
+            ) : g.kind === 'table' ? (
+              <div key={gIdx} className="lesson-table-wrap">
+                <table className="lesson-table">
+                  <thead>
+                    <tr>
+                      {g.headers.map((header, i) => (
+                        <th key={i} style={{ textAlign: g.alignments[i] }}>{renderInlineTokens(header, resolveTitleHref)}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {g.rows.map((row, rIdx) => (
+                      <tr key={rIdx}>
+                        {row.map((cell, cIdx) => (
+                          <td key={cIdx} style={{ textAlign: g.alignments[cIdx] }}>{renderInlineTokens(cell, resolveTitleHref)}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p key={gIdx}>{renderInlineTokens(g.text, resolveTitleHref)}</p>
+            ),
+          )}
+        </div>
+      ))}
     </div>
   );
 }
@@ -110,6 +135,8 @@ interface PlanEditorProps {
   onClose: () => void;
 }
 
+const MAX_PLAN_LESSONS = 60;
+
 function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEditorProps) {
   const command = useWorkspaceCommand();
   const base: StudyPlanDraft = initialPlan
@@ -119,7 +146,7 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
         targetDate: initialPlan.targetDate,
         weeklyTarget: initialPlan.weeklyTarget,
         topicIDs: initialPlan.topicIDs,
-        lessonIDs: initialPlan.lessonIDs,
+        lessonIDs: initialPlan.lessonIDs.slice(0, MAX_PLAN_LESSONS),
         notes: initialPlan.notes,
         active: initialPlan.active,
       }
@@ -138,7 +165,7 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
   const [targetRole, setTargetRole] = useState(base.targetRole);
   const [targetDate, setTargetDate] = useState(base.targetDate ?? '');
   const [weeklyTarget, setWeeklyTarget] = useState(base.weeklyTarget);
-  const [lessonIDs, setLessonIDs] = useState<string[]>(base.lessonIDs);
+  const [lessonIDs, setLessonIDs] = useState<string[]>(base.lessonIDs.slice(0, MAX_PLAN_LESSONS));
   const [notes, setNotes] = useState(base.notes);
   const [active, setActive] = useState(base.active);
   const [filterTopic, setFilterTopic] = useState<string>(base.topicIDs[0] ?? state.topics[0]?.id ?? 'kotlin');
@@ -150,12 +177,12 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
     if (preset === 'full-topic') {
       const topic = state.topics.find(t => t.id === filterTopic);
       setTitle(`${topic?.name ?? filterTopic} reading plan`);
-      setLessonIDs(state.definitions.filter(d => d.topicID === filterTopic).map(d => d.id));
+      setLessonIDs(state.definitions.filter(d => d.topicID === filterTopic).map(d => d.id).slice(0, MAX_PLAN_LESSONS));
       setNotes('');
     } else {
       const path = learningPaths.find(path => path.id === (preset === 'kotlin-services' ? 'kotlin-mastery' : 'go-production'))!;
       setTitle(path.title);
-      setLessonIDs(path.objectives.flatMap(key => state.definitions.find(d => d.objectiveKey === key)?.id ?? []));
+      setLessonIDs(path.objectives.flatMap(key => state.definitions.find(d => d.objectiveKey === key)?.id ?? []).slice(0, MAX_PLAN_LESSONS));
       setNotes(path.description);
     }
     setTargetRole('');
@@ -163,14 +190,18 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
   }
 
   function toggleLesson(id: string) {
-    setLessonIDs(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
+    setLessonIDs(current => {
+      if (current.includes(id)) return current.filter(item => item !== id);
+      if (current.length >= MAX_PLAN_LESSONS) return current;
+      return [...current, id];
+    });
   }
 
   function addTopicLessons(topicID: string, onlyUnread: boolean) {
     const matching = state.definitions
       .filter(d => d.topicID === topicID && (!onlyUnread || !completed.has(d.id)))
       .map(d => d.id);
-    setLessonIDs(current => Array.from(new Set([...current, ...matching])));
+    setLessonIDs(current => Array.from(new Set([...current, ...matching])).slice(0, MAX_PLAN_LESSONS));
   }
 
   function moveLesson(index: number, delta: -1 | 1) {
@@ -192,9 +223,9 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
       title: title.trim(),
       targetRole: targetRole.trim(),
       targetDate: targetDate.trim() || null,
-      weeklyTarget: Math.max(1, Math.min(21, Number(weeklyTarget) || 4)),
+      weeklyTarget: Math.max(1, Math.min(20, Number(weeklyTarget) || 4)),
       topicIDs: derivedTopics.length ? derivedTopics : ['kotlin'],
-      lessonIDs,
+      lessonIDs: lessonIDs.slice(0, MAX_PLAN_LESSONS),
       notes,
       active,
     };
@@ -277,7 +308,7 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
           <input
             type="number"
             min={1}
-            max={21}
+            max={20}
             required
             value={weeklyTarget}
             onChange={e => setWeeklyTarget(Number(e.target.value))}
@@ -323,10 +354,11 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
             {topicLessons.map(lesson => {
               const checked = lessonIDs.includes(lesson.id);
               const isDone = completed.has(lesson.id);
+              const atLimit = !checked && lessonIDs.length >= MAX_PLAN_LESSONS;
               return (
                 <li key={lesson.id} className={checked ? 'selected' : ''}>
                   <label className="checkbox-label">
-                    <input type="checkbox" checked={checked} onChange={() => toggleLesson(lesson.id)} />
+                    <input type="checkbox" checked={checked} disabled={atLimit} onChange={() => toggleLesson(lesson.id)} />
                     <div>
                       <strong>{lesson.title}</strong>
                       <div className="row-meta">
@@ -343,7 +375,7 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
 
         <div className="study-plan-sequence">
           <div className="row-spread">
-            <h3>2. Ordered plan syllabus ({selectedDefinitions.length} lessons)</h3>
+            <h3>2. Ordered plan syllabus ({selectedDefinitions.length} / {MAX_PLAN_LESSONS} lessons)</h3>
             {selectedDefinitions.length > 0 && (
               <button type="button" className="text-link" onClick={() => setLessonIDs([])}>
                 Clear all
@@ -352,6 +384,7 @@ function StudyPlanBuilder({ state, initialPlan, initialDraft, onClose }: PlanEdi
           </div>
           <p className="row-meta">
             {totalMinutes} total min · {remainingCount} unread · ~{estWeeks} {estWeeks === 1 ? 'week' : 'weeks'} at {weeklyTarget}/wk
+            {selectedDefinitions.length >= MAX_PLAN_LESSONS && ' · At the 60-lesson limit for one plan'}
           </p>
           {selectedDefinitions.length ? (
             <ol className="plan-sequence-list">
@@ -445,7 +478,6 @@ function CourseRing({ read, total }: { read: number; total: number }) {
 
 const courseFilters = [
   { id: 'all', label: 'All' },
-  { id: 'career-move', label: 'Moving to Japan' },
   { id: 'japan-career', label: 'Backend foundations' },
   { id: 'topic-mastery', label: 'By topic' },
   { id: 'custom', label: 'My plans' },

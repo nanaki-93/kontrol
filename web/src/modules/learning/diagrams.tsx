@@ -20,11 +20,11 @@ export function LessonArchitectureDiagram({
   explanation: string;
 }) {
   const markerID = useId().replace(/:/g, '');
+  const visual = objectiveKey ? LESSON_VISUALS[objectiveKey] : undefined;
+  if (visual) return <LessonConceptVisual visual={visual} />;
 
   const parsedExp = parseExplanation(explanation);
   const spec = getLessonDiagramSpec(objectiveKey, title, topicID, parsedExp.mechanisms);
-  const visual = objectiveKey ? LESSON_VISUALS[objectiveKey] : undefined;
-  if (visual) return <LessonConceptVisual visual={visual} />;
 
   const svgHeight = 306, prodYOffset = 132;
 

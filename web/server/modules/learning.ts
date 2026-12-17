@@ -36,11 +36,12 @@ export function fillSlots(state: Learning, at: string): void {
       d.prerequisiteConceptIDs.every(c => practiced.has(c)) && !evidence.some(e => duplicate(d, e)));
     const activeFormats = state.slots.filter(s => s.topicID === topic.id)
       .map(s => state.definitions.find(d => d.id === s.lessonID)?.format);
+    const order = new Map(state.definitions.map((d, i) => [d.id, i]));
     candidates.sort((a, b) =>
       a.conceptIDs.filter(c => practiced.has(c)).length - b.conceptIDs.filter(c => practiced.has(c)).length ||
       Number(activeFormats.includes(a.format)) - Number(activeFormats.includes(b.format)) ||
       ['basic', 'intermediate', 'advanced'].indexOf(a.difficulty) - ['basic', 'intermediate', 'advanced'].indexOf(b.difficulty) ||
-      a.id.localeCompare(b.id));
+      (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
     const chosen = candidates[0];
     if (chosen) state.slots.push({ key: Buffer.byteLength(topic.id, 'utf8') + ':' + topic.id + ':' + index,
       topicID: topic.id, slotIndex: index, lessonID: chosen.id, assignedAt: at });
@@ -67,11 +68,29 @@ export function syncCatalog(state: Learning, at = new Date().toISOString()): boo
   const bundled = initialLearning();
   const membership = state.catalogMembership.find(m => m.catalogID === bundled.catalogMembership[0].catalogID);
   if (membership && membership.catalogVersion >= bundled.catalogMembership[0].catalogVersion &&
-    bundled.topics.every(t => state.topics.some(s => s.id === t.id)) &&
-    bundled.definitions.every(d => state.definitions.some(s => s.id === d.id && s.contentVersion === d.contentVersion && s.normalizedContentHash === d.normalizedContentHash))) return false;
-  for (const topic of bundled.topics) if (!state.topics.some(t => t.id === topic.id)) state.topics.push(topic);
-  for (const subtopic of bundled.subtopics) if (!state.subtopics.some(s => s.id === subtopic.id)) state.subtopics.push(subtopic);
-  for (const concept of bundled.concepts) if (!state.concepts.some(c => c.id === concept.id)) state.concepts.push(concept);
+    bundled.topics.every(t => state.topics.some(s => s.id === t.id && s.name === t.name)) &&
+    bundled.subtopics.every(s => state.subtopics.some(e => e.id === s.id && e.name === s.name)) &&
+    bundled.concepts.every(c => state.concepts.some(e => e.id === c.id && e.name === c.name &&
+      JSON.stringify(e.prerequisiteConceptIDs) === JSON.stringify(c.prerequisiteConceptIDs))) &&
+    bundled.definitions.every(d => state.definitions.some(s => s.id === d.id && s.contentVersion === d.contentVersion &&
+      s.normalizedContentHash === d.normalizedContentHash &&
+      JSON.stringify(s.prerequisiteConceptIDs) === JSON.stringify(d.prerequisiteConceptIDs)))) return false;
+  for (const topic of bundled.topics) {
+    const existing = state.topics.find(t => t.id === topic.id);
+    if (existing) existing.name = topic.name; else state.topics.push(topic);
+  }
+  // Names and prerequisites are catalog-owned metadata: refresh them for bundled IDs, add anything missing.
+  for (const subtopic of bundled.subtopics) {
+    const existing = state.subtopics.find(s => s.id === subtopic.id);
+    if (existing) existing.name = subtopic.name; else state.subtopics.push(subtopic);
+  }
+  for (const concept of bundled.concepts) {
+    const existing = state.concepts.find(c => c.id === concept.id);
+    if (existing) {
+      existing.name = concept.name;
+      existing.prerequisiteConceptIDs = [...concept.prerequisiteConceptIDs];
+    } else state.concepts.push(concept);
+  }
   for (const def of bundled.definitions) {
     const existingIdx = state.definitions.findIndex(d => d.id === def.id);
     if (existingIdx >= 0) state.definitions[existingIdx] = def;
@@ -85,10 +104,41 @@ export function syncCatalog(state: Learning, at = new Date().toISOString()): boo
     }
   }
   const nextMembership = bundled.catalogMembership[0];
+  if (membership && membership.catalogVersion < nextMembership.catalogVersion) retireRemovedContent(state, membership, nextMembership, at);
   const idx = state.catalogMembership.findIndex(m => m.catalogID === nextMembership.catalogID);
   if (idx >= 0) state.catalogMembership[idx] = nextMembership; else state.catalogMembership.push(nextMembership);
   fillSlots(state, at);
   return true;
+}
+type Membership = Learning['catalogMembership'][number];
+/**
+ * Remove lessons and topics that an earlier bundled catalog seeded and the current one no longer contains.
+ * Finished and skipped lessons stay in history with the edition that was read. A lesson that was only opened
+ * leaves no trace, unless it has saved notes: then it moves to history as skipped so the notes are kept.
+ * Imported or generated content is never touched: only IDs listed by the previous bundled membership retire.
+ */
+function retireRemovedContent(state: Learning, previous: Membership, next: Membership, at: string): void {
+  const removed = (before: string[], after: string[]) => new Set(before.filter(id => !after.includes(id)));
+  const lessons = removed(previous.seededLessonIDs, next.seededLessonIDs);
+  if (lessons.size) {
+    state.definitions = state.definitions.filter(d => !lessons.has(d.id));
+    state.slots = state.slots.filter(slot => !lessons.has(slot.lessonID));
+    for (const progress of state.progress.filter(p => lessons.has(p.lessonID) && !['completed', 'dismissed'].includes(p.status))) {
+      const open = state.attempts.find(a => a.lessonID === progress.lessonID && !a.completedAt);
+      if (open?.answerDraft.trim()) { progress.status = 'dismissed'; progress.dismissedAt = at; continue; }
+      state.attempts = state.attempts.filter(a => a !== open);
+      state.progress = state.progress.filter(p => p !== progress);
+    }
+  }
+  const topics = removed(previous.topicIDs, next.topicIDs), subtopics = removed(previous.subtopicIDs, next.subtopicIDs),
+    concepts = removed(previous.conceptIDs, next.conceptIDs);
+  // Anything a remaining lesson still refers to (for example an imported lesson filed under the topic) is kept.
+  const used = { topics: new Set(state.definitions.map(d => d.topicID)), subtopics: new Set(state.definitions.map(d => d.subtopicID)),
+    concepts: new Set(state.definitions.flatMap(d => [...d.conceptIDs, ...d.prerequisiteConceptIDs])) };
+  state.concepts = state.concepts.filter(c => !concepts.has(c.id) || used.concepts.has(c.id));
+  state.subtopics = state.subtopics.filter(s => !subtopics.has(s.id) || used.subtopics.has(s.id));
+  state.topics = state.topics.filter(t => !topics.has(t.id) || used.topics.has(t.id));
+  state.slots = state.slots.filter(slot => state.topics.some(t => t.id === slot.topicID));
 }
 function openAttempt(state: Learning, lessonID: string, at: string): Attempt {
   const progress = state.progress.find(p => p.lessonID === lessonID);
@@ -136,7 +186,7 @@ export function learningModule(store: Store): Router {
     res.json(attempt);
   });
   router.post('/:id/:action', (req, res) => {
-    const action = z.enum(['reveal', 'complete', 'dismiss', 'restore']).parse(req.params.action);
+    const action = z.enum(['reveal', 'complete', 'dismiss', 'restore', 'reset']).parse(req.params.action);
     const result = store.transaction(() => {
       const state = store.get<Learning>('learning'), lessonID = String(req.params.id), at = new Date().toISOString();
       let progress = state.progress.find(p => p.lessonID === lessonID);
@@ -152,6 +202,16 @@ export function learningModule(store: Store): Router {
           attempt.pinnedContent = { envelopeVersion: 1, definition };
         }
         state.terminalRecords = state.terminalRecords.filter(t => t.lessonID !== lessonID);
+      } else if (action === 'reset') {
+        if (progress?.status !== 'started') throw new HttpError(409, 'Only in-progress lessons can be marked unread.');
+        const open = state.attempts.find(a => a.lessonID === lessonID && !a.completedAt);
+        if (open?.answerDraft.trim()) {
+          progress.status = 'available';
+          progress.startedAt = null;
+        } else {
+          state.attempts = state.attempts.filter(a => a !== open);
+          state.progress = state.progress.filter(p => p !== progress);
+        }
       } else if (action === 'complete' && progress?.status === 'completed') {
         return state; // Retrying completion never records a second attempt.
       } else {

@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { flushAnswerDraft, MAX_ANSWER_LENGTH, restoreAnswerDraft, extractExerciseOutline } from '../src/modules/learning/answer-draft';
 import { learningHref, learningRoute, learningViews } from '../src/modules/learning/navigation';
-import { parseExplanation, parseWorkedExample, parseExerciseScenario, parseReferenceSolution } from '../src/modules/learning/lesson-parser';
+import { parseExplanation, parseWorkedExample, parseExerciseScenario, parseReferenceSolution, parseLessonProseBlocks } from '../src/modules/learning/lesson-parser';
 import { LESSON_DIAGRAM_SPECS, getLessonDiagramSpec } from '../src/modules/learning/diagram-specs';
 import { createDraft, refreshDraft, restoreDraft } from '../src/lib/draft';
 import { LESSON_VISUALS } from '../src/modules/learning/lesson-visuals';
 import { lessonSources } from '../src/modules/learning/lesson-sources';
 import { inferLessonLanguage } from '../src/modules/learning/lesson-parser';
+import { highlightCodeLine } from '../src/modules/learning/structured-lesson';
 import { readFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { readingContent, readingSequence, readerEdition } from '../src/modules/learning/reading';
@@ -249,9 +250,64 @@ test('lesson provenance yields deduplicated credential-free links and configurat
   assert.equal(inferLessonLanguage('devops', 'terraform plan -input=false'), 'Shell');
   assert.equal(inferLessonLanguage('devops', 'resource "aws_vpc" "main" {\n}'), 'HCL');
   assert.equal(inferLessonLanguage('devops', 'FROM eclipse-temurin:21-jre'), 'Dockerfile');
+  assert.equal(inferLessonLanguage('design', '-- PostgreSQL 16\nSELECT id\nFROM orders\nWHERE id = $1;'), 'SQL');
+  assert.equal(inferLessonLanguage('design', '-- token bucket\nlocal tokens = redis.call(\'HGET\', KEYS[1], \'t\')'), 'Lua');
+  assert.equal(inferLessonLanguage('design', '// Java 21. Snowflake-style ID\nfinal class Ids {}'), 'Java');
+  assert.equal(inferLessonLanguage('design', '# postgresql.conf on the primary\nwal_level = replica'), 'PostgreSQL config');
+  assert.equal(inferLessonLanguage('design', 'HTTP/1.1 429 Too Many Requests\nRetry-After: 3'), 'HTTP');
   assert.equal(inferLessonLanguage('go', 'go mod verify\ngo test -race ./...'), 'Shell');
   assert.equal(inferLessonLanguage('engineering', 'mean_inflight = 120 * 0.25'), 'Engineering model');
   assert.equal(inferLessonLanguage('cs', 'effective fanout = 200'), 'CS model / scheme');
+  assert.equal(inferLessonLanguage('cs', '#include <stdint.h>\nuint64_t sum(const uint64_t *a, size_t n) { return 0; }'), 'C');
+  assert.equal(inferLessonLanguage('java', 'SELECT id, balance_cents\nFROM accounts\nWHERE id = $1\nFOR UPDATE;'), 'SQL');
+  assert.equal(inferLessonLanguage('architecture', '{\n  "event_id": "evt_01",\n  "schema_version": 2\n}'), 'JSON');
+  assert.equal(inferLessonLanguage('devops', 'kubectl rollout status deploy/orders-api -n prod'), 'Shell');
+});
+
+test('lesson prose parser turns subheadings, callouts, lists, and code-safe Markdown tables into structured blocks', () => {
+  const raw = [
+    '### Lock Compatibility Matrix',
+    '',
+    'First paragraph introducing lock modes.',
+    '',
+    '> **Core invariant:** Writers block conflicting readers only under locking; MVCC snapshots read historical versions.',
+    '>',
+    '> Second callout paragraph with `x | y` inline code.',
+    '',
+    '| Mode | Expression | Latency (ms) |',
+    '| :--- | :---: | ---: |',
+    '| Shared | `flags | S_LOCK` | 0.4 |',
+    '| Escaped \\| pipe | `a || b` | 12.0 |',
+    '',
+    '- First bullet',
+    '- Second bullet',
+    '',
+    '1. Step one',
+    '2. Step two',
+  ].join('\n');
+
+  const blocks = parseLessonProseBlocks(raw);
+  assert.equal(blocks.length, 6);
+  assert.deepEqual(blocks[0], [{ kind: 'h3', text: 'Lock Compatibility Matrix' }]);
+  assert.deepEqual(blocks[1], [{ kind: 'p', text: 'First paragraph introducing lock modes.' }]);
+  assert.deepEqual(blocks[2], [{
+    kind: 'callout',
+    paragraphs: [
+      '**Core invariant:** Writers block conflicting readers only under locking; MVCC snapshots read historical versions.',
+      'Second callout paragraph with `x | y` inline code.',
+    ],
+  }]);
+  assert.deepEqual(blocks[3], [{
+    kind: 'table',
+    headers: ['Mode', 'Expression', 'Latency (ms)'],
+    alignments: ['left', 'center', 'right'],
+    rows: [
+      ['Shared', '`flags | S_LOCK`', '0.4'],
+      ['Escaped | pipe', '`a || b`', '12.0'],
+    ],
+  }]);
+  assert.deepEqual(blocks[4], [{ kind: 'ul', items: ['First bullet', 'Second bullet'] }]);
+  assert.deepEqual(blocks[5], [{ kind: 'ol', items: ['Step one', 'Step two'] }]);
 });
 
 test('production Go validation manifest references distinct complete catalog examples and local fixtures', () => {
@@ -322,10 +378,8 @@ test('every bundled lesson is an explanatory chapter and every chapter belongs t
     assert.ok(prose.split(/\s+/).length >= 350, 'Substantial explanation: ' + lesson.id);
     assert.ok(article.sections.some(section => section.code), 'Explained example: ' + lesson.id);
     assert.ok(article.sections.some(section => section.diagram), 'Diagram in reading sequence: ' + lesson.id);
-    // The Japan career course may describe the hiring process factually (including interviews);
-    // no lesson carries prompts, model answers, self-checks, quizzes, or required projects.
-    assert.doesNotMatch(JSON.stringify(article), lesson.topicID === 'career' ? /what to write|your (?:answer|response)|self.check|quiz|capstone/i
-      : /interview|what to write|your (?:answer|response)|self.check|quiz|capstone/i, lesson.id);
+    // No lesson carries prompts, model answers, self-checks, quizzes, or required projects.
+    assert.doesNotMatch(JSON.stringify(article), /interview|what to write|your (?:answer|response)|self.check|quiz|capstone/i, lesson.id);
     const fields = [lesson.explanation, lesson.workedExample, lesson.exercise, lesson.referenceAnswer, ...lesson.selfCheckCriteria,
       article.introduction, ...article.sections.flatMap(section => [section.heading, section.body, section.code ?? '', String(section.diagram ?? false)])];
     const hash = 'sha256:' + createHash('sha256').update(fields.map(text => text.trim().split(/\s+/u).join(' ')).join('\n')).digest('hex');
@@ -373,4 +427,67 @@ test('current course editions and saved reading editions are selected without re
   assert.equal(readerEdition(state, current.id).hasSavedContent, false);
   assert.equal(readerEdition(state, current.id, true).content, undefined, 'Missing history is never manufactured');
   assert.deepEqual(learningSchema.parse(state), state);
+});
+
+test('focused edition enforces In brief bullets, separated code/diagram sections, word bounds, non-colliding visuals, and accurate highlighting', () => {
+  const state = initialLearning();
+  const caseStudies = new Set([
+    'arch.interview.tradeoff-defense',
+    'design.cases.payment-ledger',
+    'design.cases.news-feed',
+    'design.cases.job-scheduler',
+  ]);
+  for (const lesson of state.definitions) {
+    const reading = lesson.reading!;
+    const last = reading.sections.at(-1)!;
+    assert.equal(last.heading, 'In brief', lesson.objectiveKey);
+    const lines = last.body.trim().split('\n').map(l => l.trim()).filter(Boolean);
+    assert.ok(lines.length >= 4 && lines.length <= 6, `${lesson.objectiveKey}: expected 4-6 bullets, got ${lines.length}`);
+    assert.ok(lines.every(l => /^[-•]\s+/.test(l)), `${lesson.objectiveKey}: non-bullet prose in In brief`);
+    assert.ok(!last.code && !last.diagram, `${lesson.objectiveKey}: In brief must not contain figures`);
+
+    for (const sec of reading.sections) {
+      assert.ok(!(sec.code && sec.diagram), `${lesson.objectiveKey} :: ${sec.heading} stacks code and diagram`);
+    }
+
+    const prose = [reading.introduction, ...reading.sections.map(s => s.body)].join('\n\n');
+    const words = prose.trim().split(/\s+/).filter(Boolean).length;
+    if (!caseStudies.has(lesson.objectiveKey)) {
+      assert.ok(words >= 1200 && words <= 1800, `${lesson.objectiveKey}: expected 1200-1800 words, got ${words}`);
+    }
+  }
+
+  // Zero colliding edge-label midpoints (< 25 px) in LESSON_VISUALS
+  const pos = (n: { column: number; row: number }) => ({ x: 30 + n.column * 300, y: 30 + n.row * 145 });
+  const conn = (aNode: { column: number; row: number }, bNode: { column: number; row: number }) => {
+    const a = pos(aNode), b = pos(bNode);
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const scale = Math.min(dx ? 110 / Math.abs(dx) : Infinity, dy ? 43 / Math.abs(dy) : Infinity);
+    return { x1: a.x + 110 + dx * scale, y1: a.y + 43 + dy * scale, x2: b.x + 110 - dx * scale, y2: b.y + 43 - dy * scale };
+  };
+  for (const [key, visual] of Object.entries(LESSON_VISUALS)) {
+    const mids = visual.edges.map(e => {
+      const p = conn(visual.nodes.find(n => n.id === e.from)!, visual.nodes.find(n => n.id === e.to)!);
+      return { x: (p.x1 + p.x2) / 2, y: (p.y1 + p.y2) / 2 - 9 };
+    });
+    for (let i = 0; i < mids.length; i++) {
+      for (let j = i + 1; j < mids.length; j++) {
+        assert.ok(Math.hypot(mids[i].x - mids[j].x, mids[i].y - mids[j].y) >= 25, `${key}: overlapping edge labels`);
+      }
+    }
+  }
+
+  // Language detection for v13 headers and plain transcripts
+  assert.equal(inferLessonLanguage('design', '# Python 3: capacity worksheet\nrps = 100'), 'Python');
+  assert.equal(inferLessonLanguage('security', '-- PostgreSQL 16:\nALTER ROLE pay_app NOLOGIN;'), 'SQL');
+  assert.equal(inferLessonLanguage('perf', '// k6 (JavaScript):\nexport const options = {};'), 'JavaScript');
+  assert.equal(inferLessonLanguage('go', '# Go 1.24: the goroutine profile grouped by stack\ngoroutine profile: total 6'), 'Runtime output');
+  assert.equal(inferLessonLanguage('java', '# OpenJDK 21.0.12: NMT summary\nheap used=914 MiB'), 'Runtime output');
+  assert.equal(inferLessonLanguage('devops', '# PromQL, Prometheus 3.x.\nrate(http_requests_total[5m])'), 'PromQL');
+
+  // Double-dash decrement in Go is never treated as a SQL comment
+  const goLoop = JSON.stringify(highlightCodeLine('for i := n - 1; i >= 0; i-- {', 'Go'));
+  assert.equal(goLoop.includes('code-comment'), false);
+  const sqlInline = JSON.stringify(highlightCodeLine('SELECT id -- primary key', 'SQL'));
+  assert.equal(sqlInline.includes('code-comment'), true);
 });

@@ -31,9 +31,7 @@ and `npm start`.
 ## What is included
 
 - Guided 10/25/45-minute Today sessions, layout presets, shared goals and weekly reviews.
-- 124 explanatory chapters and fourteen courses, with foundations, diagrams, explained examples and reading progress. They include a
-  [Japan career course](docs/course-reading.md#catalog-v9-japan-career-course-and-backend-deep-dives) (residence eligibility without a degree, hiring, offers, arrival)
-  and sixteen deep dives on runtimes, the JVM, data correctness and Kubernetes. Today shows reading progress toward that goal.
+- 125 explanatory lessons in ten topics and thirteen courses, with authored concept maps, explained code/SQL examples and reading progress. Goal courses track [Computer Science for Backend Systems](docs/computer-science-course.md) and [Backend Deep Dives](docs/course-reading.md#catalog-v9-japan-career-course-and-backend-deep-dives), alongside the 25-lesson [System Design course](docs/course-reading.md#catalog-v10-system-design-rebuilt-as-a-deep-reading-course). Catalog v12 removed the Japan career course, and catalog v13 rewrote all 125 lessons as a [focused edition](docs/course-reading.md#catalog-v13-the-focused-edition-across-all-125-lessons) in which each lesson teaches one subject with one running example; the [lesson focus review](docs/lesson-focus-review.md) lists the focus of every lesson. Today shows reading progress toward those goals.
 - A daily briefing with direct refresh, unread filtering, reversible story dismissal and publisher muting.
 - CV-based job matching, persistent applications, comparisons, follow-up dates and relevant lesson suggestions.
 - A searchable saved library, goal collections, quick notes, pinned links and configurable world clocks.

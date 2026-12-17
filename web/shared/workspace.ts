@@ -19,13 +19,15 @@ export function canonicalURL(value: string): string {
   return url.href;
 }
 export const pathIDs = [
-  'go-backend', 'java-backend', 'system-design', 'japan-career-move', 'backend-deep-dives',
+  'go-backend', 'java-backend', 'system-design', 'backend-deep-dives',
   'kotlin-mastery', 'go-mastery', 'design-mastery', 'japan-senior-backend', 'perf-security-mastery', 'devops-backend', 'go-production', 'engineering-depth', 'computer-science-backend',
 ] as const;
+// Courses removed from the catalog. A profile or backup that still follows one parses as following no course.
+export const retiredPathIDs: readonly string[] = ['japan-career-move'];
 export const workspaceProfileSchema = z.object({
   goal: z.string().trim().max(500), targetRoles: z.array(line).max(5), interests: z.array(line).max(12),
   topicIDs: z.array(line).max(20), weeklyTarget: z.number().int().min(1).max(14),
-  pathID: z.enum(pathIDs).nullable(),
+  pathID: z.preprocess(value => typeof value === 'string' && retiredPathIDs.includes(value) ? null : value, z.enum(pathIDs).nullable()),
   timeZones: z.array(z.object({ label: line, zone: line.refine(value => {
     try { new Intl.DateTimeFormat('en', { timeZone: value }); return true; } catch { return false; }
   }, 'Use a time zone such as Asia/Tokyo.') })).max(3),
@@ -148,67 +150,9 @@ export const layoutPresets: Record<'balanced' | 'learning' | 'job-search', Layou
 // The project field is legacy authoring data and is never projected into Learning.
 export const learningPaths = [
   {
-    "id": "japan-career-move",
-    "title": "Moving to Japan as a Software Engineer",
-    "description": "Residence eligibility without a degree, the employer market, documents, hiring stages, offers, workplace Japanese, and the first weeks after arrival.",
-    "category": "career-move",
-    "level": "Practical reading course",
-    "focusTopics": [
-      "career"
-    ],
-    "japanNote": "Rules, rates, and dates were checked against official Japanese and Philippine sources on 31 October 2026. Immigration and tax decisions are individual: confirm your own case with the Immigration Services Agency, your employer's specialist, or a licensed gyoseishoshi.",
-    "phases": [
-      {
-        "title": "Chapter 1 · Eligibility and Residence Status",
-        "summary": "How the engineer status of residence works, why a passed ITPEC FE exam replaces the degree requirement for IT work, and how the Highly Skilled Professional points system is calculated.",
-        "objectives": [
-          "career.visa.it-qualification-route",
-          "career.visa.highly-skilled-points"
-        ]
-      },
-      {
-        "title": "Chapter 2 · The Market and Your Documents",
-        "summary": "Which employers hire English-speaking engineers, how to read a posting, and how the English CV differs from the Japanese rirekisho and shokumu keirekisho.",
-        "objectives": [
-          "career.market.employer-landscape",
-          "career.documents.cv-formats"
-        ]
-      },
-      {
-        "title": "Chapter 3 · Hiring Stages and Offers",
-        "summary": "From a casual meeting to an accepted offer, then how salary, bonuses, fixed overtime, insurance, and taxes turn into take-home pay.",
-        "objectives": [
-          "career.hiring.selection-process",
-          "career.compensation.reading-an-offer"
-        ]
-      },
-      {
-        "title": "Chapter 4 · Language and Arrival",
-        "summary": "The Japanese that matters first on an English-speaking team, then the sequence from Certificate of Eligibility to a registered address, insurance, and a bank account.",
-        "objectives": [
-          "career.language.japanese-for-work",
-          "career.relocation.first-weeks"
-        ]
-      }
-    ],
-    "project": "",
-    "introduction": "This course explains the move itself rather than the engineering work. It starts with the legal basis for working in Japan and shows why a passed ITPEC Fundamental IT Engineer exam matters when you have no degree. It then describes the employers who hire in English, the documents they expect, how a typical hiring process runs, and how to read an offer in yen after insurance and tax. The last chapter covers the Japanese that helps first and the sequence of tasks after landing.",
-    "assumedKnowledge": "No prior knowledge of Japanese immigration, tax, or hiring practice is assumed. Japanese terms are given with readings and meanings the first time they appear.",
-    "objectives": [
-      "career.visa.it-qualification-route",
-      "career.visa.highly-skilled-points",
-      "career.market.employer-landscape",
-      "career.documents.cv-formats",
-      "career.hiring.selection-process",
-      "career.compensation.reading-an-offer",
-      "career.language.japanese-for-work",
-      "career.relocation.first-weeks"
-    ]
-  },
-  {
     "id": "backend-deep-dives",
     "title": "Backend Deep Dives: Runtimes, Data, and Platforms",
-    "description": "Sixteen deeper chapters on schedulers, garbage collectors, the JVM and Spring internals, isolation levels, event streams, and Kubernetes operations.",
+    "description": "Sixteen lessons one level below the topic courses: schedulers, garbage collection, the Java Memory Model and Spring proxies, isolation levels, event streams, and Kubernetes operations.",
     "category": "topic-mastery",
     "level": "Advanced reading course",
     "focusTopics": [
@@ -219,7 +163,7 @@ export const learningPaths = [
       "design",
       "devops"
     ],
-    "japanNote": "Each chapter states the versions it describes (Go 1.25+, Java 21/25, Kotlin 2.x, Kubernetes 1.30+, PostgreSQL and MySQL 8.4, Kafka 4.x). Lessons also appear in the topic courses where they fit.",
+    "japanNote": "Each lesson names the versions its code and commands refer to, such as Go 1.24, Java 21, Kotlin 2, PostgreSQL 16, MySQL 8.4, Kafka 4.4, and Kubernetes 1.37. Lessons also appear in the topic courses where they fit.",
     "phases": [
       {
         "title": "Chapter 1 · How Runtimes Execute Your Code",
@@ -233,7 +177,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 2 · Language Contracts and Frameworks",
-        "summary": "What the Java Memory Model guarantees, how Go type parameters are checked and compiled, and how the Spring container wraps beans in proxies.",
+        "summary": "What the Java Memory Model guarantees about visibility, what a Go constraint lets generic code do, and where a Spring proxy applies.",
         "objectives": [
           "java.concurrency.memory-model",
           "go.generics.type-constraints",
@@ -252,7 +196,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 4 · Running Services on Kubernetes",
-        "summary": "JVM memory inside a container limit, traffic routing and policy, graceful rollouts, autoscaling math, and Prometheus alerting.",
+        "summary": "JVM memory inside a container limit, the path from a Service name to a Pod, rolling updates without dropped requests, the autoscaler's formula, and Prometheus rates and quantiles.",
         "objectives": [
           "java.jvm.container-memory",
           "devops.kubernetes.networking",
@@ -263,8 +207,8 @@ export const learningPaths = [
       }
     ],
     "project": "",
-    "introduction": "These chapters go one level below the topic courses. The first explains how operating systems and language runtimes turn blocking-looking code into scheduled work and reclaim memory. The second covers the contracts that languages and frameworks promise about visibility, types, and proxied behavior. The third follows correctness from a single database transaction to workflows spread across services. The last connects those runtimes to Kubernetes, where memory limits, rollouts, scaling, routing, and metrics determine how the service behaves in production.",
-    "assumedKnowledge": "Several years of backend development and familiarity with the earlier topic courses help. Each chapter defines its terms, but it assumes you have written concurrent code, used SQL transactions, and deployed a service.",
+    "introduction": "These lessons go one level below the topic courses. The first explains how operating systems and language runtimes turn blocking-looking code into scheduled work and reclaim memory. The second covers the contracts that languages and frameworks promise about visibility, types, and proxied behavior. The third follows correctness from a single database transaction to workflows spread across services. The last connects those runtimes to Kubernetes, where memory limits, rollouts, scaling, routing, and metrics determine how the service behaves in production.",
+    "assumedKnowledge": "Several years of backend development and familiarity with the earlier topic courses help. Each lesson defines its terms, but it assumes you have written concurrent code, used SQL transactions, and deployed a service.",
     "objectives": [
       "cs.os.io-multiplexing",
       "go.runtime.scheduler",
@@ -298,7 +242,7 @@ export const learningPaths = [
       "devops",
       "architecture"
     ],
-    "japanNote": "Japan-specific examples explain stakeholder alignment and settlement-day rules where relevant. Organization and domain policies vary; the technical mechanisms are explained independently of a particular employer.",
+    "japanNote": "The lesson on architecture proposals describes how a proposal is circulated for agreement in a Japanese organization. Organization and domain policies vary; the technical mechanisms are explained independently of a particular employer.",
     "phases": [
       {
         "title": "Chapter 1 · System Design Foundations",
@@ -312,7 +256,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 2 · CS Behind Reliable Services",
-        "summary": "Connect transport uncertainty, snapshots, durable commits, and stale-owner fencing to backend invariants.",
+        "summary": "Message framing on a TCP byte stream, snapshots and isolation levels, the write-ahead log, and fencing tokens for a stale lease holder.",
         "objectives": [
           "cs.network.tcp-flow-control",
           "cs.database.mvcc-isolation",
@@ -323,7 +267,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 3 · JVM & Spring Service Boundaries",
-        "summary": "Connect Spring transaction scope, Java task lifecycles, and Kotlin structured concurrency and context propagation.",
+        "summary": "What one @Transactional call covers, where a Spring proxy applies, Java virtual threads, and Kotlin coroutine scopes and context.",
         "objectives": [
           "java.spring.transaction-scope",
           "java.spring.proxies-bean-lifecycle",
@@ -346,7 +290,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 5 · Deploy & Scale the Service",
-        "summary": "Trace network requests, package a JVM process, and budget AWS/Kubernetes routing, health, resources, and database connections.",
+        "summary": "Diagnose a failed request, package the process as an image, and follow it through cloud access, Kubernetes workloads, probes, resource limits, JVM memory, rollouts, autoscaling, and Service routing.",
         "objectives": [
           "devops.network.request-diagnosis",
           "devops.containers.image-lifecycle",
@@ -362,7 +306,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 6 · Infrastructure, Delivery & Incidents",
-        "summary": "Review Terraform plans, protect state, reconcile drift, promote one artifact, and use a runbook during incidents.",
+        "summary": "Read a Terraform plan, understand state and drift, promote one built artifact, and work from an alert to a diagnosis.",
         "objectives": [
           "devops.terraform.plan-review",
           "devops.terraform.state-drift",
@@ -372,7 +316,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 7 · Observability, Domain Rules, and Architecture",
-        "summary": "Tracing and service objectives reveal behavior. A completed reservation design, stakeholder proposal, and money-and-time model connect that evidence to operational and domain decisions.",
+        "summary": "Tracing, service objectives, and Prometheus metrics show how the service behaves. A flash-sale case study, an architecture proposal, and a model for money apply that evidence to design and domain decisions.",
         "objectives": [
           "arch.observability.distributed-tracing",
           "arch.reliability.slo-error-budgets",
@@ -426,7 +370,7 @@ export const learningPaths = [
       "arch.domain.monetary-timezones"
     ],
     "project": "Build or specify a Spring Boot reservation service in Java or Kotlin with PostgreSQL. Deliver requirements and capacity estimates; request/data/replication diagrams; a concurrency-safe schema with idempotency and an outbox; explicit transaction, coroutine/task, and database-pool boundaries; container and Kubernetes configuration; Terraform plan/state review; a release/rollback scheme; and an incident runbook. Explain it in English in ten minutes and write a one-page English RFC covering alternatives and failure cases. Use isolated fixtures; cloud spending is optional. Add currency or JST rules when a target domain requires them.",
-    "introduction": "The course follows a reservation service through successive layers. It begins with the workload and the meaning of a successful request, then explains the computer science and JVM mechanisms behind that request. Later chapters connect the write boundary to messaging, deployment, and operations. The final chapter brings those ideas together through completed design and domain examples.",
+    "introduction": "The course moves through the layers of a backend service. It begins with the workload and the path of one request, then explains the computer science and JVM mechanisms behind that request. Later chapters connect the write boundary to messaging, deployment, and operations. The final chapter covers observability and closes with a flash-sale case study, an architecture proposal, and a model for money. Each lesson works through its own example.",
     "assumedKnowledge": "Familiarity with basic Java or Kotlin syntax and simple SQL is useful. Concurrency, consistency, cloud boundaries, and operational terms are introduced in the lessons that use them."
   },
   {
@@ -451,7 +395,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 2 · Kubernetes Service Operations",
-        "summary": "Understand workload ownership, service selection, probe responsibilities, and resource/connection budgets.",
+        "summary": "How a Deployment owns Pods and a Service selects them, what each probe decides, and what requests and limits do.",
         "objectives": [
           "devops.kubernetes.workloads-services",
           "devops.kubernetes.probes-rollouts",
@@ -460,7 +404,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 3 · Infrastructure, Delivery & Recovery",
-        "summary": "Review plans, protect state, reconcile drift, promote artifacts, and respond to user-facing failures.",
+        "summary": "Read a Terraform plan, understand state and drift, promote one built artifact, and work from an alert to a diagnosis.",
         "objectives": [
           "devops.terraform.plan-review",
           "devops.terraform.state-drift",
@@ -470,7 +414,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 4 · Rollouts, Scaling, Traffic, and Metrics",
-        "summary": "Replacing Pods without dropping requests, scaling on a measured signal, routing traffic through Services and Gateways, and turning counters and histograms into alerts.",
+        "summary": "Replacing Pods without dropping requests, the autoscaler's calculation, the path from a Service name to a Pod, and turning counters and histograms into rates and quantiles.",
         "objectives": [
           "devops.kubernetes.graceful-rollouts",
           "devops.kubernetes.autoscaling",
@@ -496,7 +440,7 @@ export const learningPaths = [
       "devops.observability.prometheus-metrics"
     ],
     "project": "For a sandbox reservation API, produce a container lifecycle scheme, a Kubernetes Deployment/Service/probe design, a maximum connection budget, a Terraform change-review and state policy, a same-digest promotion pipeline, and a runbook for a dependency outage. Start with diagrams and isolated fixtures; a cloud account and paid resources are optional.",
-    "introduction": "This course starts at the network path of one HTTP request and gradually builds the environment around it. Containers establish the executable process, Kubernetes manages replaceable instances, and resource budgets connect those instances to shared dependencies. The final chapter explains how infrastructure and release changes are recorded and how service evidence guides recovery. A fourth chapter follows the same service through rolling replacement, autoscaling, in-cluster routing, and Prometheus alerting.",
+    "introduction": "This course starts at the network path of one HTTP request and gradually builds the environment around it. Containers establish the executable process, and Kubernetes manages replaceable instances, checks them with probes, and enforces their resource requests and limits. The third chapter explains how infrastructure and release changes are recorded and how an alert leads to a diagnosis. The fourth covers rolling updates, autoscaling, in-cluster routing, and Prometheus metrics.",
     "assumedKnowledge": "Basic HTTP and command-line familiarity help with the examples. Configuration fragments and commands are explained as reading material; no cluster, cloud account, or deployment is required."
   },
   {
@@ -509,11 +453,11 @@ export const learningPaths = [
       "kotlin",
       "design"
     ],
-    "japanNote": "Examples use JVM Kotlin and kotlinx.coroutines. Library and runtime assumptions are stated in each lesson, especially where JDBC remains synchronous.",
+    "japanNote": "Examples use JVM Kotlin and kotlinx.coroutines. Library and runtime assumptions are stated in each lesson.",
     "phases": [
       {
         "title": "Chapter 1 · Type-Safe Domain Modeling & Interop",
-        "summary": "Model exhaustive domain states, eliminate Java/JSON platform nullability bugs, and avoid value-class boxing.",
+        "summary": "Model exhaustive domain states, declare nullability where Java values enter, and see where a value class is boxed.",
         "objectives": [
           "kotlin.modeling.sealed-hierarchies",
           "kotlin.interop.platform-nullability",
@@ -532,7 +476,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 3 · Reactive Flows & Production Service Boundaries",
-        "summary": "Control Flow backpressure and propagate JDBC transactions and MDC context across suspend points.",
+        "summary": "What a slow Flow collector does to its emitter, how request data travels in the coroutine context, and how an idempotency key makes a retried write safe.",
         "objectives": [
           "kotlin.flows.backpressure-operators",
           "kotlin.backend.context-propagation",
@@ -553,8 +497,8 @@ export const learningPaths = [
       "design.api.deduplicate-writes"
     ],
     "project": "Build or specify a Kotlin coroutine-based payment orchestrator: model states with a sealed interface, isolate optional enrichment with supervisorScope, keep JDBC transactions off the event loop with limitedParallelism, and verify retry backoff with runTest.",
-    "introduction": "The opening chapter explains how types express valid states and protect the boundary with Java and external data. The next chapter builds the coroutine lifetime model, including failure, cancellation, and virtual time. The final chapter follows streams and database work through the service boundary so the type and lifetime ideas meet in one application.",
-    "assumedKnowledge": "Basic Kotlin syntax, functions, and classes are assumed. Coroutine scopes, Flow operators, boxing, and transaction-context behavior are explained before their examples."
+    "introduction": "The opening chapter explains how types express valid states and protect the boundary with Java and external data. The next chapter builds the coroutine lifetime model, including failure, cancellation, and virtual time. The final chapter covers a slow Flow collector, request data in the coroutine context, and retried writes at the service boundary.",
+    "assumedKnowledge": "Basic Kotlin syntax, functions, and classes are assumed. Coroutine scopes, Flow operators, boxing, and the coroutine context are explained in the lessons that use them."
   },
   {
     "id": "go-mastery",
@@ -588,7 +532,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 3 · Network Deadlines & Benchmark Rigor",
-        "summary": "Bound end-to-end HTTP client/server timeouts and verify optimizations with comparable allocation benchmarks.",
+        "summary": "Put one deadline on an outbound HTTP call, and write a benchmark whose result can be trusted.",
         "objectives": [
           "go.network.deadline-boundaries",
           "go.performance.comparable-benchmarks"
@@ -627,7 +571,7 @@ export const learningPaths = [
     "phases": [
       {
         "title": "Chapter 1 · Values, Types & Ownership",
-        "summary": "Understand slice aliasing, typed nils, and narrow consumer contracts before choosing abstractions.",
+        "summary": "Slices that share an array, nil pointers inside interfaces, interfaces declared by the consumer, and type-parameter constraints.",
         "objectives": [
           "go.memory.slice-ownership",
           "go.types.nil-interfaces",
@@ -671,7 +615,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 5 · Capacity & Runtime Evidence",
-        "summary": "Connect complexity and queueing to benchmark rigor, memory retention, and downstream budgets.",
+        "summary": "Connect cost estimates and Little's law to trustworthy benchmarks, memory retention, and the scheduler's limit on running goroutines.",
         "objectives": [
           "engineering.algorithms.cost-model",
           "engineering.capacity.queueing",
@@ -682,7 +626,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 6 · Release & Operational Ownership",
-        "summary": "Own shutdown and module/release evidence, keep audit logs safe, propagate traces, and write an incident runbook.",
+        "summary": "Shut a server down in order, know what go.mod and go.sum guarantee, keep audit logs safe, propagate traces, and work from an alert to a diagnosis.",
         "objectives": [
           "go.network.server-shutdown",
           "go.delivery.modules-supply-chain",
@@ -693,7 +637,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 7 · Failure Models and Architecture Decisions",
-        "summary": "Reason about unknown outcomes, collect representative load evidence, and evaluate decisions through falsifiable experiments.",
+        "summary": "Resolve a call whose outcome is unknown, record a decision with a testable prediction, design a load test, and read a flash-sale case study.",
         "objectives": [
           "engineering.reliability.partial-failure",
           "engineering.decisions.experiments",
@@ -782,7 +726,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 3 · Transport & Durable Data",
-        "summary": "Read protocol traces and quantitative storage examples, then follow a write-skew history through recovery and isolation.",
+        "summary": "Frame messages on a TCP byte stream, compare B-trees with LSM trees, size a Bloom filter, then follow a write through the log, snapshots, and isolation levels.",
         "objectives": [
           "cs.network.tcp-flow-control",
           "cs.storage.index-structures",
@@ -794,7 +738,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 4 · Distributed Correctness",
-        "summary": "Separate causal order, committed log history, fenced ownership, and read/write quorum contracts.",
+        "summary": "Why machine clocks cannot order events, how Raft commits a log entry, how a fencing token stops a stale lease holder, and when read and write quorums overlap.",
         "objectives": [
           "cs.distributed.clocks-causality",
           "cs.distributed.raft-consensus",
@@ -804,7 +748,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 5 · Engineering Decisions",
-        "summary": "Connect queueing and controlled evidence to a completed architecture discussion with explicit limits.",
+        "summary": "Little's law, decision records that state a testable prediction, and a flash-sale case study.",
         "objectives": [
           "engineering.capacity.queueing",
           "engineering.decisions.experiments",
@@ -858,7 +802,7 @@ export const learningPaths = [
     "phases": [
       {
         "title": "Chapter 1 · Models & Cost",
-        "summary": "State safety/progress properties and connect complexity to a declared service cost model.",
+        "summary": "State the rule a feature must never break, and turn a growth rate into an estimated time.",
         "objectives": [
           "engineering.reasoning.invariants",
           "engineering.algorithms.cost-model"
@@ -866,7 +810,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 2 · Concurrent & Distributed Observations",
-        "summary": "Read operation histories and distinguish ordering, isolation, retry identity, and unknown outcomes.",
+        "summary": "Decide whether a history of operations is linearizable, and resolve a remote call whose outcome is unknown.",
         "objectives": [
           "engineering.concurrency.histories",
           "engineering.reliability.partial-failure"
@@ -874,7 +818,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 3 · Capacity & Evidence",
-        "summary": "Use stable-average queueing relationships and design controlled, falsifiable experiments.",
+        "summary": "Relate arrival rate, time in the system, and requests in flight, and record a decision with the prediction that would prove it wrong.",
         "objectives": [
           "engineering.capacity.queueing",
           "engineering.decisions.experiments"
@@ -882,7 +826,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 4 · Apply the Models to a Service",
-        "summary": "Connect data invariants and replica lag to pool saturation, load testing, and a completed capacity and correctness design.",
+        "summary": "Apply the models to a schema, reads from a replica, a worker pool, a load test, and a flash-sale case study.",
         "objectives": [
           "design.foundations.data-model",
           "design.foundations.replication-consistency",
@@ -906,89 +850,119 @@ export const learningPaths = [
       "arch.interview.tradeoff-defense"
     ],
     "project": "For one reservation operation, produce a state model with safety and progress assumptions, a cost estimate with units and distributions, two operation histories, a concurrency/queue budget, a partial-failure recovery table, and an ADR with a controlled experiment and revisit trigger. Implement or specify the counterexamples in your chosen language, preserve actual evidence, and defend one rejected alternative in English.",
-    "introduction": "This course builds a reasoning vocabulary one concept at a time. State models establish what must remain true, cost models explain growth, and operation histories describe what concurrent clients may observe. Queueing and partial failure connect these models to real service behavior. The final chapter combines them in a completed data and capacity design.",
+    "introduction": "This course builds a reasoning vocabulary one concept at a time. State models establish what must remain true, cost models explain growth, and operation histories describe what concurrent clients may observe. Queueing and partial failure connect these models to real service behavior. The final chapter applies them to a schema, replica reads, a worker pool, a load test, and a flash-sale case study.",
     "assumedKnowledge": "Basic programming is sufficient to follow the models. Examples define their units, states, and assumptions rather than relying on a language-specific implementation."
   },
   {
     "id": "design-mastery",
     "title": "System Design: Foundations to Distributed Systems",
-    "description": "Requirements, request paths, data, queues, caches, partitions, and recovery developed step by step.",
+    "description": "Requirements and estimates, storage and replication, partitioning, caching, reliability under failure and overload, event-driven systems, and four complete case studies.",
     "category": "topic-mastery",
     "level": "Progressive reading course",
     "focusTopics": [
       "design",
       "architecture"
     ],
-    "japanNote": "The worked designs are examples under explicit assumptions. Their purpose is to explain relationships and trade-offs, not prescribe one architecture for every service.",
+    "japanNote": "Each lesson is one focused read of about 8 to 12 minutes, built around a single running example with its numbers and code. The chapters build on each other; the case studies in the last chapter are easiest once the earlier ideas are familiar.",
     "phases": [
       {
-        "title": "Chapter 1 · Build the First Complete Design",
-        "summary": "Requirements, workload estimates, request topology, data invariants, and read consistency.",
+        "title": "Chapter 1 · Framing a Design: Requirements, Numbers, and the Request Path",
+        "summary": "Turn a product request into operations, measurable targets, and load estimates; follow one request hop by hop from DNS to the database; and see how a load balancer spreads work across backends.",
         "objectives": [
           "design.foundations.requirements-capacity",
           "design.foundations.request-flow",
+          "design.traffic.load-balancing"
+        ]
+      },
+      {
+        "title": "Chapter 2 · Storing Data Correctly",
+        "summary": "Model data from named queries and invariants, send each read to a copy that is fresh enough, and choose the consistency guarantee each operation actually needs.",
+        "objectives": [
           "design.foundations.data-model",
-          "design.foundations.replication-consistency"
+          "design.foundations.replication-consistency",
+          "design.consistency.models-tradeoffs"
         ]
       },
       {
-        "title": "Chapter 2 · API Edge, Idempotency & Rate Limits",
-        "summary": "Protect write correctness under retries and enforce distributed rate limits with explicit fallback trade-offs.",
-        "objectives": [
-          "design.api.deduplicate-writes",
-          "design.api.rate-limit-consistency",
-          "design.reliability.retry-budget"
-        ]
-      },
-      {
-        "title": "Chapter 3 · Queues, Backpressure & Cache Freshness",
-        "summary": "Guarantee at-least-once delivery via transactional outbox, shed excess load, and prevent stale cache races.",
-        "objectives": [
-          "design.queues.delivery-guarantees",
-          "design.queues.bounded-load",
-          "design.cache.freshness"
-        ]
-      },
-      {
-        "title": "Chapter 4 · Data Partitioning, Recovery, and Capacity",
-        "summary": "Eliminate hot partitions, validate RPO/RTO failover plans, and explain trade-offs with capacity models.",
+        "title": "Chapter 3 · Scaling Data Out",
+        "summary": "Split data across partitions without creating hot spots, move it when the cluster changes size, and generate identifiers that stay unique and index-friendly at any scale.",
         "objectives": [
           "design.storage.partition-key",
-          "design.reliability.recovery-plan",
-          "arch.interview.tradeoff-defense"
+          "design.storage.consistent-hashing",
+          "design.storage.unique-ids"
         ]
       },
       {
-        "title": "Chapter 5 · Event Streams and Workflows Across Services",
-        "summary": "Partitioned logs and consumer offsets, multi-service workflows with compensation, and read models derived from the database change stream.",
+        "title": "Chapter 4 · Caching and Content Delivery",
+        "summary": "Keep cached data fresh enough, store and serve large files through object storage and signed URLs, and push updates to connected clients.",
         "objectives": [
+          "design.cache.freshness",
+          "design.content.object-storage-cdn",
+          "design.realtime.push-delivery"
+        ]
+      },
+      {
+        "title": "Chapter 5 · Reliability Under Failure and Overload",
+        "summary": "Make retried writes safe, retry without amplifying an outage, limit and shed load before it turns into collapse, and plan backups and recovery around how much data and time a failure may cost.",
+        "objectives": [
+          "design.api.deduplicate-writes",
+          "design.reliability.retry-budget",
+          "design.api.rate-limit-consistency",
+          "design.queues.bounded-load",
+          "design.reliability.recovery-plan"
+        ]
+      },
+      {
+        "title": "Chapter 6 · Asynchronous Work and Event-Driven Systems",
+        "summary": "Hand work off reliably with outboxes and idempotent consumers, then follow it into partitioned logs, multi-service workflows with compensation, and read models built from the database change stream.",
+        "objectives": [
+          "design.queues.delivery-guarantees",
           "design.messaging.kafka-consumer-groups",
           "design.transactions.sagas",
           "design.data.cdc-read-models"
+        ]
+      },
+      {
+        "title": "Chapter 7 · Case Studies",
+        "summary": "Four complete designs that combine the earlier chapters: flash-sale ticket reservations, a payment system with a double-entry ledger, a home timeline built by fan-out, and a job scheduler that survives a dead worker.",
+        "objectives": [
+          "arch.interview.tradeoff-defense",
+          "design.cases.payment-ledger",
+          "design.cases.news-feed",
+          "design.cases.job-scheduler"
         ]
       }
     ],
     "objectives": [
       "design.foundations.requirements-capacity",
       "design.foundations.request-flow",
+      "design.traffic.load-balancing",
       "design.foundations.data-model",
       "design.foundations.replication-consistency",
-      "design.api.deduplicate-writes",
-      "design.api.rate-limit-consistency",
-      "design.reliability.retry-budget",
-      "design.queues.delivery-guarantees",
-      "design.queues.bounded-load",
-      "design.cache.freshness",
+      "design.consistency.models-tradeoffs",
       "design.storage.partition-key",
+      "design.storage.consistent-hashing",
+      "design.storage.unique-ids",
+      "design.cache.freshness",
+      "design.content.object-storage-cdn",
+      "design.realtime.push-delivery",
+      "design.api.deduplicate-writes",
+      "design.reliability.retry-budget",
+      "design.api.rate-limit-consistency",
+      "design.queues.bounded-load",
       "design.reliability.recovery-plan",
-      "arch.interview.tradeoff-defense",
+      "design.queues.delivery-guarantees",
       "design.messaging.kafka-consumer-groups",
       "design.transactions.sagas",
-      "design.data.cdc-read-models"
+      "design.data.cdc-read-models",
+      "arch.interview.tradeoff-defense",
+      "design.cases.payment-ledger",
+      "design.cases.news-feed",
+      "design.cases.job-scheduler"
     ],
-    "project": "Produce a complete System Design specification for a nationwide flash-sale and notification platform: include capacity math, rate-limiter atomicity, idempotent checkout, hot-merchant partition bucketing, retry budget math, and a multi-AZ recovery drill.",
-    "introduction": "The course starts with the smallest complete service model: a workload, a request path, and a data invariant. It then adds retries, admission policies, asynchronous work, and caching, explaining why each mechanism exists and what new failure boundaries it creates. The final chapter follows partitioning and recovery into a completed reservation-system example. A closing chapter extends the design across services with partitioned event streams, sagas, and derived read models.",
-    "assumedKnowledge": "Familiarity with HTTP requests and simple database operations is helpful. Capacity arithmetic, consistency terms, and delivery guarantees are defined before use."
+    "project": "Design a payment-adjacent service end to end: requirements and capacity estimates, a data model with its invariants, replication and consistency choices, partitioning, caching, idempotent writes, retry and overload policy, asynchronous delivery, and a recovery plan with RPO and RTO.",
+    "introduction": "This course follows the decisions behind a backend system in the order they come up in practice. It starts by turning a vague request into measurable targets and load estimates, then follows one request through the network to a durable commit. The middle chapters cover where data lives and how it is copied, split, cached, and served, and how a system stays correct when calls time out, clients retry, and traffic exceeds capacity. The asynchronous chapter moves work out of the request path with outboxes, logs, sagas, and change data capture. Four case studies close the course. Each builds one design around a single central decision, with its numbers and its failure cases.",
+    "assumedKnowledge": "Working experience building backend services: HTTP APIs, SQL and transactions, indexes, threads or coroutines, and containers. System design vocabulary such as SLO, replication lag, linearizability, idempotency key, or fencing token is defined where it first appears. Code examples use SQL, Go, Java, Python, and Redis Lua scripts, and each is explained in the text."
   },
   {
     "id": "perf-security-mastery",
@@ -1014,7 +988,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 2 · Tail Latency, Caching & Saturation",
-        "summary": "Budget parallel RPC deadlines, measure cache hit-rate trade-offs, and prevent worker pool queueing collapse.",
+        "summary": "Why fan-out raises p99, what a cache hit rate buys, how many workers a pool needs, and how to design a load test.",
         "objectives": [
           "perf.network.tail-latency",
           "perf.cache.hit-rate-tradeoff",
@@ -1035,7 +1009,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 4 · Input and Operational Security",
-        "summary": "Bounded input keeps requests within their contract. Secret rotation and dependency provenance explain how that contract remains protected through releases.",
+        "summary": "Parameterized queries keep input out of SQL text. Secret rotation and the response to a vulnerable dependency keep the service protected through releases.",
         "objectives": [
           "security.input.boundary-validation",
           "security.secrets.lifecycle",
@@ -1062,7 +1036,7 @@ export const learningPaths = [
       "security.dependencies.risk-review"
     ],
     "project": "Conduct a performance and security audit of a multi-tenant order API: design composite indexes, set p99 deadline budgets, verify tenant ownership at every write boundary, and define a redaction-safe audit trail.",
-    "introduction": "The first half explains how queries, allocations, CPU work, and waiting contribute to service cost. The second half follows trust from credentials to object access and asynchronous exports, then covers input validation, secrets, dependencies, and auditing. Each topic uses a completed example to connect a local mechanism to its service-wide effect.",
+    "introduction": "The first half explains how queries, allocations, CPU work, and waiting contribute to service cost. The second half follows trust from credentials to object access and asynchronous exports, then covers SQL injection, secrets, dependencies, and auditing. Each topic uses a completed example to connect a local mechanism to its service-wide effect.",
     "assumedKnowledge": "Basic HTTP, SQL, and application-code familiarity are useful. Profiling metrics, latency distributions, token claims, and security terminology are explained in place."
   },
   {
@@ -1142,7 +1116,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 3 · Transactions, Delivery, and Runtime Evidence",
-        "summary": "The service boundary connects atomic writes to durable notification intent, efficient queries, and JVM observations.",
+        "summary": "What one @Transactional call covers, at-least-once delivery of its event, the N+1 query problem, and profiling a JVM service.",
         "objectives": [
           "java.spring.transaction-scope",
           "design.queues.delivery-guarantees",
@@ -1152,7 +1126,7 @@ export const learningPaths = [
       },
       {
         "title": "Chapter 4 · JVM Internals in Production",
-        "summary": "The memory model explains what other threads may observe, the container chapter accounts for every byte the JVM maps, and the Spring container shows where proxies add behavior.",
+        "summary": "The memory model explains what other threads may observe, the container lesson accounts for the memory the JVM uses beyond the heap, and the Spring lesson shows where proxies add behavior.",
         "objectives": [
           "java.concurrency.memory-model",
           "java.jvm.container-memory",
@@ -1182,50 +1156,62 @@ export const learningPaths = [
   {
     "id": "system-design",
     "title": "System Design Fundamentals",
-    "description": "The first complete service: requirements, request flow, data consistency, and durable asynchronous work.",
+    "description": "The first complete service: requirements, the request path, data and replication, caching, safe retries, durable asynchronous work, and one end-to-end case study.",
     "category": "japan-career",
     "level": "Progressive reading course",
     "focusTopics": [
       "design"
     ],
-    "japanNote": "Continue with the full System Design course for rate limits, backpressure, cache freshness, partitioning, and disaster recovery.",
+    "japanNote": "A shorter path through the full System Design course. Continue there for consistency models, partitioning, object storage, real-time delivery, rate limiting, overload, disaster recovery, and three more case studies.",
     "phases": [
       {
-        "title": "Chapter 1 · Requirements & Request Flow",
-        "summary": "Define the contract, estimate load, and choose a baseline.",
+        "title": "Chapter 1 · Requirements and the Request Path",
+        "summary": "Turn a product request into targets and load estimates, follow one request to a durable commit, and spread traffic across replicas.",
         "objectives": [
           "design.foundations.requirements-capacity",
-          "design.foundations.request-flow"
+          "design.foundations.request-flow",
+          "design.traffic.load-balancing"
         ]
       },
       {
-        "title": "Chapter 2 · Data & Consistency",
-        "summary": "Protect the data invariant and reason about replica lag.",
+        "title": "Chapter 2 · Data and Consistency",
+        "summary": "Model data around its invariants and handle the replication lag that every read replica brings.",
         "objectives": [
           "design.foundations.data-model",
           "design.foundations.replication-consistency"
         ]
       },
       {
-        "title": "Chapter 3 · Reliable Writes & Async Work",
-        "summary": "Handle retries and separate durable delivery from request handling.",
+        "title": "Chapter 3 · Caching, Retries, and Async Work",
+        "summary": "Cache without serving dangerous stale data, make retried writes safe, and hand work to a background worker without losing it.",
         "objectives": [
+          "design.cache.freshness",
           "design.api.deduplicate-writes",
           "design.queues.delivery-guarantees"
+        ]
+      },
+      {
+        "title": "Chapter 4 · A Complete Design",
+        "summary": "Combine the earlier lessons in one case study: ticket reservations during a flash sale.",
+        "objectives": [
+          "arch.interview.tradeoff-defense"
         ]
       }
     ],
     "objectives": [
       "design.foundations.requirements-capacity",
       "design.foundations.request-flow",
+      "design.traffic.load-balancing",
       "design.foundations.data-model",
       "design.foundations.replication-consistency",
+      "design.cache.freshness",
       "design.api.deduplicate-writes",
-      "design.queues.delivery-guarantees"
+      "design.queues.delivery-guarantees",
+      "arch.interview.tradeoff-defense"
     ],
-    "project": "Design a reservation API and notification worker. Produce requirements and capacity estimates, a topology diagram, a concurrency-safe data model, a read consistency policy, and idempotent writes with durable notification intent. Explain one rejected alternative and one condition that would change your design.",
-    "introduction": "This introductory course follows a reservation from the user request to the database and notification worker. The first chapter establishes workload and boundaries, the second explains which data states and reads are valid, and the third follows retries and delayed delivery. The result is a complete explanatory baseline that later courses extend with scaling, caching, and recovery.",
-    "assumedKnowledge": "A basic understanding of an API request and a database row is helpful. The course explains its capacity estimates, consistency promises, and messaging vocabulary from that starting point."
+    "project": "Design a reservation API and notification worker: requirements and capacity estimates, a request path, a concurrency-safe data model, a read consistency policy, caching rules, idempotent writes, and durable notification delivery.",
+    "introduction": "This shorter course covers the ideas almost every backend design needs. It starts with requirements and load estimates and follows one request from DNS to a committed transaction, then spreads that traffic across replicas. It continues with modeling data around the facts that must never break, reading from replicas without surprising users, caching safely, making retried writes harmless, and handing work to background workers without losing it. A flash-sale reservation case study then puts all of it together in one design.",
+    "assumedKnowledge": "Working experience building backend services: HTTP APIs, SQL and transactions, and indexes. System design terms such as SLO, replication lag, and idempotency key are defined where they first appear."
   }
 ] as const;
 export function lessonDefinition(state: Learning, id: string): Definition | undefined {

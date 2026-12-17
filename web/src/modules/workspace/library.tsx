@@ -24,8 +24,11 @@ export function LibraryPage() {
   const lessons = learning.data && ['all', 'lessons'].includes(kind) ? lessonIDs.flatMap(id => {
     const definition = lessonDefinition(learning.data, id), attempt = learning.data.attempts.find(a => a.lessonID === id);
     const title = definition?.title ?? attempt?.completedContentSnapshot?.title ?? learning.data.terminalRecords.find(t => t.lessonID === id)?.title ?? id;
-    const explanation = definition?.explanation ?? attempt?.completedContentSnapshot?.explanation ?? 'Historical content unavailable';
-    return contains('lesson', id) && match(title + ' ' + explanation) ? [{ id, title }] : [];
+    const reading = definition?.reading ?? attempt?.completedContentSnapshot?.reading;
+    const body = reading
+      ? [reading.introduction, ...reading.sections.flatMap(s => [s.heading, s.body, s.code ?? ''])].join(' ')
+      : definition?.explanation ?? attempt?.completedContentSnapshot?.explanation ?? 'Historical content unavailable';
+    return contains('lesson', id) && match(title + ' ' + body) ? [{ id, title }] : [];
   }) : [];
   const notes = state.notes.filter(n => contains('note', n.id) && (kind === 'all' || kind === 'notes' || n.kind === kind) && match(n.title + ' ' + n.body + ' ' + (n.url ?? '')));
   const count = articles.length + jobs.length + lessons.length + notes.length;

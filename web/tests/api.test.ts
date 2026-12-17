@@ -323,3 +323,29 @@ test('restoring a skipped older edition resumes the current chapter while retain
     assert.equal(saved.selfCheckAcknowledgedAt, null);
   });
 });
+
+test('resetting an in-progress lesson clears empty attempts and preserves saved notes', async () => {
+  await withAPI(async ({ request, store }) => {
+    const defs = store.get<Learning>('learning').definitions;
+    const withoutNotes = defs[0].id;
+    const withNotes = defs[1].id;
+
+    assert.equal((await request('/learning/' + withoutNotes + '/reset', 'POST', {})).status, 409);
+    assert.equal((await request('/learning/' + withoutNotes + '/open', 'POST', {})).status, 200);
+    assert.equal((await request('/learning/' + withoutNotes + '/reset', 'POST', {})).status, 200);
+    let state = store.get<Learning>('learning');
+    assert.equal(state.progress.some(p => p.lessonID === withoutNotes), false);
+    assert.equal(state.attempts.some(a => a.lessonID === withoutNotes), false);
+
+    const open = await (await request('/learning/' + withNotes + '/open', 'POST', {})).json();
+    assert.equal((await request('/learning/' + withNotes + '/answer', 'PATCH', { answer: 'Keep this note', revision: open.revision })).status, 200);
+    assert.equal((await request('/learning/' + withNotes + '/reset', 'POST', {})).status, 200);
+    state = store.get<Learning>('learning');
+    assert.equal(state.progress.find(p => p.lessonID === withNotes)?.status, 'available');
+    assert.equal(state.progress.find(p => p.lessonID === withNotes)?.startedAt, null);
+    assert.equal(state.attempts.find(a => a.lessonID === withNotes)?.answerDraft, 'Keep this note');
+
+    assert.equal((await request('/learning/' + withNotes + '/complete', 'POST', {})).status, 200);
+    assert.equal((await request('/learning/' + withNotes + '/reset', 'POST', {})).status, 409);
+  });
+});

@@ -46,16 +46,223 @@ export interface ParsedReferenceSolution {
   language: string;
 }
 
+export type TableAlign = 'left' | 'center' | 'right';
+
+export type ProseGroup =
+  | { kind: 'p'; text: string }
+  | { kind: 'h3'; text: string }
+  | { kind: 'ul'; items: string[] }
+  | { kind: 'ol'; items: string[] }
+  | { kind: 'callout'; paragraphs: string[] }
+  | { kind: 'table'; headers: string[]; alignments: TableAlign[]; rows: string[][] };
+
+export function splitTableCells(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '');
+  const cells: string[] = [];
+  let buf = '';
+  let inCode = false;
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (ch === '`' && trimmed[i - 1] !== '\\') {
+      inCode = !inCode;
+      buf += ch;
+    } else if (!inCode && ch === '\\' && trimmed[i + 1] === '|') {
+      buf += '|';
+      i++;
+    } else if (!inCode && ch === '|') {
+      cells.push(buf.trim());
+      buf = '';
+    } else {
+      buf += ch;
+    }
+  }
+  cells.push(buf.trim());
+  return cells;
+}
+
+function isTableSeparatorLine(line: string): boolean {
+  if (!line.includes('|')) return false;
+  const cells = splitTableCells(line);
+  return cells.length >= 2 && cells.every(cell => /^:?-{3,}:?$/.test(cell));
+}
+
+export function parseLessonProseBlocks(text: string): ProseGroup[][] {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  const blocks = trimmed.split(/\n{2,}/);
+  return blocks.map(block => {
+    const rawLines = block.split('\n').map(l => l.trim());
+    const groups: ProseGroup[] = [];
+    let i = 0;
+    while (i < rawLines.length) {
+      const line = rawLines[i];
+      if (!line) {
+        i++;
+        continue;
+      }
+
+      if (
+        line.includes('|') &&
+        !line.startsWith('>') &&
+        !/^[-•]\s+/.test(line) &&
+        i + 1 < rawLines.length &&
+        isTableSeparatorLine(rawLines[i + 1])
+      ) {
+        const headers = splitTableCells(line);
+        const sepCells = splitTableCells(rawLines[i + 1]);
+        const alignments: TableAlign[] = headers.map((_, idx) => {
+          const spec = sepCells[idx] ?? '---';
+          if (spec.startsWith(':') && spec.endsWith(':')) return 'center';
+          if (spec.endsWith(':')) return 'right';
+          return 'left';
+        });
+        i += 2;
+        const rows: string[][] = [];
+        while (
+          i < rawLines.length &&
+          rawLines[i] &&
+          rawLines[i].includes('|') &&
+          !rawLines[i].startsWith('>') &&
+          !/^###\s+/.test(rawLines[i]) &&
+          !/^[-•]\s+/.test(rawLines[i])
+        ) {
+          const rowCells = splitTableCells(rawLines[i]);
+          rows.push(headers.map((_, idx) => rowCells[idx] ?? ''));
+          i++;
+        }
+        groups.push({ kind: 'table', headers, alignments, rows });
+        continue;
+      }
+
+      const h3Match = line.match(/^###\s+(.+)$/);
+      if (h3Match) {
+        groups.push({ kind: 'h3', text: h3Match[1].trim() });
+        i++;
+        continue;
+      }
+
+      const quoteMatch = line.match(/^>\s?(.*)$/);
+      if (quoteMatch) {
+        const paragraphs: string[] = [];
+        while (i < rawLines.length) {
+          const qm = rawLines[i].match(/^>\s?(.*)$/);
+          if (!qm) break;
+          const content = qm[1].trim();
+          if (!content) {
+            if (paragraphs.length > 0 && paragraphs.at(-1) !== '') paragraphs.push('');
+          } else if (paragraphs.length === 0 || paragraphs.at(-1) === '' || /^[-•]\s+/.test(content)) {
+            if (paragraphs.at(-1) === '') paragraphs[paragraphs.length - 1] = content;
+            else paragraphs.push(content);
+          } else {
+            paragraphs[paragraphs.length - 1] += ' ' + content;
+          }
+          i++;
+        }
+        const cleaned = paragraphs.filter(Boolean);
+        if (cleaned.length > 0) groups.push({ kind: 'callout', paragraphs: cleaned });
+        continue;
+      }
+
+      const ulMatch = line.match(/^[-•]\s+(.*)/);
+      if (ulMatch) {
+        const last = groups.at(-1);
+        if (last?.kind === 'ul') last.items.push(ulMatch[1]);
+        else groups.push({ kind: 'ul', items: [ulMatch[1]] });
+        i++;
+        continue;
+      }
+
+      const olMatch = line.match(/^\d+\.\s+(.*)/);
+      if (olMatch) {
+        const last = groups.at(-1);
+        if (last?.kind === 'ol') last.items.push(olMatch[1]);
+        else groups.push({ kind: 'ol', items: [olMatch[1]] });
+        i++;
+        continue;
+      }
+
+      const prev = groups.at(-1);
+      if (prev && (prev.kind === 'ul' || prev.kind === 'ol') && prev.items.length > 0) {
+        prev.items[prev.items.length - 1] += ' ' + line;
+        i++;
+        continue;
+      }
+
+      groups.push({ kind: 'p', text: line });
+      i++;
+    }
+    return groups;
+  }).filter(groups => groups.length > 0);
+}
+
+function leadingCodeComment(code: string): string {
+  const firstLine = code.trimStart().split('\n')[0]?.trim() ?? '';
+  const xmlMatch = firstLine.match(/^<!--\s*(.*?)\s*-->$/);
+  if (xmlMatch) return xmlMatch[1].trim();
+  return firstLine.match(/^(?:\/\/|--|#)\s*(.*)$/)?.[1]?.trim() ?? '';
+}
+
+function extractCodeTitle(code: string, fallback = 'Example'): string {
+  const comment = leadingCodeComment(code);
+  if (!comment || /^[=-]{3,}/.test(comment)) return fallback;
+  const colon = comment.indexOf(':');
+  if (colon > 0 && colon <= 56) {
+    const prefix = comment.slice(0, colon).trim();
+    const suffix = comment.slice(colon + 1).trim();
+    if (suffix.length >= 6 && !/[;{}=]$/.test(prefix)) {
+      const cleaned = suffix.replace(/\.$/, '').trim();
+      const firstWord = cleaned.split(/\s+/)[0] ?? '';
+      return /[./_]/.test(firstWord) ? cleaned : cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+    }
+  }
+  return fallback;
+}
+
 export function inferLessonLanguage(topicID?: string, code = ''): string {
-  if (/^\s*(?:apiVersion|startupProbe|readinessProbe|livenessProbe|resources):/m.test(code)) return 'YAML';
+  // A leading comment such as "// Java 21" or "# postgresql.conf" names the language explicitly.
+  const header = leadingCodeComment(code);
+  if (/^package\s+lesson\b/m.test(code)) return 'Go';
+  if (/\bredis\.call\(/.test(code)) return /\bfunc\s+[\w(]/.test(code) ? 'Lua + Go' : 'Lua';
+  if (/\bpostgresql\.conf\b/i.test(header)) return 'PostgreSQL config';
+  if (/^HTTP\b/i.test(header) || /^(?:HTTP\/\d(?:\.\d)?\s+\d{3}\b|(?:GET|POST|PUT|PATCH|DELETE)\s+\S+\s+HTTP\/\d)/m.test(code)) return 'HTTP';
+  if (/^Markdown\b/i.test(header)) return 'Markdown';
+  if (/^Plain text\b/i.test(header)) return 'Plain text';
+  if (/^Python\b/i.test(header)) return 'Python';
+  if (/^k6\b|\bJavaScript\b/i.test(header) || /^\s*import\s+.*\s+from\s+['"]k6/m.test(code)) return 'JavaScript';
+  if (/^Java\b/i.test(header)) return 'Java';
+  if (/^Kotlin\b/i.test(header)) return 'Kotlin';
+  if (/^Go\b/i.test(header) && /\bfunc\b|\bpackage\b|\btype\b|\bfmt\.|\blog\.|\berrors\./.test(code)) return 'Go';
+  if (/^C(?:\d{2})?\b(?:\s|$|:|-|—)/i.test(header) || /^\s*#include\s+</m.test(code) || /\bepoll_(?:create1|ctl|wait)\s*\(/.test(code)) return 'C';
+  if (/^Envoy\b/.test(header) || /^\s*(?:apiVersion|startupProbe|readinessProbe|livenessProbe|resources|groups):/m.test(code)) return 'YAML';
   if (/^\s*(?:resource|module|variable|provider)\s+"|^\s*terraform\s*\{/m.test(code)) return 'HCL';
-  if (/^FROM\s+\S+/m.test(code)) return 'Dockerfile';
-  if (/^\s*(?:terraform\s+(?:plan|init|validate|show)|curl\s|go\s+(?:mod|list|version|build|test|vet|tool)\b)/m.test(code)) return 'Shell';
-  if (topicID === 'go' || /\bfunc\s+\w+|\bpackage\s+\w+|context\.Context/.test(code)) return 'Go';
-  if (topicID === 'kotlin' || /\bsuspend\s+fun\b|\bcoroutineScope\b|\bval\s+\w+/.test(code)) return 'Kotlin';
-  if (topicID === 'java' || /\bthrows\s+IOException|\btry\s*\(var\b|\bpublic\s+class\b/.test(code)) return 'Java';
-  if (/\bSELECT\b[\s\S]*\bFROM\b|\bCREATE\s+TABLE\b|\bUPDATE\b[\s\S]*\bSET\b/i.test(code)) return 'SQL';
+  // Only a leading FROM instruction marks a Dockerfile; SQL also has lines that begin with FROM.
+  if (/^Dockerfile\b/i.test(header) || /^(?:\s*#[^\n]*\n)*\s*FROM\s+\S+/.test(code)) return 'Dockerfile';
+  if (/^JSON\b/i.test(header) || /^\s*\{\s*"[\w-]+":/m.test(code)) return 'JSON';
+  if (/^Redis\b/i.test(header)) return 'Redis CLI';
+  if (/^PromQL\b|^Prometheus\b/i.test(header)) return 'PromQL';
+  if (/^Terraform\b/i.test(header)) return 'Terraform plan';
+  if (
+    /^(?:JDK|OpenJDK|Linux)\b/i.test(header) ||
+    /^Go\s+\d[\d.]*:\s*(?:the\s+(?:same\s+)?(?:goroutine\s+)?profile|go\s+tool\s+pprof|which\s+|the\s+upgrade|CI\s+builds)/i.test(header)
+  ) {
+    return 'Runtime output';
+  }
+  if (/^(?:Shell|AWS CLI|kubectl)\b/i.test(header) || /^\s*(?:\$\s*kubectl\b|terraform\s+(?:plan|init|validate|show)|curl\s|aws\s+[a-z0-9-]+\s|kubectl\s+|go\s+(?:mod|list|version|build|test|vet|tool)\b)/m.test(code)) return 'Shell';
+  if (
+    /\bSELECT\b[\s\S]*\bFROM\b|\bCREATE\s+(?:TABLE|INDEX|SCHEMA|FUNCTION|SEQUENCE|ROLE)\b|\bALTER\s+(?:TABLE|ROLE)\b|\bGRANT\s+\w+|\bUPDATE\b[\s\S]*\bSET\b|\bBEGIN;[\s\S]*\bCOMMIT;/i.test(code) ||
+    (/^(?:PostgreSQL|MySQL|SQL)\b/i.test(header) && !/^Shell\b/i.test(header))
+  ) {
+    return 'SQL';
+  }
+  if (/^Go\b/i.test(header) && /^module\s+\S+/m.test(code)) return 'go.mod';
+  if (/^Go\b/i.test(header) && /\bh1:[A-Za-z0-9+/=]+/.test(code)) return 'go.sum';
+  if (/\bfunc\s+[\w(]|\bpackage\s+\w+|context\.Context/.test(code)) return 'Go';
+  if (/\bsuspend\s+fun\b|\bcoroutineScope\b|\bfun\s+\w+\s*\(|\bsealed\s+(?:interface|class)\b/.test(code)) return 'Kotlin';
+  if (/\bthrows\s+\w+|\btry\s*\(var\b|\b(?:public|final)\s+(?:final\s+)?(?:class|record|interface)\b|@Transactional\b/.test(code)) return 'Java';
   if (/^RFC-\d+/m.test(code)) return 'RFC / Spec';
+  if (topicID === 'go') return 'Go';
+  if (topicID === 'kotlin') return 'Kotlin';
+  if (topicID === 'java') return 'Java';
   if (topicID === 'design') return 'System Design';
   if (topicID === 'perf') return 'Performance';
   if (topicID === 'security') return 'Security';
@@ -63,7 +270,6 @@ export function inferLessonLanguage(topicID?: string, code = ''): string {
   if (topicID === 'devops') return 'Configuration / scheme';
   if (topicID === 'engineering') return 'Engineering model';
   if (topicID === 'cs') return 'CS model / scheme';
-  if (topicID === 'career') return 'Worked example';
   return 'Code';
 }
 
@@ -181,7 +387,7 @@ export function parseWorkedExample(raw: string, topicID?: string): CodeExampleSe
         };
       }
       return {
-        title: 'Implementation context',
+        title: extractCodeTitle(part, 'Implementation context'),
         tone: 'neutral',
         badge: language,
         code: part,
@@ -192,7 +398,7 @@ export function parseWorkedExample(raw: string, topicID?: string): CodeExampleSe
 
   return [
     {
-      title: 'Example',
+      title: extractCodeTitle(trimmed, 'Example'),
       tone: 'neutral',
       badge: language,
       code: trimmed,
