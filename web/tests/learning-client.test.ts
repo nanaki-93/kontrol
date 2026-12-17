@@ -11,7 +11,7 @@ import { inferLessonLanguage } from '../src/modules/learning/lesson-parser';
 import { highlightCodeLine } from '../src/modules/learning/structured-lesson';
 import { readFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
-import { readingContent, readingSequence, readerEdition } from '../src/modules/learning/reading';
+import { readingContent, readingPublication, readingSequence, readerEdition } from '../src/modules/learning/reading';
 import { initialLearning } from '../server/modules/learning';
 import { courseProgress, designRoute } from '../src/modules/learning/course-progress';
 import { emptyWorkspace, learningPaths, nextLesson } from '../shared/workspace';
@@ -578,4 +578,41 @@ test('the design shelf respects saved links, followed introductions and the foun
   assert.equal(designRoute(null, 'system-design').id, 'system-design');
   assert.equal(designRoute('design-mastery', 'system-design').id, 'design-mastery');
   assert.equal(designRoute('system-design', 'design-mastery').id, 'system-design');
+});
+
+test('a whole course prints in chapter order with code, figures and sources and leaves progress alone', () => {
+  const state = initialLearning();
+  const path = learningPaths.find(path => path.id === 'architecture-foundations')!;
+  const { lessons } = courseProgress(state, path);
+  const at = '2026-12-18T00:00:00.000Z';
+  state.progress.push({ lessonID: lessons[0].id, status: 'dismissed', firstShownAt: at, dismissedAt: at,
+    startedAt: null, completedAt: null, lastOpenedAt: at });
+  const before = JSON.stringify(state);
+  const book = readingPublication(courseProgress(state, path).lessons, path);
+  assert.equal(book.title, path.title);
+  assert.equal(book.introduction, path.introduction);
+  assert.deepEqual(book.articles.map(a => a.objectiveKey), path.objectives);
+  assert.deepEqual(book.articles.map(a => a.chapter), path.phases.flatMap(p => p.objectives.map(() => p.title)));
+  for (const article of book.articles) {
+    assert.ok(article.sources.length > 0);
+    assert.ok(article.sections.some(section => section.diagram));
+    assert.ok(article.sections.some(section => section.code?.includes('public static void main')));
+  }
+  assert.equal(JSON.stringify(state), before);
+});
+
+test('print preserves plan order and saved editions while excluding private and assessment fields', () => {
+  const [first, second] = initialLearning().definitions;
+  const plan = { title: 'My reading order', notes: 'private plan notes' };
+  const book = readingPublication([second, first], plan);
+  assert.deepEqual(book.articles.map(a => a.title), [second.title, first.title]);
+  assert.doesNotMatch(JSON.stringify(book), /private plan notes/);
+  const snapshot = { ...completedContentSchema.parse(first), title: 'Earlier edition',
+    exercise: 'hidden prompt', referenceAnswer: 'hidden solution', selfCheckCriteria: ['hidden criteria'],
+    answerDraft: 'private response' };
+  const single = readingPublication([snapshot]);
+  assert.equal(single.title, undefined);
+  assert.equal(single.articles[0].title, 'Earlier edition');
+  assert.deepEqual(single.articles[0].sources, []);
+  assert.doesNotMatch(JSON.stringify(single), /hidden (prompt|solution|criteria)|private response/);
 });

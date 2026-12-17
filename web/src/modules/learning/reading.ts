@@ -1,5 +1,6 @@
 import type { Definition, Learning } from '../../../shared/schema';
 import { learningPaths, type Workspace } from '../../../shared/workspace';
+import { lessonSources } from './lesson-sources';
 import { parseExplanation } from './lesson-parser';
 
 /** The reader projects authored teaching content only. Legacy assessment fields stay in storage. */
@@ -58,4 +59,27 @@ export function readingSequence(state: Learning, workspace: Workspace | undefine
   return { chapter, title: plan?.title ?? track?.title, courseID: plan?.id ?? track?.id, lessons, index,
     previous: index > 0 ? lessons.slice(0, index).findLast(available) : undefined,
     next: index >= 0 ? lessons.slice(index + 1).find(available) : undefined };
+}
+
+export type PrintLesson = Pick<Definition, 'title' | 'objectiveKey' | 'explanation' | 'workedExample' | 'reading'>
+  & Partial<Pick<Definition, 'topicID' | 'provenance'>>;
+export type PrintCollection = {
+  title: string;
+  introduction?: string;
+  phases?: readonly { title: string; objectives: readonly string[] }[];
+};
+
+/** Copy only authored reading material. A snapshot may lack source metadata. */
+export function readingPublication(lessons: readonly PrintLesson[], collection?: PrintCollection) {
+  return {
+    title: collection?.title,
+    introduction: collection?.introduction,
+    articles: lessons.map(lesson => ({
+      ...readingContent(lesson),
+      objectiveKey: lesson.objectiveKey,
+      topicID: lesson.topicID,
+      chapter: collection?.phases?.find(phase => phase.objectives.includes(lesson.objectiveKey))?.title,
+      sources: lessonSources(lesson.provenance?.attribution),
+    })),
+  };
 }

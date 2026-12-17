@@ -130,7 +130,7 @@ Reuse chapters across seven authored courses in domain design, distributed syste
 
 ## Task 6 — Print lessons and export a course as PDF
 
-- [ ] Print lessons and export a course as PDF
+- [x] Print lessons and export a course as PDF
 
 **Target files**
 - `web/src/modules/learning/print.tsx` — Print lessons and export a course as PDF

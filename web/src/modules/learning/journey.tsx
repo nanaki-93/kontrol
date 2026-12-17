@@ -11,103 +11,10 @@ import type { Definition, Learning } from '../../../shared/schema';
 import { Badge, Empty, ErrorMessage } from '../../components/ui';
 import { useWorkspace, useWorkspaceCommand } from '../workspace/api';
 import { learningHref, lessonFormatLabel } from './navigation';
-import { parseLessonProseBlocks } from './lesson-parser';
+import { LessonProse } from './structured-lesson';
+import { PrintReading } from './print';
 import { courseProgress, designRoute, formatMinutes } from './course-progress';
 import { CollectionPicker } from '../workspace/collections';
-
-
-type TitleResolver = (title: string) => string | undefined;
-
-function renderCodeRuns(text: string) {
-  const parts = text.split(/(`[^`]+`)/g);
-  return parts.map((part, idx) =>
-    part.startsWith('`') && part.endsWith('`') && part.length > 2
-      ? <code key={idx} className="lesson-inline-code">{part.slice(1, -1)}</code>
-      : part,
-  );
-}
-
-function renderInlineTokens(text: string, resolveTitleHref?: TitleResolver) {
-  // **bold**, `code`, and *emphasis* (single asterisks that hug a word, so "a * b" stays literal).
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|(?<![*\w])\*(?![\s*])[^*\n]+?(?<![\s*])\*(?![*\w]))/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      return <strong key={idx}>{renderCodeRuns(part.slice(2, -2))}</strong>;
-    }
-    if (part.length > 2 && part.startsWith('*') && part.endsWith('*') && !part.startsWith('**')) {
-      const inner = part.slice(1, -1);
-      const href = resolveTitleHref?.(inner);
-      if (href) return <a key={idx} href={href} className="lesson-xref">{renderCodeRuns(inner)}</a>;
-      return <em key={idx}>{renderCodeRuns(inner)}</em>;
-    }
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
-      return <code key={idx} className="lesson-inline-code">{part.slice(1, -1)}</code>;
-    }
-    return part;
-  });
-}
-
-export function LessonProse({ text, className = '', resolveTitleHref }: {
-  text: string;
-  className?: string;
-  resolveTitleHref?: TitleResolver;
-}) {
-  const blocks = parseLessonProseBlocks(text);
-  return (
-    <div className={('prose-text lesson-prose ' + className).trim()}>
-      {blocks.map((groups, bIdx) => (
-        <div key={bIdx} className="lesson-prose-block">
-          {groups.map((g, gIdx) =>
-            g.kind === 'ul' ? (
-              <ul key={gIdx} className="lesson-prose-list">
-                {g.items.map((item, i) => (
-                  <li key={i}>{renderInlineTokens(item, resolveTitleHref)}</li>
-                ))}
-              </ul>
-            ) : g.kind === 'ol' ? (
-              <ol key={gIdx} className="lesson-prose-list">
-                {g.items.map((item, i) => (
-                  <li key={i}>{renderInlineTokens(item, resolveTitleHref)}</li>
-                ))}
-              </ol>
-            ) : g.kind === 'h3' ? (
-              <h3 key={gIdx} className="lesson-subheading">{renderInlineTokens(g.text, resolveTitleHref)}</h3>
-            ) : g.kind === 'callout' ? (
-              <aside key={gIdx} className="lesson-callout">
-                {g.paragraphs.map((p, i) => (
-                  <p key={i}>{renderInlineTokens(p, resolveTitleHref)}</p>
-                ))}
-              </aside>
-            ) : g.kind === 'table' ? (
-              <div key={gIdx} className="lesson-table-wrap">
-                <table className="lesson-table">
-                  <thead>
-                    <tr>
-                      {g.headers.map((header, i) => (
-                        <th key={i} style={{ textAlign: g.alignments[i] }}>{renderInlineTokens(header, resolveTitleHref)}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {g.rows.map((row, rIdx) => (
-                      <tr key={rIdx}>
-                        {row.map((cell, cIdx) => (
-                          <td key={cIdx} style={{ textAlign: g.alignments[cIdx] }}>{renderInlineTokens(cell, resolveTitleHref)}</td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p key={gIdx}>{renderInlineTokens(g.text, resolveTitleHref)}</p>
-            ),
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export function SaveLesson({ lessonID }: { lessonID: string }) {
   const query = useWorkspace(), command = useWorkspaceCommand(), saved = query.data?.savedLessons.includes(lessonID);
@@ -568,6 +475,7 @@ export function LearningPaths({ state, courseID }: { state: Learning; courseID?:
               <div className="actions">
                 <button className="button secondary" disabled={command.isPending} onClick={() => togglePlanActive(plan)}>{plan.active ? 'Stop following' : 'Follow this plan'}</button>
                 <button className="button secondary" onClick={() => { setCreating(false); setClonedDraft(null); setEditingPlan(plan); }}>Edit plan</button>
+                <PrintReading lessons={lessons} collection={{ title: plan.title }} />
                 <button className="text-link" disabled={command.isPending} onClick={() => command.mutate({ path: '/study-plans/' + encodeURIComponent(plan.id), method: 'DELETE', body: { expectedRecordRevision: plan.revision } })}>Delete plan</button>
               </div>
             </details>
@@ -629,6 +537,7 @@ export function LearningPaths({ state, courseID }: { state: Learning; courseID?:
             <details className="reader-disclosure"><summary>Course options</summary>
               <p className="muted">{path.japanNote}</p>
               <div className="actions"><button className="button secondary" onClick={() => customizeTrack(path)}>Customize sequence</button>
+                <PrintReading lessons={lessons} collection={path} />
                 {active && <button className="text-link" disabled={command.isPending} onClick={() => choose(null)}>Stop following</button>}
               </div>
             </details>

@@ -6,9 +6,10 @@ import { useLearning } from './api';
 import { PageHeader, Empty, ErrorMessage, Loading, formatDate } from '../../components/ui';
 import { learningPaths, nextLesson, lessonDefinition } from '../../../shared/workspace';
 import { useWorkspace } from '../workspace/api';
-import { SaveLesson, LearningPaths, ExploreLessons, LessonProse } from './journey';
+import { SaveLesson, LearningPaths, ExploreLessons } from './journey';
 import { learningHref, learningRoute, learningViews, type LearningView } from './navigation';
-import { StructuredWorkedExampleView } from './structured-lesson';
+import { PrintReading, printingReading } from './print';
+import { LessonProse, StructuredWorkedExampleView } from './structured-lesson';
 import { LessonArchitectureDiagram } from './diagrams';
 import { lessonSources } from './lesson-sources';
 import { readingContent, readingSequence, readerEdition } from './reading';
@@ -117,7 +118,7 @@ function LessonWorkspace({ lessonID, courseID, routeView, state, close, backLabe
     }
     markedStarted.current = false;
     const markStarted = () => {
-      if (markedStarted.current) return;
+      if (markedStarted.current || printingReading()) return;
       markedStarted.current = true;
       command.mutate({ path: '/learning/' + encodeURIComponent(lessonID) + '/open' });
       window.clearTimeout(timer);
@@ -137,6 +138,7 @@ function LessonWorkspace({ lessonID, courseID, routeView, state, close, backLabe
     let frame = 0;
     const measure = () => {
       frame = 0;
+      if (printingReading()) return;
       const threshold = Math.max(150, window.innerHeight * 0.3);
       let current = 0;
       for (let i = 0; i < sectionCount; i++) {
@@ -273,6 +275,7 @@ function LessonWorkspace({ lessonID, courseID, routeView, state, close, backLabe
         <div className="reader-options-body">
           <ContextFocus kind="lesson" id={lessonID} minutes={definition?.estimatedMinutes} label="Start focus timer" />
           <SaveLesson lessonID={lessonID} />
+          <PrintReading lessons={[content]} />
           {hasNewEdition && hasSavedContent && <button className="text-link" onClick={() => setSavedEdition(value => !value)}>
             {savedEdition ? 'Read current course edition' : 'Read saved edition'}
           </button>}

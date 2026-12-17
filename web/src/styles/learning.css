@@ -452,3 +452,35 @@
   .code-line { width: max-content; min-width: 100%; }
   .code-line-text { white-space: pre; overflow-wrap: normal; }
 }
+
+/* The print document lives beside the application only while the dialog is open. */
+.reading-print { display: none; }
+@media print {
+  html:has(body.printing-reading), body.printing-reading { background: white; color-scheme: light; }
+  body.printing-reading > :not(.reading-print) { display: none !important; }
+  .reading-print {
+    --text: #171b20; --muted: #394651; --subtle: #46515a; --accent: #175962; --learning-accent: var(--accent);
+    --line: #c5cbd0; --line-strong: #657581; --inset: #f6f8f9; --raised: white; --surface: white;
+    --red: #803021; --green: #165341; --green-line: #599083; --red-soft: #f9efed; --green-soft: #edf8f3; --accent-soft: #edf8fa;
+    display: block; color: var(--text); background: white; font: 11pt/1.5 Georgia, serif; overflow-wrap: anywhere;
+  }
+  .reading-print > header + article, .reading-print > article + article { break-before: page; }
+  .reading-print :is(h1, h2, h3, .print-label, figcaption) { break-after: avoid; }
+  .reading-print .print-label { font: 600 10pt/1.4 var(--sans); color: var(--accent); }
+  .reading-print h1 { font-size: 21pt; margin-bottom: 12pt; }
+  .reading-print h2 { font-size: 14pt; margin: 16pt 0 6pt; }
+  .reading-print :is(.lesson-prose, .lesson-prose-block, .lesson-prose-list, .lesson-diagram-card) { display: block; }
+  .reading-print p { orphans: 3; widows: 3; line-height: 1.5; margin-bottom: 7pt; }
+  .reading-print .lesson-inline-code { border: 0; padding: 0; }
+  .reading-print pre {
+    font: 9pt/1.4 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
+    padding-left: 10pt; border-left: 1.5pt solid var(--line); tab-size: 2; orphans: 4; widows: 4;
+  }
+  .reading-print .lesson-diagram-card { margin: 10pt 0; }
+  .reading-print :is(.lesson-diagram-canvas-wrap, .lesson-table-wrap) { overflow: visible; padding: 0; border: 0; }
+  .reading-print :is(.lesson-diagram-canvas-wrap, .figure-key > div, tr, li) { break-inside: avoid; }
+  .reading-print .lesson-diagram-svg { min-width: 0; }
+  .reading-print :is(.lesson-table, .figure-key, footer) { font-size: 9.5pt; }
+  .reading-print :is(th, td) { padding: 4pt; white-space: normal; }
+  .reading-print footer a { color: var(--accent); }
+}
