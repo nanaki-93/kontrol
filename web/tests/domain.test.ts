@@ -79,7 +79,7 @@ test('catalog loads 137 authored lessons across ten topics with four stable choi
   const state = initialLearning();
   assert.equal(state.definitions.length, 137);
   assert.equal(state.topics.length, 10);
-  assert.equal(state.catalogMembership[0].catalogVersion, 14);
+  assert.equal(state.catalogMembership[0].catalogVersion, 15);
   assert.equal(state.definitions.filter(d => CATALOG_V9_OBJECTIVES.includes(d.objectiveKey)).length, CATALOG_V9_OBJECTIVES.length);
   assert.equal(state.definitions.filter(d => CATALOG_V10_OBJECTIVES.includes(d.objectiveKey)).length, CATALOG_V10_OBJECTIVES.length);
   for (const topic of state.topics) assert.equal(state.slots.filter(s => s.topicID === topic.id).length, 4);
@@ -168,7 +168,7 @@ test('version-six upgrades add CS reading content and preserve completed snapsho
   const attempt = structuredClone(old.attempts[0]), choices = structuredClone(old.slots);
   assert.equal(old.definitions.length, 88);
   assert.equal(syncCatalog(old, at), true);
-  assert.equal(old.catalogMembership[0].catalogVersion, 14);
+  assert.equal(old.catalogMembership[0].catalogVersion, 15);
   assert.equal(old.definitions.filter(d => d.topicID === 'cs').length, 15);
   assert.equal(old.slots.filter(s => s.topicID === 'cs').length, 4);
   assert.deepEqual(old.attempts[0], attempt);
@@ -274,7 +274,7 @@ test('version-eight upgrades add the deep dives without changing saved reading o
   old.subtopics.find(s => s.id === 'arch.interview')!.name = 'Architecture defense';
   const attempt = structuredClone(old.attempts[0]), choices = structuredClone(old.slots), progress = structuredClone(old.progress);
   assert.equal(syncCatalog(old, at), true);
-  assert.equal(old.catalogMembership[0].catalogVersion, 14);
+  assert.equal(old.catalogMembership[0].catalogVersion, 15);
   assert.equal(old.definitions.length, 137);
   assert.equal(old.subtopics.find(s => s.id === 'arch.interview')!.name, 'Architecture case studies');
   assert.equal(old.topics.some(t => t.id === 'career'), false);
@@ -307,7 +307,7 @@ test('version-nine upgrades rebuild the System Design course without changing sa
   old.subtopics.find(s => s.id === 'arch.interview')!.name = 'Architecture defense';
   const attempt = structuredClone(old.attempts[0]), choices = structuredClone(old.slots), progress = structuredClone(old.progress);
   assert.equal(syncCatalog(old, at), true);
-  assert.equal(old.catalogMembership[0].catalogVersion, 14);
+  assert.equal(old.catalogMembership[0].catalogVersion, 15);
   assert.equal(old.definitions.length, 137);
   assert.equal(old.subtopics.find(s => s.id === 'arch.interview')!.name, 'Architecture case studies');
   const upgraded = old.definitions.find(d => d.id === lesson.id)!;
@@ -340,7 +340,7 @@ test('version-ten upgrades deliver textbook-depth chapters across all topics wit
     pinnedContent: { envelopeVersion: 1, definition: structuredClone(historical) }, completedContentSnapshot: null });
   const attempt = structuredClone(old.attempts[0]), choices = structuredClone(old.slots), progress = structuredClone(old.progress);
   assert.equal(syncCatalog(old, at), true);
-  assert.equal(old.catalogMembership[0].catalogVersion, 14);
+  assert.equal(old.catalogMembership[0].catalogVersion, 15);
   assert.equal(old.definitions.length, 137);
   for (const def of old.definitions) {
     assert.ok(def.reading && def.reading.sections.length >= 6, def.objectiveKey);
@@ -384,7 +384,7 @@ test('version-eleven upgrades retire the Japan career course while keeping histo
   const otherSlots = structuredClone(old.slots.filter(s => s.topicID !== 'career'));
 
   assert.equal(syncCatalog(old, at), true);
-  assert.equal(old.catalogMembership[0].catalogVersion, 14);
+  assert.equal(old.catalogMembership[0].catalogVersion, 15);
   assert.equal(old.topics.some(t => t.id === 'career'), false);
   assert.equal(old.subtopics.some(s => s.topicID === 'career'), false);
   assert.equal(old.concepts.some(c => c.id.startsWith('career.')), false);
@@ -429,7 +429,7 @@ test('version-twelve upgrades deliver the focused edition while keeping finished
   const finished = structuredClone(old.attempts[0]), slots = structuredClone(old.slots);
 
   assert.equal(syncCatalog(old, at), true);
-  assert.equal(old.catalogMembership[0].catalogVersion, 14);
+  assert.equal(old.catalogMembership[0].catalogVersion, 15);
   assert.equal(old.definitions.length, 137);
   assert.deepEqual(old.definitions.find(d => d.id === finishedLesson.current.id), finishedLesson.current);
   assert.deepEqual(old.definitions.find(d => d.id === openLesson.current.id), openLesson.current);

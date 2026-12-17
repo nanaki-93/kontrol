@@ -1329,17 +1329,17 @@ export const FOCUSED_VISUALS: Record<string, LessonVisual> = {
     "caption": "Both transactions read a state in which two doctors are on call. Each removes a different doctor, and the database accepts both commits.",
     "nodes": [
       {
-        "id": "a_read",
-        "title": "A counts: 2 on call",
-        "detail": "Alice's transaction reads its snapshot and decides that she may go off call.",
-        "column": 0,
-        "row": 0
-      },
-      {
         "id": "state",
         "title": "Shift 1234: two on call",
         "detail": "The committed state when both transactions start: Alice and Bob are on call.",
         "column": 1,
+        "row": 0
+      },
+      {
+        "id": "a_read",
+        "title": "A counts: 2 on call",
+        "detail": "Alice's transaction reads its snapshot and decides that she may go off call.",
+        "column": 0,
         "row": 0
       },
       {
@@ -1357,17 +1357,17 @@ export const FOCUSED_VISUALS: Record<string, LessonVisual> = {
         "row": 1
       },
       {
-        "id": "commit",
-        "title": "Both commits succeed",
-        "detail": "The writes touch different rows, so the database finds no conflict between them.",
-        "column": 1,
-        "row": 1
-      },
-      {
         "id": "b_write",
         "title": "B updates the row of Bob",
         "detail": "Sets on_call to false for Bob. B still sees Alice as on call in its snapshot.",
         "column": 2,
+        "row": 1
+      },
+      {
+        "id": "commit",
+        "title": "Both commits succeed",
+        "detail": "The writes touch different rows, so the database finds no conflict between them.",
+        "column": 1,
         "row": 1
       },
       {

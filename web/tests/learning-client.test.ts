@@ -505,3 +505,15 @@ test('the architecture course follows one theatre with twelve complete reading e
     assert.equal(lesson.reading!.sections.filter(s => s.diagram).length, 1);
   }
 });
+
+test('a retry can recover a sold-out hold and a rollback marker survives the catch', () => {
+  const lessons = initialLearning().definitions;
+  const flash = lessons.find(d => d.objectiveKey === 'arch.interview.tradeoff-defense')!;
+  assert.match(flash.workedExample, /SELECT hold_id, status, expires_at FROM hold/);
+  assert.match(flash.workedExample, /sale_id = 42 AND buyer_id = 7001 AND qty = 2/);
+  const tx = lessons.find(d => d.objectiveKey === 'java.spring.transaction-scope')!;
+  assert.ok(tx.reading!.sections.some(s => s.body.includes('UnexpectedRollbackException')));
+  const map = LESSON_VISUALS['cs.database.mvcc-isolation'];
+  const order = map.nodes.map(n => n.id);
+  for (const edge of map.edges) assert.ok(order.indexOf(edge.from) < order.indexOf(edge.to), edge.label);
+});

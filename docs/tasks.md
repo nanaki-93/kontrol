@@ -30,7 +30,7 @@ Create catalog v14 with four chapters, twelve classic reservation lessons, worke
 
 ## Task 2 — Repair the worked examples and figure order
 
-- [ ] Repair the worked examples and figure order
+- [x] Repair the worked examples and figure order
 
 **Target files**
 - `web/resources/starter-catalog.json` — Repair the worked examples and figure order
