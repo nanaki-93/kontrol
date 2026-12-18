@@ -1,39 +1,16 @@
 import { build } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mobileConfig } from './mobile-config';
 import { projectLibrary } from './prepare-library';
 
 const root = fileURLToPath(new URL('../mobile/', import.meta.url));
 const dist = resolve(root, 'dist');
 const file = (name: string) => resolve(dist, name);
-const strict = process.argv.includes('--ready');
-const source = resolve(root, '../.mobile-private/firebase-web.json');
-
-function config() {
-  if (!existsSync(source)) {
-    if (strict) throw new Error('No Firebase web configuration. Publishing is disabled.');
-    return null;
-  }
-  const { projectId, authDomain, databaseURL, appId, apiKey } = JSON.parse(readFileSync(source, 'utf8'));
-  if (!/^[a-z0-9-]+$/.test(projectId) || !/^[a-z0-9-]+\.web\.app$/.test(authDomain) ||
-      authDomain === 'hiragame-f25ba.web.app' || !/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/.test(databaseURL) ||
-      !/^1:\d+:web:[a-z0-9]+$/i.test(appId) || !/^AIza[\w-]+$/.test(apiKey)) {
-    throw new Error('Invalid public Firebase Web settings or unsafe Hosting domain.');
-  }
-  if (strict) {
-    if (!process.env.GCLOUD_PROJECT || projectId !== process.env.GCLOUD_PROJECT) throw new Error('Unexpected Firebase project.');
-    const rc = JSON.parse(readFileSync(resolve(root, '../../.firebaserc'), 'utf8'));
-    const sites = rc.targets?.[projectId]?.hosting?.['kontrol-learning'];
-    if (sites?.length !== 1 || sites[0] + '.web.app' !== authDomain) throw new Error('Expected a dedicated Learning site.');
-  }
-  // Explicit allowlist. Never serialize the whole configuration or any environment.
-  return { projectId, authDomain, databaseURL, appId, apiKey };
-}
-
-const settings = config();
+const settings = mobileConfig(process.argv.includes('--ready') ? 'ready' : 'local');
 await build({
   root, configFile: false, envDir: false, plugins: [react()],
   build: { target: 'es2022', outDir: dist, emptyOutDir: true, sourcemap: false },

@@ -11,6 +11,7 @@ test('the public build has its own Hosting target and no private material or sou
   const conf = JSON.parse(readFileSync(new URL('../../firebase.json', import.meta.url), 'utf8'));
   assert.equal(conf.hosting.target, 'kontrol-learning');
   assert.equal(conf.hosting.public, 'web/mobile/dist');
+  assert.deepEqual(conf.hosting.predeploy, ['npm --prefix web run mobile:ready']);
   assert.equal(conf.database.target, 'kontrol-library');
   assert.equal(conf.hosting.rewrites, undefined);
   const names = readdirSync(root, { recursive: true });
