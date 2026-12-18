@@ -20,20 +20,20 @@ links and suggested mobile improvements.
 On macOS, open **Kontrol.command** in the project folder. It checks Node, installs
 missing dependencies, builds changed frontend files and opens your local workspace.
 Keep its terminal open; press Control-C there to stop Kontrol. The same launcher
-is available as `make launch` or `cd web && npm run launch`.
+is available as `just launch` or `cd web && npm run launch`.
 
-Install Node **22.13 or later**, then run from the repository root:
+Install Node **22.13 or later** and [just](https://github.com/casey/just), then run these commands from the repository root.
 
 ```sh
-make install
-make dev
+just install
+just dev
 ```
 
 Open **http://127.0.0.1:4310**. The server binds to loopback and serves the interface
 and API from one process. It prints the address without opening a browser.
 Keep the process running while using Kontrol.
 
-For the production frontend, run `make build`, then `make start`. These commands
+For the production frontend, run `just build`, then `just start`. These commands
 are also available directly in `web/` as `npm ci`, `npm run dev`, `npm run build`
 and `npm start`.
 
@@ -77,16 +77,16 @@ folders separately. See [data migration and backup details](docs/web-app.md#move
 
 | Command | Purpose |
 | --- | --- |
-| `make install` | Install the locked npm dependencies. |
-| `make dev` / `make run` | Start the local development server. |
-| `make build` | Check TypeScript and build the production frontend. |
-| `make start` | Serve the built frontend and API. |
-| `make typecheck` | Check TypeScript without building assets. |
-| `make test` | Run the explicitly selected non-GUI Node test files in `web/package.json`. |
-| `make clean` | Remove only `web/dist` and `web/coverage`; retain local data and configuration. |
+| `just install` | Install the locked npm dependencies. |
+| `just dev` / `just run` | Start the local development server. |
+| `just build` | Check TypeScript and build the production frontend. |
+| `just start` | Serve the built frontend and API. |
+| `just typecheck` | Check TypeScript without building assets. |
+| `just test` | Run the explicitly selected non-GUI Node test files in `web/package.json`. |
+| `just clean` | Remove `web/dist` and `web/coverage`. Keep local data and configuration. |
 
-The previous `make web-dev`, `web-build`, `web-start` and `web-test` aliases remain
-available. Tests use in-memory or temporary databases, copied project fixtures
+Run `just` to list commands. The aliases `just web-dev`, `just web-build`,
+`just web-start` and `just web-test` remain available. Tests use in-memory or temporary databases, copied project fixtures
 and injected network responses. The optional installed-PI fixture test requires
 `KONTROL_TEST_PI_COMMAND` pointing to a PI executable; otherwise that test is
 reported as skipped. Follow [AGENTS.md](AGENTS.md) and inspect test selections

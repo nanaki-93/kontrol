@@ -8,7 +8,7 @@ The retired macOS implementation's validation records are preserved in the
 ## Run on your Mac
 
 For everyday use, double-click **Kontrol.command** in the repository root, or run
-`make launch`. The launcher checks Node, installs missing locked dependencies,
+`just launch`. The launcher checks Node, installs missing locked dependencies,
 builds changed frontend assets and opens the local browser after the service is
 ready. It reuses a running Kontrol only when its database instance matches the
 requested data directory. Keep the terminal open; Control-C stops the service.
@@ -898,9 +898,9 @@ for the supported `.kontrol` files.
 
 ## Validation
 
-The root `make build` command checks TypeScript and builds the frontend.
+The root `just build` command checks TypeScript and builds the frontend.
 `web/package.json` explicitly lists the non-GUI domain, persistence, transport
-and HTTP test files used by `make test`. Inspect that selection before running
+and HTTP test files used by `just test`. Inspect that selection before running
 it; tests use isolated fixtures, not the production database. The installed PI
 CLI test is opt-in through `KONTROL_TEST_PI_COMMAND` and uses a local fixture
 provider with temporary configuration.
