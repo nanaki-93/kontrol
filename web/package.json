@@ -12,6 +12,7 @@
     "start": "tsx server/index.ts --production",
     "typecheck": "tsc --noEmit",
     "mobile:library": "tsx scripts/prepare-library.ts",
+    "mobile:test": "node --import tsx --test tests/mobile.test.ts",
     "test": "tsx --test tests/domain.test.ts tests/api.test.ts tests/projects-persistence.test.ts tests/news-discovery.test.ts tests/news-ai.test.ts tests/news-api.test.ts tests/news-pi.test.ts tests/news-pi-cli.test.ts tests/jobs-domain.test.ts tests/jobs-api.test.ts tests/jobs-client.test.ts tests/workspace-domain.test.ts tests/workspace-api.test.ts tests/learning-client.test.ts tests/news-domain.test.ts tests/news-explore-domain.test.ts tests/news-explore.test.ts tests/news-explore-api.test.ts tests/news-explore-client.test.ts tests/daily-workflow.test.ts tests/local-backups.test.ts tests/launcher.test.mjs",
     "test:go-lessons": "node scripts/validate-go-lessons.mjs",
     "launch": "node scripts/launch.mjs"
@@ -22,6 +23,7 @@
     "express": "^5.2.1",
     "fast-xml-parser": "^5.11.2",
     "firebase": "^12.19.0",
+    "idb": "^7.1.1",
     "lucide-react": "^1.49.0",
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^6.3.289",
