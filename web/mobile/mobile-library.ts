@@ -9,6 +9,7 @@ export interface Article {
   introduction: string;
   sections: NonNullable<Definition['reading']>['sections'];
   visual: LessonVisual;
+  japanese?: { href: string; label: string };
   sources: { url: string; label: string }[];
 }
 export interface Course {
@@ -38,6 +39,9 @@ export function parseLibrary(value: unknown): Library {
   }
   if (ids.size !== data.articles.length || ids.size !== used.size) throw new Error('Invalid course coverage');
   for (const a of data.articles) {
+    if (a.japanese && !/^https:\/\/hiragame-f25ba\.web\.app\/hiragame\/lesson\?lessonId=lesson-[a-z-]+$/.test(a.japanese.href)) {
+      throw new Error('Invalid Japanese lesson link');
+    }
     if (!a.id || !a.title || !a.sections.length || !a.visual.nodes.length ||
       a.sources.some(s => !/^https?:\/\//.test(s.url))) throw new Error('Invalid article');
   }

@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { learningPaths } from '../shared/workspace';
 import { LESSON_VISUALS } from '../src/modules/learning/lesson-visuals';
+import { japaneseReading } from '../src/modules/learning/hiragame';
 import { lessonSources } from '../src/modules/learning/lesson-sources';
 import { parseLibrary, type Library } from '../mobile/mobile-library';
 import type { Definition } from '../shared/schema';
@@ -24,7 +25,7 @@ export function projectLibrary(): Library {
       if (!reading) throw new Error('Missing reading for ' + id);
       return { id, title, objectiveKey, minutes: estimatedMinutes, introduction: reading.introduction,
         sections: reading.sections.map(({ heading, body, diagram, code }) => ({ heading, body, diagram, code })),
-        visual: LESSON_VISUALS[objectiveKey], sources: lessonSources(provenance) };
+        visual: LESSON_VISUALS[objectiveKey], japanese: japaneseReading(objectiveKey), sources: lessonSources(provenance) };
     }),
   };
 }

@@ -11,6 +11,7 @@ import { learningHref, learningRoute, learningViews, type LearningView } from '.
 import { PrintReading, printingReading } from './print';
 import { LessonProse, StructuredWorkedExampleView } from './structured-lesson';
 import { LessonArchitectureDiagram } from './diagrams';
+import { hiragameHome, japaneseReading } from './hiragame';
 import { lessonSources } from './lesson-sources';
 import { readingContent, readingSequence, readerEdition } from './reading';
 import { GoalCourseList, courseShelf, difficultyLabel, formatMinutes, goalCourses } from './course-progress';
@@ -203,6 +204,7 @@ function LessonWorkspace({ lessonID, courseID, routeView, state, close, backLabe
   </div>;
 
   const reading = readingContent(content);
+  const japanese = japaneseReading(content.objectiveKey);
   const sources = lessonSources(definition?.provenance?.attribution);
   const topic = state.topics.find(t => t.id === definition?.topicID)?.name;
   const isRead = progress?.status === 'completed';
@@ -276,6 +278,9 @@ function LessonWorkspace({ lessonID, courseID, routeView, state, close, backLabe
           <ContextFocus kind="lesson" id={lessonID} minutes={definition?.estimatedMinutes} label="Start focus timer" />
           <SaveLesson lessonID={lessonID} />
           <PrintReading lessons={[content]} />
+          <a className="text-link" href={japanese?.href ?? hiragameHome} rel="noopener noreferrer" target="_blank">
+            {japanese ? japanese.label + ' · Hiragame' : 'Japanese with Hiragame'} ↗
+          </a>
           {hasNewEdition && hasSavedContent && <button className="text-link" onClick={() => setSavedEdition(value => !value)}>
             {savedEdition ? 'Read current course edition' : 'Read saved edition'}
           </button>}

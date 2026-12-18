@@ -42,3 +42,15 @@ test('progress round trips by lesson, restores sections, and respects skips with
   assert.equal(resume(path, setStatus(next, a, 'unread')), a);
   assert.throws(() => readProgress('{"read":null}', library));
 });
+
+test('Japanese links use a fixed reviewed destination without passing account or reading state', () => {
+  const links = library.articles.flatMap(a => a.japanese ? [new URL(a.japanese.href)] : []);
+  assert.equal(links.length, 14);
+  for (const link of links) {
+    assert.equal(link.origin, 'https://hiragame-f25ba.web.app');
+    assert.equal(link.pathname, '/hiragame/lesson');
+    assert.deepEqual([...link.searchParams.keys()], ['lessonId']);
+    assert.match(link.searchParams.get('lessonId')!, /^lesson-[a-z-]+$/);
+    assert.equal(link.hash, '');
+  }
+});
