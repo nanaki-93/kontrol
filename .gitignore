@@ -8,3 +8,10 @@
 /web/coverage/
 /web/.env
 .DS_Store
+
+# Firebase local tooling and mobile release output
+/.firebase/
+/.firebaserc
+/*-debug.log*
+/web/.mobile-private/
+/web/mobile/dist/

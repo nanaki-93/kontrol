@@ -1,0 +1,11 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "kontrol": {
+      "library": {
+        ".read": "auth != null && auth.uid === root.child('kontrol/ownerUid').val() && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'"
+      }
+    }
+  }
+}

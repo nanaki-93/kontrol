@@ -15,5 +15,5 @@
     "noUnusedParameters": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "server", "shared", "tests", "vite.config.ts"]
+  "include": ["mobile", "scripts/prepare-library.ts", "src", "server", "shared", "tests", "vite.config.ts"]
 }
