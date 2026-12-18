@@ -80,7 +80,35 @@ emulator run needed manual cleanup after its assertions passed. Explicitly
 signing out the last test identity fixed shutdown on rerun. Real OAuth redirects,
 phone layout and physical-device offline behavior were not exercised.
 
-## Deferred production setup
+## Publish the Learning reader
+
+Use `just check` to test and build Learning locally. The generated catalog stays
+in `web/.mobile-private/library.json`. The only Hosting directory is
+`web/mobile/dist`. The desktop dashboard has its own `just build` command.
+
+After the [one-time setup](#one-time-firebase-setup), run `just login` if the
+Firebase CLI needs authentication. The recipes use `npx` with Firebase CLI
+15.39.0. Node 22.13+ in the 22 series or Node 24 is recommended.
+
+Run `just --dry-run deploy` to inspect the commands without executing them.
+When ready to publish the **live** reader, run the following from the Kontrol root.
+
+```sh
+just deploy
+```
+
+The command runs `just check`, takes the project ID from the local
+`web/.mobile-private/firebase-web.json` and verifies the single
+`kontrol-learning` site in `.firebaserc` against `authDomain`. It selects
+`--only hosting:kontrol-learning` and passes the project ID explicitly.
+The Firebase predeploy hook rechecks the CLI project, rebuilds the public
+reader and tests its contents. Uncommitted changes to the reader are included.
+
+Deploying Hosting leaves the private lesson data, database rules, owner UID,
+authentication settings, desktop workspace and Hiragame unchanged. Updating
+the text of lessons requires the separate private library step below.
+
+## One-time Firebase setup
 
 These steps describe a future authorized release. No real project bindings are
 committed. A dedicated Firebase project provides the simplest isolation for

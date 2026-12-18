@@ -1,3 +1,5 @@
+firebase_cli := "npx --yes firebase-tools@15.39.0"
+
 # List available commands
 help:
     @just --list
@@ -42,3 +44,18 @@ alias web-test := test
 # Remove generated dashboard output and coverage only
 clean:
     rm -rf web/dist web/coverage
+
+# Test and build the Learning reader locally, keeping the catalog outside Hosting
+check:
+    npm --prefix web run mobile:test
+    npm --prefix web run mobile:build
+
+# Sign in to the Firebase CLI if needed
+login:
+    {{ firebase_cli }} login
+
+# Publish only the dedicated Learning Hosting site after local checks
+deploy: check
+    project="$(cd web && node --import tsx scripts/mobile-config.ts)" && \
+        test -n "$project" && \
+        {{ firebase_cli }} deploy --only hosting:kontrol-learning --project "$project"

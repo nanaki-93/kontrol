@@ -83,6 +83,9 @@ folders separately. See [data migration and backup details](docs/web-app.md#move
 | `just start` | Serve the built frontend and API. |
 | `just typecheck` | Check TypeScript without building assets. |
 | `just test` | Run the explicitly selected non-GUI Node test files in `web/package.json`. |
+| `just check` | Run Learning tests and build the phone reader locally. |
+| `just login` | Sign in to the Firebase CLI if needed. |
+| `just deploy` | Check Learning and publish only its dedicated Hosting site. See [Firebase setup](docs/phone-learning.md#publish-the-learning-reader). |
 | `just clean` | Remove `web/dist` and `web/coverage`. Keep local data and configuration. |
 
 Run `just` to list commands. The aliases `just web-dev`, `just web-build`,

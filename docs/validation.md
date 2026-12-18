@@ -5,6 +5,24 @@ originally recorded. They describe the implementation at each checkpoint, not
 current requirements. Follow [AGENTS.md](../AGENTS.md) for validation policy and
 the [web guide](web-app.md) for current behavior.
 
+## Validation evidence — 2026-12-18 · Learning deployment command
+
+- `just --fmt --check`, `just typecheck`, `just build` and `git diff --check` passed.
+  Launcher, server, dashboard test and cleanup commands were inspected with
+  `just --dry-run`.
+- `npm --prefix web run mobile:test` passed five tests. A local build without
+  a Firebase configuration produced a sign-in-disabled reader. Both
+  `node --test tests/phone-shell.test.mjs` checks passed in `web/`.
+- `just --dry-run deploy` showed the named Hosting target. In an isolated copy,
+  `just --set firebase_cli "$work/bin/npx --yes firebase-tools@15.39.0" deploy`
+  used a local argument-checking stub and dummy web settings. Missing settings
+  and a Hiragame site mapping stopped the recipe before the stub ran.
+  A mismatched `GCLOUD_PROJECT` also failed the predeploy check.
+  With a matching site the stub received exactly one call for
+  `--only hosting:kontrol-learning --project demo-kontrol` and ran the
+  `mobile:ready` hook locally. Both artifact tests passed. The private catalog
+  remained outside Hosting. No real sign-in, deployment or database change occurred.
+
 ## Validation evidence — 2026-12-18 · architecture and classic reading, catalog v16
 
 The [course guide](course-reading.md) describes 20 authored course cards and
