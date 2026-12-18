@@ -6,6 +6,15 @@ library, notes, clocks, Focus and Projects support those activities. React and
 TypeScript provide the interface; a Node/Express server stores your data in
 SQLite on this computer.
 
+## Phone reading
+
+[Kontrol Learning on a phone](docs/phone-learning.md) is a separate mobile
+build with a private catalog, Google account access, trusted-device offline
+reading and local progress. It has its own Firebase targets. Publishing is
+disabled until configured. The desktop app keeps its existing local storage.
+The [Hiragame review](docs/hiragame-mobile-review.md) covers the Japanese lesson
+links and suggested mobile improvements.
+
 ## Getting started
 
 On macOS, open **Kontrol.command** in the project folder. It checks Node, installs
